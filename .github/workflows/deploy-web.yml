@@ -48,7 +48,7 @@ jobs:
       project: apexvoid-refault-web
       registry-namespace: mich43l
       # Must be an ansible-library commit that defines apexvoid-refault-web.
-      ansible-library-ref: 2105fb8162cc6e4064ca17f3c4e4757e0aa6f851
+      ansible-library-ref: 6be2539a624eac03387ce1f451101b135a63d3cc
       full-sha-tag: true
       deploy-by-digest: true
       scan-image: true
