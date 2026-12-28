@@ -1,3 +1,5 @@
+import labs from "virtual:labs"; // The public fields only: see public-labs.ts.
+
 export type Lab = {
   id: string;
   title: string;
@@ -10,10 +12,9 @@ export type Lab = {
   checks: { id: string; title: string }[];
 };
 
-const manifests = import.meta.glob<Lab>("../../labs/*/lab.json", { eager: true, import: "default" });
 const briefs = import.meta.glob<string>("../../labs/*/BRIEF.md", { eager: true, query: "?raw", import: "default" });
 
-export const labs = Object.values(manifests);
+export { labs };
 export const findLab = (id: string) => labs.find((lab) => lab.id === id);
 export const briefFor = (id: string) => briefs[`../../labs/${id}/BRIEF.md`] ?? "";
 

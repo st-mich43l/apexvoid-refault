@@ -8,6 +8,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Questions in both labs: two about evidence from the running system, one about the
+  cause and one about the signal that would have caught it. Marking is
+  deterministic and runs on your machine.
+- `refault questions` and `refault answer <id> <value>`, with `--reveal` to show
+  an answer. The cause and prevention options stay locked until you save a
+  prediction or pass the checks.
+- `refault solution` compares your files with the reference fix, with a diff and
+  the reason for each file. Before a pass it asks first; `--yes` skips the question.
+- A recorded result when the checks first pass: `solved`, `solved with hints` or
+  `solved after seeing the answer`. `refault list` shows it.
+- `refault status` shows your progress through the six steps of a lab.
+- `internal/practice`, the marking rules, apart from the command line.
+- `refault verify-lab` also proves the probes, the marking and the reference diffs.
+- A test that fails if a hint or an answer reaches the built website.
+
 - Second lab, "Small transactions, empty pool" (Python): a FastAPI and SQLAlchemy
   service that runs out of PostgreSQL connections when the theatre doors open, with
   four checks and a reference fix.
@@ -18,6 +33,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `refault check` no longer prints the post-mortem. It names the cause and the
+  prevention, so it now comes with `refault solution`.
+- `refault reset` also clears answers, saved evidence and the recorded result.
+- The website receives only the public fields of each lab, and its "How a lab
+  works" steps describe the new loop.
+
 - The website is served behind `apexvoid-routing`, not an nginx installed on the host.
   `deploy/compose.yaml` is now for local preview and CI only.
 
@@ -26,6 +47,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `deploy/nginx-refaultlab.conf`, which would have conflicted with the central router.
 
 ### Security
+
+- The website's JavaScript no longer contains the labs' hints. It was built from
+  the whole of each `lab.json`.
 
 - The website image upgrades its Alpine packages at build time, and moves nginx to
   1.30.9 or newer. The base image still ships 1.30.6, which has known HIGH and

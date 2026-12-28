@@ -37,7 +37,7 @@ func TestUnpackDoesNotLeakTheAnswer(t *testing.T) {
 		if err := l.Unpack(dir); err != nil {
 			t.Fatal(err)
 		}
-		for _, name := range []string{"solution", "checks", "lab.json", "POSTMORTEM.md"} {
+		for _, name := range []string{"solution", "checks", "probes", "lab.json", "POSTMORTEM.md"} {
 			if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
 				t.Errorf("%s: workspace contains %s", l.ID, name)
 			}

@@ -16,6 +16,18 @@ type Progress struct {
 	Prediction string     `json:"prediction,omitempty"`
 	HintsUsed  int        `json:"hintsUsed"`
 	PassedAt   *time.Time `json:"passedAt,omitempty"`
+
+	Outcome       string             `json:"outcome,omitempty"`  // Recorded at the first pass.
+	Answers       map[string]*Answer `json:"answers,omitempty"`  // By question id.
+	Expected      map[string]string  `json:"expected,omitempty"` // Probe results, by question id.
+	SolutionShown bool               `json:"solutionShown,omitempty"`
+}
+
+// Answer is what the learner did with one question.
+type Answer struct {
+	Attempts int  `json:"attempts,omitempty"`
+	Solved   bool `json:"solved,omitempty"`
+	Revealed bool `json:"revealed,omitempty"` // The answer was shown before it was solved.
 }
 
 type State struct {

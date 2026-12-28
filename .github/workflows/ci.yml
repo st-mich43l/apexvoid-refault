@@ -39,7 +39,10 @@ jobs:
       - name: Learner commands work
         run: |
           /tmp/refault start backups-that-never-ran
+          /tmp/refault answer dump-size 0 | grep -q '^Right'
           /tmp/refault predict "the dumps are empty"
+          /tmp/refault questions
+          /tmp/refault answer cause disk | grep -q '^Not that'
           /tmp/refault hint
           if /tmp/refault check; then echo "check passed on a broken lab"; exit 1; fi
           /tmp/refault reset --yes
@@ -55,3 +58,7 @@ jobs:
           curl -fsS http://127.0.0.1:8088/healthz
           curl -fsS http://127.0.0.1:8088/labs/backups-that-never-ran | grep -q '<div id="root">'
           curl -fsSI http://127.0.0.1:8088/ | grep -i content-security-policy
+      - name: The published files give no answers away
+        run: |
+          docker compose -f deploy/compose.yaml cp web:/usr/share/nginx/html web/dist
+          node --test web/test/spoilers.test.mjs
