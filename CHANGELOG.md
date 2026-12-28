@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `docs/ROADMAP.md`: the milestones to 1.0, with the rules and acceptance criteria for each.
 - Questions in both labs: two about evidence from the running system, one about the
   cause and one about the signal that would have caught it. Marking is
   deterministic and runs on your machine. Values read from your lab are saved by
