@@ -156,7 +156,9 @@ func (a *App) start(ctx context.Context, args []string) error {
 		return err
 	}
 	dir := a.state.Workspace(l.ID)
-	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+	_, statErr := os.Stat(dir)
+	resumed := !errors.Is(statErr, os.ErrNotExist)
+	if !resumed {
 		if err := l.Unpack(dir); err != nil {
 			return err
 		}
@@ -165,11 +167,29 @@ func (a *App) start(ctx context.Context, args []string) error {
 		a.state.Labs[l.ID] = &state.Progress{StartedAt: time.Now().UTC()}
 	}
 	a.state.Active = l.ID
+
+	// Save the expected values while the system still shows them. On a resume,
+	// read them before the rebuild applies the learner's changes.
+	s := a.session(l)
+	if resumed {
+		a.wake(ctx, l, s)
+		_ = s.Capture(ctx) // There may be no containers yet.
+	}
 	if err := a.state.Save(); err != nil {
 		return err
 	}
 	if err := a.project(l).Up(ctx); err != nil {
 		return fmt.Errorf("the lab did not start: %w", err)
+	}
+	// Reading them now is safe only if the system just built is the broken one.
+	if s.PendingProbes() && l.Unchanged(dir) {
+		captureErr := s.Capture(ctx)
+		if err := a.state.Save(); err != nil {
+			return err
+		}
+		if captureErr != nil {
+			fmt.Fprintf(a.Out, "Note: %v\n", captureErr)
+		}
 	}
 	fmt.Fprintln(a.Out)
 	if err := a.brief(ctx, l, nil); err != nil {

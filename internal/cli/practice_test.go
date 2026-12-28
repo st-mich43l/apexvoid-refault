@@ -10,8 +10,9 @@ import (
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
-// fakeLab is a running lab: probes print what the files in the returned folder
-// hold, and every check exits with the status in "check".
+// fakeLab is a lab whose probes print what the files in the returned folder
+// hold, and whose checks exit with the status in "check". As with Docker, nothing
+// can run inside it before `up`.
 func fakeLab(t *testing.T) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -21,7 +22,9 @@ func fakeLab(t *testing.T) string {
 	stub := `#!/bin/sh
 for last; do :; done
 case " $* " in
+*" up "*) : > "` + system + `/up" ;;
 *" exec "*)
+    [ -e "` + system + `/up" ] || { echo 'service "backup" is not running' >&2; exit 1; }
     case "$last" in
     *"pg_dump --version"*) cat "` + system + `/version" ;;
     *"newest file"*) cat "` + system + `/size" ;;
@@ -97,8 +100,8 @@ func TestQuestionsAndAnswers(t *testing.T) {
 
 func TestProbeFailureIsReportedAsABrokenLab(t *testing.T) {
 	system := fakeLab(t)
-	must(t, "start", labID)
-	set(t, system, "size", "")
+	set(t, system, "size", "") // The probe for the dump size is broken.
+	wants(t, must(t, "start", labID), "Note:", "dump-size")
 
 	out, err := run(t, "", "answer", "dump-size", "0")
 	if err == nil || !strings.Contains(err.Error(), "nothing was marked") {
@@ -172,11 +175,73 @@ func TestSolutionBeforeAPassAsksAndIsRecorded(t *testing.T) {
 	wants(t, must(t, "check"), "Result: solved after seeing the answer")
 	wants(t, must(t, "list"), "solved after seeing the answer on ")
 
-	// reset forgets the answers and the saved evidence with everything else.
+	// reset forgets the answers and the saved evidence with everything else, and
+	// reads the new system.
 	must(t, "answer", "dump-size", "0")
+	set(t, system, "size", "7")
 	must(t, "reset", "--yes")
-	if p := progress(t); p.Outcome != "" || p.Answers != nil || p.Expected != nil || p.SolutionShown || p.PassedAt != nil {
+	p := progress(t)
+	if p.Outcome != "" || p.Answers != nil || p.SolutionShown || p.PassedAt != nil || p.Expected["dump-size"] != "7" {
 		t.Fatalf("reset kept %+v", p)
+	}
+}
+
+// fix stands for a learner's fix that has reached the running system.
+func fix(t *testing.T, system string) {
+	t.Helper()
+	dockerfile := filepath.Join(os.Getenv("REFAULT_HOME"), "labs", labID, "backup", "Dockerfile")
+	set(t, filepath.Dir(dockerfile), "Dockerfile", "FROM postgres:17-alpine\n")
+	set(t, system, "version", "17")
+	set(t, system, "size", "4096")
+}
+
+func TestStartSavesTheExpectedValues(t *testing.T) {
+	system := fakeLab(t)
+	must(t, "start", labID)
+	fix(t, system)
+	must(t, "start", labID) // Rebuilds before any answer or check.
+	wants(t, must(t, "answer", "pg-dump-version", "15"), "Right.")
+	wants(t, must(t, "answer", "dump-size", "0"), "Right.")
+}
+
+// Progress from before the values were saved at start.
+func TestResumeReadsTheEvidenceBeforeTheRebuild(t *testing.T) {
+	fakeLab(t)
+	must(t, "start", labID)
+	forgetExpected(t)
+	dockerfile := filepath.Join(os.Getenv("REFAULT_HOME"), "labs", labID, "backup", "Dockerfile")
+	set(t, filepath.Dir(dockerfile), "Dockerfile", "FROM postgres:17-alpine\n") // Not built yet.
+	must(t, "start", labID)
+	if got := progress(t).Expected["pg-dump-version"]; got != "15" {
+		t.Fatalf("saved %q", got)
+	}
+}
+
+// With no containers left to read and an edited workspace, what `start` builds
+// is not the broken system, so nothing may be saved from it.
+func TestStartSavesNothingFromAnEditedSystem(t *testing.T) {
+	system := fakeLab(t)
+	must(t, "start", labID)
+	forgetExpected(t)
+	if err := os.Remove(filepath.Join(system, "up")); err != nil {
+		t.Fatal(err)
+	}
+	fix(t, system)
+	must(t, "start", labID)
+	if got := progress(t).Expected; len(got) != 0 {
+		t.Fatalf("saved %v", got)
+	}
+}
+
+func forgetExpected(t *testing.T) {
+	t.Helper()
+	st, err := state.Load(os.Getenv("REFAULT_HOME"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Labs[labID].Expected = nil
+	if err := st.Save(); err != nil {
+		t.Fatal(err)
 	}
 }
 

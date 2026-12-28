@@ -10,7 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Questions in both labs: two about evidence from the running system, one about the
   cause and one about the signal that would have caught it. Marking is
-  deterministic and runs on your machine.
+  deterministic and runs on your machine. Values read from your lab are saved by
+  `refault start`, so rebuilding your fix does not change them.
 - `refault questions` and `refault answer <id> <value>`, with `--reveal` to show
   an answer. The cause and prevention options stay locked until you save a
   prediction or pass the checks.

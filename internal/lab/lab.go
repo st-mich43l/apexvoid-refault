@@ -2,6 +2,7 @@
 package lab
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -309,6 +310,26 @@ func (l *Lab) Unpack(dir string) error {
 		return fmt.Errorf("%s already exists", dir)
 	}
 	return l.copyTree("workspace", dir)
+}
+
+// Unchanged reports whether every file of the broken system is still in dir as
+// shipped. Files the learner added are ignored.
+func (l *Lab) Unchanged(dir string) bool {
+	err := fs.WalkDir(l.files, "workspace", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		shipped, err := fs.ReadFile(l.files, name)
+		if err != nil {
+			return err
+		}
+		yours, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(strings.TrimPrefix(name, "workspace/"))))
+		if err == nil && !bytes.Equal(yours, shipped) {
+			err = errors.New("changed")
+		}
+		return err
+	})
+	return err == nil
 }
 
 // ApplySolution copies the reference fix over the workspace in dir.
