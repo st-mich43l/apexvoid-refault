@@ -21,6 +21,5 @@ export const briefFor = (id: string) => briefs[`../../labs/${id}/BRIEF.md`] ?? "
 export const trackName: Record<string, string> = { devops: "DevOps", python: "Python", go: "Go" };
 
 export const planned = [
-  { title: "The config file that doubled", track: "Go", summary: "A generated file grows past a limit nobody remembered." },
   { title: "Retries that made it worse", track: "Python", summary: "A short blip turns into a long outage." },
 ];

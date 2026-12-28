@@ -1,0 +1,83 @@
+{
+  "id": "config-file-that-doubled",
+  "title": "Stuck at the dock",
+  "summary": "Bike unlocks work for a few seconds, fail, then work again. Nothing was deployed.",
+  "track": "go",
+  "level": "Mid",
+  "minutes": 45,
+  "skills": ["Validating generated configuration", "Keeping a last known good version", "Safe reloads in Go", "Health signals for stale configuration"],
+  "source": {
+    "name": "Cloudflare outage, November 18, 2025",
+    "url": "https://blog.cloudflare.com/18-november-2025-outage/"
+  },
+  "shell": "gateway",
+  "checks": [
+    { "id": "bad-files", "title": "A bad file never stops unlocks or replaces a good one", "service": "gateway", "script": "01-bad-files.sh" },
+    { "id": "good-files", "title": "A good new file is still taken into use", "service": "gateway", "script": "02-good-files.sh" },
+    { "id": "refusal-visible", "title": "A refused file is visible at GET /health/config and in the log", "service": "gateway", "script": "03-refusal-visible.sh" },
+    { "id": "restart", "title": "A restart during a bad file still serves unlocks", "service": "gateway", "script": "04-restart.sh" }
+  ],
+  "hints": [
+    "Read `refault logs gateway` from a moment when unlocks work to the moment they stop. What is the last thing said before each restart?",
+    "Put `refault logs publisher` beside it. Then run `refault shell`, look at /rules/signals.json while unlocks are failing, and count its names and its different names.",
+    "Read rules.go and main.go. What happens between reading a new file and using it? What happens to the process when something is wrong with it, and what does the next process read?",
+    "Check a new file before using it: it can be read, it has 1 to 200 signals, and no name twice. If it fails, keep the rules you have and record why. Return an error instead of calling panic.",
+    "Save a copy of each file you accept in STATE_DIR, writing to a new name and renaming it, and load that copy at start. Add GET /health/config, which answers 503 while the newest file has been refused."
+  ],
+  "questions": [
+    {
+      "id": "room",
+      "stage": "evidence",
+      "prompt": "How many signals does the gateway have room for?",
+      "type": "value",
+      "accept": ["200"],
+      "explanation": "The array that holds them is sized once, at 200. The panic in refault logs gateway names the number."
+    },
+    {
+      "id": "file-size",
+      "stage": "evidence",
+      "prompt": "How many signals does the file that the gateway stops on hold?",
+      "type": "value",
+      "accept": ["240"],
+      "explanation": "The publisher's log shows 120 signals some of the time and 240 the rest."
+    },
+    {
+      "id": "different-names",
+      "stage": "evidence",
+      "prompt": "How many different signal names does that file hold?",
+      "type": "value",
+      "accept": ["120"],
+      "explanation": "Every signal is listed twice. The larger file holds nothing new."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does the gateway keep going down?",
+      "type": "choice",
+      "options": [
+        { "id": "release", "text": "A new build of the gateway has a bug in how it scores riders.", "feedback": "Read the log from a good moment. The same program answered unlocks before it failed, and nothing was built in between." },
+        { "id": "trusted-file", "text": "It trusts every published file, and one it cannot hold ends the process.", "correct": true },
+        { "id": "memory", "text": "The container runs out of memory and is killed.", "feedback": "Read the line before each restart, and watch the gateway in docker stats while unlocks fail." },
+        { "id": "traffic", "text": "More riders unlock at once than it can serve.", "feedback": "Compare how often refault logs riders shows an unlock before the failure and during it." }
+      ],
+      "explanation": "The publisher's query started returning every signal twice. The gateway treated a file that did not fit as impossible and panicked, and every new process read the same file."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would tell the person on call what is wrong, before riders do?",
+      "type": "choice",
+      "options": [
+        { "id": "restarts", "text": "Alert when the gateway process restarts.", "feedback": "Ask what riders are seeing by the time that alert can fire, and whether it says where to look." },
+        { "id": "cpu", "text": "Alert when CPU use on the gateway is high.", "feedback": "Watch docker stats through one failure and one recovery." },
+        { "id": "publisher-failed", "text": "Alert when the publisher fails to write the file.", "feedback": "Read refault logs publisher while unlocks fail. Does the publisher report any problem?" },
+        { "id": "stale-config", "text": "Alert when the newest published file is not the one in use.", "correct": true }
+      ],
+      "explanation": "Once the gateway keeps the last good file, riders notice nothing, so something else has to. A gateway that is behind the newest file says exactly what to look at."
+    }
+  ],
+  "solution": [
+    { "file": "gateway/rules.go", "why": "The file is checked like any other input: it must be readable, hold 1 to 200 signals and name none twice. A bad one is an error to handle, not a reason to stop the process. The limit stays." },
+    { "file": "gateway/main.go", "why": "Only a file that passes replaces the rules in use. A copy of it is kept for the next start, and GET /health/config and the log say when the newest file was turned down." }
+  ]
+}

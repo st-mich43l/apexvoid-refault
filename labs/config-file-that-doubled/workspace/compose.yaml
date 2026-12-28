@@ -1,0 +1,46 @@
+services:
+  # Rebuilds the gateway's signals file every few seconds. It is not ours.
+  publisher:
+    image: alpine:3.25.1
+    init: true
+    command: ["sh", "/app/publish.sh"]
+    volumes:
+      - ./publisher:/app:ro
+      - rules:/rules
+    mem_limit: 50m
+    healthcheck:
+      test: ["CMD", "test", "-f", "/rules/signals.json"]
+      interval: 1s
+      retries: 30
+
+  gateway:
+    build: ./gateway
+    init: true
+    depends_on:
+      publisher:
+        condition: service_healthy
+    environment:
+      LISTEN: ":8000"
+      RULES_FILE: /rules/signals.json
+      STATE_DIR: /state
+      RELOAD_INTERVAL: 500ms
+    volumes:
+      - rules:/rules:ro
+      - state:/state
+    mem_limit: 200m
+
+  # Plays the riders: an unlock every second.
+  riders:
+    image: python:3.13.18-alpine3.25
+    init: true
+    command: ["python", "-u", "/app/riders.py"]
+    depends_on:
+      gateway:
+        condition: service_started
+    volumes:
+      - ./riders:/app:ro
+    mem_limit: 80m
+
+volumes:
+  rules:
+  state:
