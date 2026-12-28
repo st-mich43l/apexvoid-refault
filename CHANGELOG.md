@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Second lab, "Small transactions, empty pool" (Python): a FastAPI and SQLAlchemy
+  service that runs out of PostgreSQL connections when the theatre doors open, with
+  four checks and a reference fix.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

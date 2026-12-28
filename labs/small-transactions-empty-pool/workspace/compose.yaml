@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17-alpine
+    command: ["postgres", "-c", "shared_preload_libraries=pg_stat_statements"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: lab-only-password
+      POSTGRES_DB: gatepost
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql/data
+    mem_limit: 400m
+    healthcheck:
+      # TCP, because the temporary server used during setup only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "gatepost"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: ./app
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://gatepost:lab-only-password@db/gatepost
+      POOL_SIZE: "5"
+      POOL_TIMEOUT: "1"
+    mem_limit: 300m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # Plays the venue doors. The checks also run here.
+  load:
+    build: ./load
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    environment:
+      APP_URL: http://app:8000
+      ADMIN_DSN: postgresql://postgres:lab-only-password@db/gatepost
+    mem_limit: 200m
+
+volumes:
+  db-data:
