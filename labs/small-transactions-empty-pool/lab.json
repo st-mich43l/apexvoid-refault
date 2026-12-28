@@ -23,5 +23,54 @@
     "A transaction keeps its connection from BEGIN to COMMIT, whether or not a statement is running. Find one that stays open while it waits for something that is not the database.",
     "Then count the trips. Every function in store.py opens its own transaction, and one of them runs once for each person in the party. One transaction can answer the whole check-in. Claim the ticket with a single UPDATE ... WHERE used_at IS NULL, so that two doors cannot both win.",
     "In passes.py, commit the new row first, call the signer with no session open, then save the signature in a second short transaction. For the signal, add GET /health/pool: compare engine.pool.checkedout() with the pool's capacity, and make sure the endpoint needs no connection itself."
+  ],
+  "questions": [
+    {
+      "id": "connection-state",
+      "stage": "evidence",
+      "prompt": "While a wave of scans arrives, what state are most of the app's connections in? Give the state as pg_stat_activity shows it.",
+      "type": "value",
+      "accept": ["idle in transaction"],
+      "explanation": "A transaction is open on the connection, and no statement is running on it."
+    },
+    {
+      "id": "pool-size",
+      "stage": "evidence",
+      "prompt": "How many database connections can the app use at once, as the lab starts?",
+      "type": "value",
+      "accept": ["5"],
+      "explanation": "POOL_SIZE is 5 and there is no overflow. The error in refault logs app names both numbers."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do requests run out of connections while the database does so little?",
+      "type": "choice",
+      "options": [
+        { "id": "slow-query", "text": "One slow query keeps the connections busy for seconds.", "feedback": "Look at pg_stat_statements in the db service and compare the mean time of the app's statements." },
+        { "id": "held-while-waiting", "text": "A connection is held while the code waits for something that is not the database.", "correct": true },
+        { "id": "missing-index", "text": "A missing index makes each lookup read the whole tickets table.", "feedback": "Run EXPLAIN on the statements the app sends, and see how long they take in pg_stat_statements." },
+        { "id": "small-database", "text": "The database server is too small for this number of scans.", "feedback": "During a wave, see in pg_stat_activity how many connections are running a statement, and how busy the db container is in docker stats." }
+      ],
+      "explanation": "A connection belongs to its transaction from BEGIN to COMMIT. Waiting for the vendor's signature inside one keeps the connection out of the pool while the database does nothing, and a dozen transactions for each check-in add to the time held."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have warned the person on call?",
+      "type": "choice",
+      "options": [
+        { "id": "database-cpu", "text": "Alert when CPU use on the database server is high.", "feedback": "Check what the db container's CPU does in docker stats while scans are being turned away." },
+        { "id": "slow-log", "text": "Alert when a statement takes longer than one second.", "feedback": "Find the slowest of the app's statements in pg_stat_statements. Would any have crossed that line?" },
+        { "id": "liveness", "text": "Alert when GET /health stops answering 200.", "feedback": "Call GET /health during a wave, while scans are being turned away, and see what it answers." },
+        { "id": "pool-saturation", "text": "Alert when the connection pool has nothing to spare, or requests wait for a connection.", "correct": true }
+      ],
+      "explanation": "The pool is what ran out, so watch the pool. Database CPU, slow queries and a liveness check all stay quiet while every connection is held."
+    }
+  ],
+  "solution": [
+    { "file": "app/store.py", "why": "One transaction answers the whole check-in, and a single UPDATE ... WHERE used_at IS NULL claims the ticket. Fewer trips hold the connection for less time, and two doors cannot both win." },
+    { "file": "app/passes.py", "why": "The vendor is called with no session open. Only the short write of the signature needs a connection." },
+    { "file": "app/main.py", "why": "It uses the single transaction, signs after that transaction has ended, and adds GET /health/pool, which reads the pool's counters and needs no connection." }
   ]
 }

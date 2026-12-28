@@ -2,7 +2,14 @@
 
 Real production outages, rebuilt as labs you run, fix and harden on your own machine.
 
-Each lab starts a small broken system in Docker. You investigate it, write down what you think is wrong, fix the real files, and run checks that replay the failure. Afterwards you compare your fix with the public post-mortem behind it.
+Each lab starts a small broken system in Docker. You work it in six steps:
+
+1. **Investigate.** Answer questions about what the running system shows.
+2. **Predict.** Write the cause in your own words, before you see any options.
+3. **Diagnose.** Choose the cause. A wrong choice points to evidence against it.
+4. **Fix.** Edit the real files. The checks replay the failure and test your fix.
+5. **Prevent.** Choose the signal that would have caught it.
+6. **Compare.** See your files beside a reference fix, with the reason for each change, and read the public post-mortem behind the lab.
 
 ## Quick start
 
@@ -16,13 +23,22 @@ refault start backups-that-never-ran
 | Command | What it does |
 | --- | --- |
 | `refault shell` | Opens a shell inside the lab |
-| `refault predict "..."` | Records your theory and unlocks hints |
+| `refault questions` | Lists the questions, which are answered and which are locked |
+| `refault answer <id> <value>` | Marks one answer. Right: an explanation. Wrong: feedback, and you try again |
+| `refault answer <id> --reveal` | Shows the answer and explanation, and records it |
+| `refault predict "..."` | Records your theory, and unlocks hints and the cause and prevention options |
 | `refault hint` | Shows the next hint |
-| `refault check` | Replays the failure and tests your fix |
-| `refault reset` | Returns the lab to its broken state |
+| `refault check` | Replays the failure and tests your fix. It works at any time |
+| `refault solution [--yes]` | Compares your files with the reference fix. Before a pass it asks first and records it |
+| `refault status` | Shows your progress through the six steps, and the containers |
+| `refault reset` | Returns the lab to its broken state and clears your answers |
 | `refault stop` | Stops the lab and keeps your work |
 
 Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `REFAULT_HOME` to change that.
+
+Questions test what you understand, and checks test your fix. Passing one never counts as the other. A fix that differs from the reference and passes the checks is correct.
+
+When the checks first pass, `refault list` records how: `solved`, `solved with hints` or `solved after seeing the answer`. This is your own progress, not proof of anything: the repository is public, and so are the answers.
 
 ## Labs
 
@@ -45,14 +61,54 @@ Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `RE
 
 ```text
 labs/<id>/
-  lab.json        Title, checks and hints
+  lab.json        Title, checks, hints, questions and the reasons for the fix
   BRIEF.md        What people noticed, and what must be true at the end
-  POSTMORTEM.md   The explanation, shown after the checks pass
+  POSTMORTEM.md   The explanation, shown with the comparison
   workspace/      The broken system, with a compose.yaml
   checks/         Shell scripts that exit 1 with a clear message on failure
+  probes/         Shell scripts that print one expected value from the running lab
   solution/       Files copied over workspace/ to fix it
 ```
 
-`refault verify-lab <id>` must pass before a lab is merged. It proves that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed.
+`lab.json` holds the questions and one reason for each file in `solution/`:
+
+```json
+"questions": [
+  {
+    "id": "dump-size",
+    "stage": "evidence",
+    "prompt": "How many bytes is the newest file in /backups?",
+    "type": "value",
+    "probe": { "service": "backup", "script": "dump-size.sh" },
+    "explanation": "..."
+  },
+  {
+    "id": "cause",
+    "stage": "cause",
+    "prompt": "Why does every backup fail?",
+    "type": "choice",
+    "options": [
+      { "id": "version", "text": "...", "correct": true },
+      { "id": "password", "text": "...", "feedback": "..." },
+      { "id": "disk", "text": "...", "feedback": "..." }
+    ],
+    "explanation": "..."
+  }
+],
+"solution": [
+  { "file": "backup/backup.sh", "why": "..." }
+]
+```
+
+The runner refuses to load a lab that breaks these rules:
+
+- Two or three `evidence` questions, one `cause` and one `prevention`. The last two are choices.
+- A `choice` has three to five options and exactly one correct one. Every wrong option has `feedback` that names evidence the learner can check, and never states the answer.
+- A `value` has a `probe` or an `accept` list, not both. Use a probe when the value depends on the learner's system. It must print one line and exit 0, and it may have to wait for the evidence to appear.
+- `solution` lists every file in `solution/` once, and nothing else.
+
+Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons.
+
+`refault verify-lab <id>` must pass before a lab is merged. It proves that every probe works on the broken system, that every right answer is accepted and every wrong option refused with its feedback, that each listed file differs from the reference, and that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed. Verify each question on the running lab, not from the solution.
 
 Tell the story in your own words with a fictional company, and link the original post-mortem. Record the change in [CHANGELOG.md](CHANGELOG.md).

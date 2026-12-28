@@ -13,8 +13,10 @@ import (
 	"time"
 
 	refault "github.com/st-mich43l/apexvoid-refault"
+	"github.com/st-mich43l/apexvoid-refault/internal/diff"
 	"github.com/st-mich43l/apexvoid-refault/internal/docker"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
+	"github.com/st-mich43l/apexvoid-refault/internal/practice"
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
@@ -28,13 +30,15 @@ Work on a lab
   brief                Show what happened and what must be true at the end
   shell [service]      Open a shell inside the running lab
   logs [service]       Show recent logs
+  questions            List the questions about this outage
+  answer <id> <value>  Answer one; --reveal instead of a value shows the answer
   predict "<cause>"    Write down what you think is wrong
   hint                 Show the next hint (needs a prediction first)
   check                Replay the failure and test your fix
-  solution             Show the reference fix and explanation
+  solution [--yes]     Compare your files with the reference fix
 
 Manage it
-  status               Show the running containers
+  status               Show your progress and the running containers
   stop                 Stop the lab and keep your work
   reset [--yes]        Delete your edits and lab data, back to the broken state
   version              Print the version
@@ -92,6 +96,7 @@ func (a *App) Run(ctx context.Context, args []string) error {
 	commands := map[string]func(context.Context, *lab.Lab, []string) error{
 		"brief": a.brief, "shell": a.shell, "logs": a.logs, "predict": a.predict,
 		"hint": a.hint, "check": a.check, "solution": a.solution,
+		"questions": a.questions, "answer": a.answer,
 		"status": a.status, "stop": a.stop, "reset": a.reset,
 	}
 	run, ok := commands[name]
@@ -127,7 +132,11 @@ func (a *App) list() error {
 		if p := a.state.Labs[l.ID]; p != nil {
 			status = "in progress"
 			if p.PassedAt != nil {
-				status = fmt.Sprintf("passed %s, hints used: %d", p.PassedAt.Format("2006-01-02"), p.HintsUsed)
+				outcome := p.Outcome
+				if outcome == "" { // Passed before outcomes were recorded.
+					outcome = "passed"
+				}
+				status = fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed)
 			}
 		}
 		fmt.Fprintf(a.Out, "%s  (%s, about %d min, %s)\n  %s\n", l.ID, l.Track, l.Minutes, status, l.Summary)
@@ -147,7 +156,9 @@ func (a *App) start(ctx context.Context, args []string) error {
 		return err
 	}
 	dir := a.state.Workspace(l.ID)
-	if _, err := os.Stat(dir); errors.Is(err, os.ErrNotExist) {
+	_, statErr := os.Stat(dir)
+	resumed := !errors.Is(statErr, os.ErrNotExist)
+	if !resumed {
 		if err := l.Unpack(dir); err != nil {
 			return err
 		}
@@ -156,17 +167,35 @@ func (a *App) start(ctx context.Context, args []string) error {
 		a.state.Labs[l.ID] = &state.Progress{StartedAt: time.Now().UTC()}
 	}
 	a.state.Active = l.ID
+
+	// Save the expected values while the system still shows them. On a resume,
+	// read them before the rebuild applies the learner's changes.
+	s := a.session(l)
+	if resumed {
+		a.wake(ctx, l, s)
+		_ = s.Capture(ctx) // There may be no containers yet.
+	}
 	if err := a.state.Save(); err != nil {
 		return err
 	}
 	if err := a.project(l).Up(ctx); err != nil {
 		return fmt.Errorf("the lab did not start: %w", err)
 	}
+	// Reading them now is safe only if the system just built is the broken one.
+	if s.PendingProbes() && l.Unchanged(dir) {
+		captureErr := s.Capture(ctx)
+		if err := a.state.Save(); err != nil {
+			return err
+		}
+		if captureErr != nil {
+			fmt.Fprintf(a.Out, "Note: %v\n", captureErr)
+		}
+	}
 	fmt.Fprintln(a.Out)
 	if err := a.brief(ctx, l, nil); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "\nYour files: %s\nLook around with `refault shell`, then write down a cause with `refault predict`.\n", dir)
+	fmt.Fprintf(a.Out, "\nYour files: %s\nLook around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.\n", dir)
 	return nil
 }
 
@@ -197,6 +226,19 @@ func (a *App) logs(ctx context.Context, l *lab.Lab, args []string) error {
 }
 
 func (a *App) status(ctx context.Context, l *lab.Lab, _ []string) error {
+	s := a.session(l)
+	fmt.Fprintf(a.Out, "%s\n", l.Title)
+	for i, step := range s.Steps() {
+		mark := "to do"
+		if step.Done {
+			mark = "done"
+		}
+		fmt.Fprintf(a.Out, "  %d. %-12s %-6s %s\n", i+1, step.Name, mark, step.Detail)
+	}
+	if s.Progress.Outcome != "" {
+		fmt.Fprintf(a.Out, "Result: %s\n", s.Progress.Outcome)
+	}
+	fmt.Fprintln(a.Out)
 	return a.project(l).Status(ctx)
 }
 
@@ -208,34 +250,151 @@ func (a *App) stop(ctx context.Context, l *lab.Lab, _ []string) error {
 	return nil
 }
 
+func (a *App) session(l *lab.Lab) practice.Session {
+	return practice.Session{Lab: l, Progress: a.state.Labs[l.ID], Probe: a.project(l).Probe}
+}
+
+// wake starts stopped containers, without rebuilding them, when evidence still
+// has to be read. A rebuild would read it from the learner's changed system.
+func (a *App) wake(ctx context.Context, l *lab.Lab, s practice.Session) {
+	if s.PendingProbes() {
+		p := a.project(l)
+		p.Out = io.Discard
+		_ = p.Start(ctx) // If this fails, the probe reports why.
+	}
+}
+
 func (a *App) predict(_ context.Context, l *lab.Lab, args []string) error {
-	text := strings.TrimSpace(strings.Join(args, " "))
-	if text == "" {
+	if err := a.session(l).Predict(strings.Join(args, " ")); err != nil {
 		return errors.New("say what you think is wrong, for example: refault predict \"the disk is full\"")
 	}
-	a.state.Labs[l.ID].Prediction = text
 	if err := a.state.Save(); err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Out, "Saved. Now find evidence for it, or against it.")
+	fmt.Fprintln(a.Out, "Saved. Now find evidence for it, or against it. `refault questions` shows what is open.")
 	return nil
 }
 
 func (a *App) hint(_ context.Context, l *lab.Lab, _ []string) error {
-	p := a.state.Labs[l.ID]
-	if p.Prediction == "" {
+	hint, ok, err := a.session(l).NextHint()
+	if err != nil {
 		return errors.New("write down a cause first, even a rough one: refault predict \"...\"")
 	}
-	if p.HintsUsed >= len(l.Hints) {
+	if !ok {
 		fmt.Fprintln(a.Out, "No more hints. `refault solution` shows the reference fix.")
 		return nil
 	}
-	fmt.Fprintf(a.Out, "Hint %d of %d\n%s\n", p.HintsUsed+1, len(l.Hints), l.Hints[p.HintsUsed])
-	p.HintsUsed++
+	fmt.Fprintf(a.Out, "Hint %d of %d\n%s\n", hint.Number, hint.Total, hint.Text)
 	return a.state.Save()
 }
 
+var stageNames = map[string]string{
+	lab.StageEvidence:   "Investigate",
+	lab.StageCause:      "Diagnose",
+	lab.StagePrevention: "Prevent",
+}
+
+func (a *App) questions(_ context.Context, l *lab.Lab, _ []string) error {
+	stage := ""
+	for _, q := range a.session(l).Questions() {
+		if q.Stage != stage {
+			stage = q.Stage
+			fmt.Fprintf(a.Out, "%s\n", stageNames[stage])
+		}
+		status := "open"
+		switch {
+		case q.Solved:
+			status = "answered"
+		case q.Revealed:
+			status = "shown"
+		case q.Locked:
+			status = "locked"
+		}
+		fmt.Fprintf(a.Out, "  [%s] %s: %s\n", status, q.ID, q.Prompt)
+		switch {
+		case q.Locked:
+			fmt.Fprintln(a.Out, "      Write down a cause first (refault predict \"...\"), or pass the checks.")
+		case !q.Solved && !q.Revealed:
+			for _, o := range q.Options {
+				fmt.Fprintf(a.Out, "      %-16s %s\n", o.ID, o.Text)
+			}
+		}
+	}
+	fmt.Fprintln(a.Out, "\nAnswer with `refault answer <id> <value>`. For a choice, the value is the option's name.")
+	return nil
+}
+
+func (a *App) answer(ctx context.Context, l *lab.Lab, args []string) error {
+	if len(args) < 2 {
+		return errors.New("usage: refault answer <id> <value>, or refault answer <id> --reveal")
+	}
+	id, value := args[0], strings.Join(args[1:], " ")
+	s := a.session(l)
+	a.wake(ctx, l, s)
+
+	if value == "--reveal" {
+		shown, err := s.Reveal(ctx, id)
+		if err != nil {
+			return explain(err, l, id)
+		}
+		if err := a.state.Save(); err != nil {
+			return err
+		}
+		if shown.Option != "" {
+			fmt.Fprintf(a.Out, "Answer: %s (%s)\n", shown.Option, shown.Answer)
+		} else {
+			fmt.Fprintf(a.Out, "Answer: %s\n", shown.Answer)
+		}
+		fmt.Fprintln(a.Out, shown.Explanation)
+		return nil
+	}
+
+	mark, err := s.Answer(ctx, id, value)
+	if err != nil {
+		return explain(err, l, id)
+	}
+	if err := a.state.Save(); err != nil {
+		return err
+	}
+	if mark.Correct {
+		fmt.Fprintf(a.Out, "Right.\n%s\n", mark.Explanation)
+		return nil
+	}
+	if mark.Feedback == "" {
+		mark.Feedback = "That does not match what your lab shows. Look again."
+	}
+	fmt.Fprintf(a.Out, "Not that. %s\nTry again, or see it with `refault answer %s --reveal`.\n", mark.Feedback, id)
+	return nil
+}
+
+// explain turns a rule of the practice package into what to type next.
+func explain(err error, l *lab.Lab, id string) error {
+	var probe *practice.ProbeError
+	switch {
+	case errors.Is(err, practice.ErrUnknownQuestion):
+		return fmt.Errorf("no question called %q. Run `refault questions` to see them", id)
+	case errors.Is(err, practice.ErrLocked):
+		return fmt.Errorf("%q is locked. Write down a cause first (refault predict \"...\"), or pass the checks", id)
+	case errors.Is(err, practice.ErrNotAnOption):
+		return errors.New("that is not one of the options. `refault questions` lists them")
+	case errors.As(err, &probe):
+		return fmt.Errorf("%w\nIs the lab running? `refault start %s` starts it", err, l.ID)
+	}
+	return err
+}
+
 func (a *App) check(ctx context.Context, l *lab.Lab, _ []string) error {
+	// Read the evidence before the learner's changes are applied.
+	s := a.session(l)
+	a.wake(ctx, l, s)
+	captureErr := s.Capture(ctx)
+	if err := a.state.Save(); err != nil {
+		return err
+	}
+	if captureErr != nil {
+		fmt.Fprintf(a.Out, "Note: %v\n", captureErr)
+	}
+
 	failed, err := a.runChecks(ctx, l)
 	if err != nil {
 		return err
@@ -244,19 +403,28 @@ func (a *App) check(ctx context.Context, l *lab.Lab, _ []string) error {
 		fmt.Fprintf(a.Out, "\n%d of %d checks failed.\n", failed, len(l.Checks))
 		return ErrChecksFailed
 	}
-	p := a.state.Labs[l.ID]
-	if p.PassedAt == nil {
-		now := time.Now().UTC()
-		p.PassedAt = &now
-		if err := a.state.Save(); err != nil {
-			return err
-		}
+	s.RecordPass(time.Now().UTC())
+	if err := a.state.Save(); err != nil {
+		return err
 	}
 	fmt.Fprintln(a.Out, "\nAll checks passed.")
-	if p.Prediction != "" {
-		fmt.Fprintf(a.Out, "Your prediction was: %s\n", p.Prediction)
+	if s.Progress.Outcome != "" {
+		fmt.Fprintf(a.Out, "Result: %s\n", s.Progress.Outcome)
 	}
-	return a.postmortem(l)
+	if s.Progress.Prediction != "" {
+		fmt.Fprintf(a.Out, "Your prediction was: %s\n", s.Progress.Prediction)
+	}
+	var open []string
+	for _, q := range s.Questions() {
+		if !q.Solved && !q.Revealed {
+			open = append(open, q.ID)
+		}
+	}
+	if len(open) > 0 {
+		fmt.Fprintf(a.Out, "Still to answer: %s. See `refault questions`.\n", strings.Join(open, ", "))
+	}
+	fmt.Fprintln(a.Out, "Then `refault solution` compares your files with the reference and tells what happened.")
+	return nil
 }
 
 func (a *App) runChecks(ctx context.Context, l *lab.Lab) (failed int, err error) {
@@ -299,17 +467,51 @@ func (a *App) postmortem(l *lab.Lab) error {
 	return nil
 }
 
-func (a *App) solution(_ context.Context, l *lab.Lab, _ []string) error {
-	fmt.Fprintf(a.Out, "Reference fix: https://github.com/st-mich43l/apexvoid-refault/tree/main/labs/%s/solution\n", l.ID)
+func (a *App) solution(_ context.Context, l *lab.Lab, args []string) error {
+	s := a.session(l)
+	if !s.Passed() && !(len(args) > 0 && args[0] == "--yes") {
+		if !a.confirm("Your fix has not passed the checks. Seeing the reference now is recorded as \"" +
+			practice.SolvedAfterAnswer + "\". Continue?") {
+			fmt.Fprintln(a.Out, "Nothing shown.")
+			return nil
+		}
+	}
+	files, err := s.Compare(a.state.Workspace(l.ID))
+	if err != nil {
+		return err
+	}
+	s.ShowSolution()
+	if err := a.state.Save(); err != nil {
+		return err
+	}
+	if s.Passed() {
+		fmt.Fprintln(a.Out, "Your fix passed. The reference is one other way to do it.")
+	}
+	for _, f := range files {
+		fmt.Fprintf(a.Out, "\n== %s\n%s\n\n", f.Name, f.Why)
+		if f.Missing {
+			fmt.Fprintln(a.Out, "Your workspace has no such file.")
+		}
+		if d := diff.Unified("yours/"+f.Name, "reference/"+f.Name, f.Yours, f.Reference); d != "" {
+			fmt.Fprint(a.Out, d)
+		} else {
+			fmt.Fprintln(a.Out, "Your file is the same as the reference.")
+		}
+	}
 	return a.postmortem(l)
+}
+
+func (a *App) confirm(question string) bool {
+	fmt.Fprintf(a.Out, "%s [y/N] ", question)
+	answer, _ := bufio.NewReader(a.In).ReadString('\n')
+	s := strings.ToLower(strings.TrimSpace(answer))
+	return s == "y" || s == "yes"
 }
 
 func (a *App) reset(ctx context.Context, l *lab.Lab, args []string) error {
 	dir := a.state.Workspace(l.ID)
 	if len(args) == 0 || args[0] != "--yes" {
-		fmt.Fprintf(a.Out, "This deletes your edits in %s and all lab data. Continue? [y/N] ", dir)
-		answer, _ := bufio.NewReader(a.In).ReadString('\n')
-		if s := strings.ToLower(strings.TrimSpace(answer)); s != "y" && s != "yes" {
+		if !a.confirm(fmt.Sprintf("This deletes your edits in %s and all lab data. Continue?", dir)) {
 			fmt.Fprintln(a.Out, "Nothing changed.")
 			return nil
 		}
@@ -362,6 +564,21 @@ func (a *App) verify(ctx context.Context, args []string) (err error) {
 	p := a.project(l)
 	defer func() { err = errors.Join(err, p.Destroy(context.WithoutCancel(ctx))) }()
 
+	fmt.Fprintln(a.Out, "== broken state: probes must work and answers must be marked as written")
+	quiet := p
+	var log strings.Builder
+	quiet.Out = &log
+	if err := quiet.Up(ctx); err != nil {
+		return fmt.Errorf("the lab did not start: %w\n%s", err, log.String())
+	}
+	probed, err := practice.Verify(ctx, l, p.Probe, a.state.Workspace(l.ID))
+	for _, v := range probed {
+		fmt.Fprintf(a.Out, "probe %s: %s\n", v.Question, v.Value)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Fprintf(a.Out, "%d questions verified\n", len(l.Questions))
 	fmt.Fprintln(a.Out, "== broken state: every check must fail")
 	failed, err := a.runChecks(ctx, l)
 	if err != nil {

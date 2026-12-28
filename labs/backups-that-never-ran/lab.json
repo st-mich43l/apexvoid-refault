@@ -23,5 +23,54 @@
     "Compare `pg_dump --version` with `psql -c 'show server_version'`. pg_dump refuses to dump a server with a newer major version. Which file decides the client version?",
     "Fixing the version is not enough. A shell script returns the status of its last command, and here that is an echo. Make a failed pg_dump stop the script, and write to a temporary name so that a half-finished file is never called .dump.",
     "check_backup.sh should find the newest .dump, then fail if there is none, if it is empty, if it is older than MAX_AGE_MINUTES, or if `pg_restore --list` cannot read it."
+  ],
+  "questions": [
+    {
+      "id": "dump-size",
+      "stage": "evidence",
+      "prompt": "How many bytes is the newest file in /backups?",
+      "type": "value",
+      "probe": { "service": "backup", "script": "dump-size.sh" },
+      "explanation": "The shell creates the output file before pg_dump runs, so a failed run still leaves an empty file."
+    },
+    {
+      "id": "pg-dump-version",
+      "stage": "evidence",
+      "prompt": "Which major version of pg_dump does the backup container run?",
+      "type": "value",
+      "probe": { "service": "backup", "script": "pg-dump-version.sh" },
+      "explanation": "The tools come from the image the backup service is built from. Its Dockerfile decides this version."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does every backup fail?",
+      "type": "choice",
+      "options": [
+        { "id": "password", "text": "The backup job signs in to the database with the wrong password.", "feedback": "Run psql in the backup container. It connects with the same settings as pg_dump." },
+        { "id": "disk", "text": "The disk that holds /backups is full, so nothing can be written.", "feedback": "Check the free space with df -h /backups, and notice that new files still appear there." },
+        { "id": "version", "text": "pg_dump is older than the database server, so it refuses to dump it.", "correct": true },
+        { "id": "scheduler", "text": "The scheduler has stopped, so the backup job never runs.", "feedback": "Compare the times of the files in /backups with the times in refault logs backup. Something creates them every two minutes." }
+      ],
+      "explanation": "pg_dump refuses to dump a server with a newer major version. Each run stops before it writes anything, and the script reports success anyway."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have caught this before anyone needed a backup?",
+      "type": "choice",
+      "options": [
+        { "id": "job-error", "text": "Alert when the backup job reports an error.", "feedback": "Look at what the job reported for the runs that left empty files. Read the last lines of backup.sh." },
+        { "id": "fresh-backup", "text": "Alert when there is no recent backup that can be read.", "correct": true },
+        { "id": "log-word", "text": "Alert when the backup log stops saying \"completed\".", "feedback": "Open refault logs backup and look for that word beside the runs that left empty files." },
+        { "id": "database-cpu", "text": "Alert when CPU use on the database server changes.", "feedback": "Ask what that graph would show on a day with good backups and on a day with none." }
+      ],
+      "explanation": "An alert that depends on the failing job can fail with it. Looking for the result, a recent backup that can be read, catches every way of not having one."
+    }
+  ],
+  "solution": [
+    { "file": "backup/Dockerfile", "why": "pg_dump must be at least as new as the server. Building from postgres:17-alpine matches the db service." },
+    { "file": "backup/backup.sh", "why": "set -eu stops at the first failure, so a failed pg_dump is reported. The dump goes to a .partial name, is read back with pg_restore --list and only then renamed, so a .dump file is always complete." },
+    { "file": "backup/check_backup.sh", "why": "The placeholder always passed. This one fails when the newest dump is missing, empty, too old or unreadable." }
   ]
 }

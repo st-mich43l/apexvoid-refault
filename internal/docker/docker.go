@@ -50,6 +50,9 @@ func (p Project) Up(ctx context.Context) error {
 	return p.stream(ctx, "up", "--detach", "--build", "--remove-orphans")
 }
 
+// Start starts stopped containers as they are, without rebuilding them.
+func (p Project) Start(ctx context.Context) error { return p.stream(ctx, "start") }
+
 func (p Project) Stop(ctx context.Context) error { return p.stream(ctx, "stop") }
 
 // Destroy removes the containers and all lab data.
@@ -85,6 +88,17 @@ func (p Project) Exec(ctx context.Context, service, script string) (passed bool,
 		return false, output, nil
 	}
 	return false, output, fmt.Errorf("could not run in %q: %w\n%s", service, runErr, output)
+}
+
+// Probe runs a script and returns what it printed. Only a clean exit counts.
+func (p Project) Probe(ctx context.Context, service, script string) (string, error) {
+	var out, problems bytes.Buffer
+	c := p.command(ctx, "exec", "-T", service, "sh", "-c", script)
+	c.Stdout, c.Stderr = &out, &problems
+	if err := c.Run(); err != nil {
+		return "", fmt.Errorf("could not run in %q: %w\n%s", service, err, strings.TrimSpace(problems.String()))
+	}
+	return out.String(), nil
 }
 
 func notRunning(output string) bool {

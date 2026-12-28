@@ -58,12 +58,12 @@ function Home() {
           <p>You practise the whole incident, from the first alert to the check that would have caught it.</p>
         </div>
         <ol className="steps">
-          <li><strong>Read the brief.</strong> It tells you what people noticed, not what caused it.</li>
-          <li><strong>Investigate.</strong> Use the logs, files and shell of a running system.</li>
-          <li><strong>Predict the cause.</strong> Hints stay locked until you write one down.</li>
-          <li><strong>Fix it.</strong> Edit the real files in your own editor.</li>
-          <li><strong>Prove it.</strong> The checks replay the failure and test what your fix does.</li>
-          <li><strong>Compare.</strong> Read what happened in the real outage.</li>
+          <li><strong>Investigate.</strong> Answer questions about what the running system shows: its logs, files and shell.</li>
+          <li><strong>Predict.</strong> Write down the cause in your own words, before you see any options.</li>
+          <li><strong>Diagnose.</strong> Choose the cause. A wrong choice points you to evidence against it.</li>
+          <li><strong>Fix.</strong> Edit the real files in your own editor. The checks replay the failure.</li>
+          <li><strong>Prevent.</strong> Choose the signal that would have caught it.</li>
+          <li><strong>Compare.</strong> See your files beside a reference fix, with the reason for each change.</li>
         </ol>
       </section>
 
@@ -123,13 +123,17 @@ function LabPage({ lab }: { lab: Lab }) {
         <aside>
           <h2>Start the lab</h2>
           <Commands lines={[INSTALL, `refault start ${lab.id}`]} />
+          <h2>Work out the cause</h2>
+          <Commands lines={["refault questions", 'refault predict "what you think is wrong"']} />
           <h2>When you are stuck</h2>
-          <Commands lines={['refault predict "what you think is wrong"', "refault hint"]} />
+          <Commands lines={["refault hint"]} />
           <h2>Test your fix</h2>
           <Commands lines={["refault check"]} />
           <ul className="checks">
             {lab.checks.map((check) => <li key={check.id}>{check.title}</li>)}
           </ul>
+          <h2>Compare</h2>
+          <Commands lines={["refault solution"]} />
           <dl>
             <dt>Level</dt><dd>{lab.level}</dd>
             <dt>Time</dt><dd>About {lab.minutes} minutes</dd>
