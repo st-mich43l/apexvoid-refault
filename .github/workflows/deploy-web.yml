@@ -1,0 +1,58 @@
+name: Deploy web
+
+# Publishes the website at https://refaultlab.apexvoid.net. The command-line
+# runner is released separately, by release.yml.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "labs/**"
+      - "deployment-template/**"
+      - ".github/workflows/deploy-web.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refault-web-production
+  cancel-in-progress: false
+
+jobs:
+  credentials:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the deployment secrets
+        env:
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          ANSIBLE_VAULT_PASSWORD: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}
+        run: |
+          set -eu
+          missing=0
+          for name in DOCKERHUB_TOKEN ANSIBLE_VAULT_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing Actions secret: $name. Add it under Settings, Secrets and variables, Actions."
+              missing=1
+            fi
+          done
+          exit "$missing"
+  validate:
+    needs: credentials
+    uses: ./.github/workflows/ci.yml
+  release:
+    needs: validate
+    uses: st-mich43l/action-library/.github/workflows/build-push-deploy.yml@f2e42aa87dff492384af3e0a7a67f184ffc7abc1
+    with:
+      project: apexvoid-refault-web
+      registry-namespace: mich43l
+      # Must be an ansible-library commit that defines apexvoid-refault-web.
+      ansible-library-ref: 2105fb8162cc6e4064ca17f3c4e4757e0aa6f851
+      full-sha-tag: true
+      deploy-by-digest: true
+      scan-image: true
+      images: '[{"name":"apexvoid-refault-web","context":".","dockerfile":"web/Dockerfile"}]'
+    secrets:
+      registry-token: ${{ secrets.DOCKERHUB_TOKEN }}
+      vault-password: ${{ secrets.ANSIBLE_VAULT_PASSWORD }}

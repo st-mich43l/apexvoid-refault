@@ -1,3 +1,4 @@
+# Local preview and CI only. Production uses deployment-template/ (see README.md).
 name: refault
 
 services:
@@ -7,7 +8,7 @@ services:
       dockerfile: web/Dockerfile
     image: refault-web
     restart: unless-stopped
-    # Only the host's nginx can reach this port. Override with REFAULT_PORT.
+    # Bound to loopback. Override the port with REFAULT_PORT.
     ports: ["127.0.0.1:${REFAULT_PORT:-8088}:8080"]
     read_only: true
     tmpfs: ["/tmp"]

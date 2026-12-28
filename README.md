@@ -38,7 +38,8 @@ Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `RE
 | `labs/` | One folder per lab |
 | `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
 | `web/` | The website, in React and TypeScript |
-| `deploy/` | [How to deploy the website](deploy/README.md) |
+| `deploy/` | [How to deploy the website](deploy/README.md), and a Compose file for local preview |
+| `deployment-template/` | The production Compose template, rendered by Ansible |
 
 ## Add a lab
 
