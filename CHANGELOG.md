@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Second lab, "Small transactions, empty pool" (Python): a FastAPI and SQLAlchemy
+  service that runs out of PostgreSQL connections when the theatre doors open, with
+  four checks and a reference fix.
 - `Deploy web` workflow: runs CI, builds and scans the website image, publishes it
   to Docker Hub and deploys it by digest to `refaultlab.apexvoid.net`.
 - `deployment-template/`: the production Compose template for the website.

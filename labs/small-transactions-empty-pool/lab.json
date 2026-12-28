@@ -1,0 +1,27 @@
+{
+  "id": "small-transactions-empty-pool",
+  "title": "Small transactions, empty pool",
+  "summary": "The database is barely working, yet ticket scans fail every time the doors open.",
+  "track": "python",
+  "level": "Mid",
+  "minutes": 45,
+  "skills": ["SQLAlchemy sessions and transactions", "Connection pools under load", "Reading pg_stat_activity", "Saturation signals"],
+  "source": {
+    "name": "incident.io, Battling database performance, April 2023",
+    "url": "https://incident.io/blog/database-performance"
+  },
+  "shell": "app",
+  "checks": [
+    { "id": "correct-data", "title": "Scans at a busy door get correct data, and a ticket admits one person", "service": "load", "script": "01-correct-data.sh" },
+    { "id": "door-rush", "title": "200 scans, 40 at a time, finish in time on 10 connections or fewer", "service": "load", "script": "02-door-rush.sh" },
+    { "id": "database-work", "title": "One check-in sends at most 12 statements to PostgreSQL", "service": "load", "script": "03-database-work.sh" },
+    { "id": "pool-signal", "title": "GET /health/pool reports a saturated pool, and recovery", "service": "load", "script": "04-pool-signal.sh" }
+  ],
+  "hints": [
+    "The database is nearly idle, so the database is not what ran out. Run `refault logs app`, read one whole error, and name the thing that did.",
+    "While scans are arriving, run `refault shell db`, then `psql -U postgres gatepost`, and look at `SELECT state, query FROM pg_stat_activity WHERE usename = 'gatepost';` a few times. What are the connections doing?",
+    "A transaction keeps its connection from BEGIN to COMMIT, whether or not a statement is running. Find one that stays open while it waits for something that is not the database.",
+    "Then count the trips. Every function in store.py opens its own transaction, and one of them runs once for each person in the party. One transaction can answer the whole check-in. Claim the ticket with a single UPDATE ... WHERE used_at IS NULL, so that two doors cannot both win.",
+    "In passes.py, commit the new row first, call the signer with no session open, then save the signature in a second short transaction. For the signal, add GET /health/pool: compare engine.pool.checkedout() with the pool's capacity, and make sure the endpoint needs no connection itself."
+  ]
+}

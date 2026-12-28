@@ -22,6 +22,5 @@ export const trackName: Record<string, string> = { devops: "DevOps", python: "Py
 export const planned = [
   { title: "The disk that filled itself", track: "DevOps", summary: "One log file takes the whole service down." },
   { title: "The config file that doubled", track: "Go", summary: "A generated file grows past a limit nobody remembered." },
-  { title: "Small transactions, empty pool", track: "Python", summary: "The database is idle, and every request still times out." },
   { title: "Retries that made it worse", track: "Python", summary: "A short blip turns into a long outage." },
 ];
