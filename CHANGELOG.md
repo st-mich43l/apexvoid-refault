@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `Deploy web` workflow: runs CI, builds and scans the website image, publishes it
+  to Docker Hub and deploys it by digest to `refaultlab.apexvoid.net`.
+- `deployment-template/`: the production Compose template for the website.
+- OCI version, revision and creation labels on the website image.
+
+### Changed
+
+- The website is served behind `apexvoid-routing`, not an nginx installed on the host.
+  `deploy/compose.yaml` is now for local preview and CI only.
+
+### Removed
+
+- `deploy/nginx-refaultlab.conf`, which would have conflicted with the central router.
+
+### Security
+
+- The website image upgrades its Alpine packages at build time, and moves nginx to
+  1.30.9 or newer. The base image still ships 1.30.6, which has known HIGH and
+  CRITICAL vulnerabilities. Its unused nginx modules are removed.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added

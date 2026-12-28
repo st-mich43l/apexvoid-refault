@@ -1,0 +1,29 @@
+{# Rendered by ansible-library deploy_image; image_tag is an immutable commit tag or a sha256 digest. #}
+services:
+  apexvoid-refault-web:
+    image: "{{ registry_namespace }}/apexvoid-refault-web{{ '@' if image_tag.startswith('sha256:') else ':' }}{{ image_tag }}"
+    container_name: apexvoid-refault-web
+    expose:
+      - "8080"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    networks:
+      - routing
+
+networks:
+  routing:
+    name: "{{ routing_network | default('routing') }}"
+    external: true
