@@ -37,6 +37,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   four checks and a reference fix.
 - Fourth lab, "Stuck at the dock" (Go): a bike-share gateway that panics on a
   generated file with every signal listed twice, with four checks and a reference fix.
+- Fifth lab, "The blip that would not end" (Python): a few seconds of silence from
+  one service turn into a lasting outage through the calls repeated at it, with four
+  checks and a reference fix.
 
 ### Changed
 
