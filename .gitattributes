@@ -1,0 +1,2 @@
+# Lab scripts run in Linux containers, so they must keep LF endings on Windows.
+* text=auto eol=lf

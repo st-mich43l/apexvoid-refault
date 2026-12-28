@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 19 * * *" # Nightly, to catch labs broken by upstream images.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test ./...
+
+  labs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go build -o /tmp/refault ./cmd/refault
+      - name: Broken state fails, reference fix passes
+        run: |
+          for lab in labs/*/; do
+            /tmp/refault verify-lab "$(basename "$lab")"
+          done
+      - name: Learner commands work
+        run: |
+          /tmp/refault start backups-that-never-ran
+          /tmp/refault predict "the dumps are empty"
+          /tmp/refault hint
+          if /tmp/refault check; then echo "check passed on a broken lab"; exit 1; fi
+          /tmp/refault reset --yes
+          /tmp/refault stop
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f deploy/compose.yaml up -d --build --wait
+      - name: Pages and security headers are served
+        run: |
+          curl -fsS http://127.0.0.1:8088/healthz
+          curl -fsS http://127.0.0.1:8088/labs/backups-that-never-ran | grep -q '<div id="root">'
+          curl -fsSI http://127.0.0.1:8088/ | grep -i content-security-policy

@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: paperlane
+      POSTGRES_PASSWORD: lab-only-password
+      POSTGRES_DB: paperlane
+    volumes:
+      - ./db:/docker-entrypoint-initdb.d:ro
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # TCP, because the temporary server used during setup only listens on a socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "paperlane"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backup:
+    build: ./backup
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: paperlane
+      PGPASSWORD: lab-only-password
+      PGDATABASE: paperlane
+      BACKUP_DIR: /backups
+      BACKUP_INTERVAL_SECONDS: "120"
+      MAX_AGE_MINUTES: "10"
+    volumes:
+      - ./backup:/app:ro
+      - backups:/backups
+    healthcheck:
+      test: ["CMD", "sh", "/app/check_backup.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 2
+      start_period: 15s
+
+volumes:
+  db-data:
+  backups:

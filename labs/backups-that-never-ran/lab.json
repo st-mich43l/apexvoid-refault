@@ -1,0 +1,27 @@
+{
+  "id": "backups-that-never-ran",
+  "title": "Backups that never ran",
+  "summary": "Every backup says completed. Prove you can restore one before tomorrow's migration.",
+  "track": "devops",
+  "level": "Junior to mid",
+  "minutes": 40,
+  "skills": ["PostgreSQL backup and restore", "Shell error handling", "Monitoring for missing data"],
+  "source": {
+    "name": "GitLab database outage, January 31, 2017",
+    "url": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
+  },
+  "shell": "backup",
+  "checks": [
+    { "id": "valid-backup", "title": "A backup run produces a complete, readable dump", "service": "backup", "script": "01-valid-backup.sh" },
+    { "id": "loud-failure", "title": "A failed backup exits with an error and leaves no .dump file", "service": "backup", "script": "02-loud-failure.sh" },
+    { "id": "restore", "title": "A fresh backup restores with today's data in it", "service": "backup", "script": "03-restore.sh" },
+    { "id": "stale-alert", "title": "The monitor catches missing, old, empty and corrupt backups", "service": "backup", "script": "04-stale-alert.sh" }
+  ],
+  "hints": [
+    "Do not trust the word \"completed\" in the log. Open a shell with `refault shell` and look at the size of the files in /backups.",
+    "The script sends errors somewhere you would not normally look. Read backup.sh and follow the 2>> redirect.",
+    "Compare `pg_dump --version` with `psql -c 'show server_version'`. pg_dump refuses to dump a server with a newer major version. Which file decides the client version?",
+    "Fixing the version is not enough. A shell script returns the status of its last command, and here that is an echo. Make a failed pg_dump stop the script, and write to a temporary name so that a half-finished file is never called .dump.",
+    "check_backup.sh should find the newest .dump, then fail if there is none, if it is empty, if it is older than MAX_AGE_MINUTES, or if `pg_restore --list` cannot read it."
+  ]
+}

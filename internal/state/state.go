@@ -1,0 +1,75 @@
+// Package state keeps the learner's progress in one local JSON file.
+package state
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+type Progress struct {
+	StartedAt  time.Time  `json:"startedAt"`
+	Prediction string     `json:"prediction,omitempty"`
+	HintsUsed  int        `json:"hintsUsed"`
+	PassedAt   *time.Time `json:"passedAt,omitempty"`
+}
+
+type State struct {
+	Active string               `json:"active,omitempty"`
+	Labs   map[string]*Progress `json:"labs"`
+
+	home string
+}
+
+// Home returns REFAULT_HOME, or ~/.refault when it is not set.
+func Home() (string, error) {
+	if h := os.Getenv("REFAULT_HOME"); h != "" {
+		return filepath.Abs(h)
+	}
+	h, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, ".refault"), nil
+}
+
+func Load(home string) (*State, error) {
+	s := &State{Labs: map[string]*Progress{}, home: home}
+	b, err := os.ReadFile(s.path())
+	if errors.Is(err, fs.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal(b, s); err != nil {
+		return nil, fmt.Errorf("%s is damaged: %w", s.path(), err)
+	}
+	if s.Labs == nil {
+		s.Labs = map[string]*Progress{}
+	}
+	return s, nil
+}
+
+// Save replaces the file in one step, so an interrupted write cannot damage it.
+func (s *State) Save() error {
+	if err := os.MkdirAll(s.home, 0o755); err != nil {
+		return err
+	}
+	b, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	tmp := s.path() + ".tmp"
+	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
+		return err
+	}
+	return os.Rename(tmp, s.path())
+}
+
+func (s *State) Workspace(id string) string { return filepath.Join(s.home, "labs", id) }
+func (s *State) path() string               { return filepath.Join(s.home, "state.json") }

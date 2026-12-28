@@ -1,0 +1,21 @@
+name: refault
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: web/Dockerfile
+    image: refault-web
+    restart: unless-stopped
+    # Only the host's nginx can reach this port. Override with REFAULT_PORT.
+    ports: ["127.0.0.1:${REFAULT_PORT:-8088}:8080"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
