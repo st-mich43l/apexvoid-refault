@@ -46,6 +46,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 | --- | --- | --- |
 | [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) | DevOps | 40 min |
 | [Small transactions, empty pool](labs/small-transactions-empty-pool/BRIEF.md) | Python | 45 min |
+| [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) | DevOps | 40 min |
 
 ## Repository
 
