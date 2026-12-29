@@ -27,7 +27,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - `refault verify-lab` also proves the probes, the marking and the reference diffs.
 - A test that fails if a hint or an answer reaches the built website.
 
-- Second lab, "Small transactions, empty pool" (Python): a FastAPI and SQLAlchemy
+- Second lab, "Busy, scan again" (Python): a FastAPI and SQLAlchemy
   service that runs out of PostgreSQL connections when the theatre doors open, with
   four checks and a reference fix.
 - `Deploy web` workflow: runs CI, builds and scans the website image, publishes it
@@ -42,17 +42,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Fifth lab, "The blip that would not end" (Python): a few seconds of silence from
   one service turn into a lasting outage through the calls repeated at it, with four
   checks and a reference fix.
+- A page, title, description and preview image for each lab, so that a shared link
+  shows the lab.
+- Shared tokens and components in `web/src/ui/`, for the website and `refault ui`.
+- A CI test that opens every page at three widths and fails on sideways scrolling,
+  a console error, a serious accessibility problem or a control that the keyboard
+  cannot reach.
 
 ### Changed
 
 - `refault check` no longer prints the post-mortem. It names the cause and the
   prevention, so it now comes with `refault solution`.
 - `refault reset` also clears answers, saved evidence and the recorded result.
-- The website receives only the public fields of each lab, and its "How a lab
-  works" steps describe the new loop.
+- The website receives only the public fields of each lab, and its steps describe
+  the new loop.
 
 - The website is served behind `apexvoid-routing`, not an nginx installed on the host.
   `deploy/compose.yaml` is now for local preview and CI only.
+- The website follows `docs/design/`: a new home page and lab pages.
+- Titles and skills no longer give away the cause. "Small transactions, empty pool"
+  is now "Busy, scan again", with the same id, and the skills of all five labs are
+  reworded.
 
 ### Removed
 

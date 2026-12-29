@@ -58,7 +58,14 @@ jobs:
           curl -fsS http://127.0.0.1:8088/healthz
           curl -fsS http://127.0.0.1:8088/labs/backups-that-never-ran | grep -q '<div id="root">'
           curl -fsSI http://127.0.0.1:8088/ | grep -i content-security-policy
-      - name: The published files give no answers away
+      - name: The published files give no answers away, and every lab can be shared
         run: |
           docker compose -f deploy/compose.yaml cp web:/usr/share/nginx/html web/dist
-          node --test web/test/spoilers.test.mjs
+          node --test web/test/spoilers.test.mjs web/test/previews.test.mjs
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Every page fits, is accessible and works by keyboard
+        run: |
+          cd web
+          npm ci
+          npm run test:pages

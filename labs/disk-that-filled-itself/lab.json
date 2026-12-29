@@ -5,7 +5,7 @@
   "track": "devops",
   "level": "Junior to mid",
   "minutes": 40,
-  "skills": ["Finding what fills a disk", "Jobs that are safe to run again", "Handling a request that keeps failing", "Monitoring free space"],
+  "skills": ["Finding what fills a disk", "Reading job logs", "Shell scripting", "Monitoring free space"],
   "source": {
     "name": "Tarsnap outage, July 24, 2016",
     "url": "https://mail.tarsnap.com/tarsnap-announce/msg00035.html"

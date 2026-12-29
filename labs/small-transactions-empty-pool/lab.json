@@ -1,11 +1,11 @@
 {
   "id": "small-transactions-empty-pool",
-  "title": "Small transactions, empty pool",
+  "title": "Busy, scan again",
   "summary": "The database is barely working, yet ticket scans fail every time the doors open.",
   "track": "python",
   "level": "Mid",
   "minutes": 45,
-  "skills": ["SQLAlchemy sessions and transactions", "Connection pools under load", "Reading pg_stat_activity", "Saturation signals"],
+  "skills": ["Debugging a Python API under load", "Investigating a live PostgreSQL", "Proving a fix under load", "Alerting before users notice"],
   "source": {
     "name": "incident.io, Battling database performance, April 2023",
     "url": "https://incident.io/blog/database-performance"

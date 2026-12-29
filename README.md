@@ -45,7 +45,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 | Lab | Track | Time |
 | --- | --- | --- |
 | [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) | DevOps | 40 min |
-| [Small transactions, empty pool](labs/small-transactions-empty-pool/BRIEF.md) | Python | 45 min |
+| [Busy, scan again](labs/small-transactions-empty-pool/BRIEF.md) | Python | 45 min |
 | [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) | DevOps | 40 min |
 | [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) | Go | 45 min |
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) | Python | 45 min |
@@ -112,6 +112,8 @@ The runner refuses to load a lab that breaks these rules:
 - `solution` lists every file in `solution/` once, and nothing else.
 
 Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons.
+
+The website needs a preview image for each lab. After adding a lab or changing a title or summary, run `npm run og` in `web/` (it needs Google Chrome) and commit the files in `web/public/og`. CI fails when one is missing or out of date.
 
 `refault verify-lab <id>` must pass before a lab is merged. It proves that every probe works on the broken system, that every right answer is accepted and every wrong option refused with its feedback, that each listed file differs from the reference, and that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed. Verify each question on the running lab, not from the solution.
 
