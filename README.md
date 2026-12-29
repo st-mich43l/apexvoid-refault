@@ -40,6 +40,30 @@ Questions test what you understand, and checks test your fix. Passing one never 
 
 When the checks first pass, `refault list` records how: `solved`, `solved with hints` or `solved after seeing the answer`. This is your own progress, not proof of anything: the repository is public, and so are the answers.
 
+## Practise an interview
+
+```bash
+refault interview --level mid --round troubleshooting
+```
+
+You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. So far only the Mid troubleshooting round of one lab is written, so with one lab to choose from the name hides less than it will later.
+
+| Command | What it does |
+| --- | --- |
+| `refault interview status` | Shows the time left, the current question and the last check |
+| `refault interview answer` | Shows the question and takes your answer. End it with a line holding only `.` |
+| `refault interview next` | Shows examples of a "Not yet", "Good" and "Strong" answer, takes your rating and goes on |
+| `refault interview check` | Runs the checks that count at your level |
+| `refault interview shell`, `files`, `logs` | Work inside the interview's lab |
+| `refault interview hint` | Gives the next hint and records that you asked |
+| `refault interview pause`, `resume` | Stops and starts the clock. `resume --no-clock` carries on after time is over |
+| `refault interview finish` | Ends the interview |
+| `refault interview report [number] [--markdown]` | Shows what the checks measured and how you rated your answers |
+| `refault interview list`, `delete <number>` | Lists your interviews, or deletes one and everything in it |
+| `refault interview --guide` | Writes a printable page, with the answers, for a friend who interviews you |
+
+What the checks measure and how you rate your own answers are never added into one score, and nothing here says whether anybody would hire you. The lab is practice: if you tell its story in a real interview, say so.
+
 ## Labs
 
 | Lab | Track | Time |
@@ -77,6 +101,7 @@ labs/<id>/
   checks/         Shell scripts that exit 1 with a clear message on failure
   probes/         Shell scripts that print one expected value from the running lab
   solution/       Files copied over workspace/ to fix it
+  interview.json  Interview material, if the lab has it
 ```
 
 `lab.json` holds the questions and one reason for each file in `solution/`:
@@ -119,6 +144,8 @@ The runner refuses to load a lab that breaks these rules:
 Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons.
 
 The website needs a preview image for each lab. After adding a lab or changing a title or summary, run `npm run og` in `web/` (it needs Google Chrome) and commit the files in `web/public/og`. CI fails when one is missing or out of date.
+
+`interview.json` holds, for each level it serves, what the interviewer says first, the checks that count and five questions, one each for investigation, cause, fix, prevention and communication. Every question has follow-ups and a written example of a "Not yet", "Good" and "Strong" answer. Only the Entry level may require fewer than all of the checks. A question marked `"needsReview": true` is never asked.
 
 `refault verify-lab <id>` must pass before a lab is merged. It proves that every probe works on the broken system, that every right answer is accepted and every wrong option refused with its feedback, that each listed file differs from the reference, and that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed. Verify each question on the running lab, not from the solution.
 

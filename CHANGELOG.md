@@ -52,6 +52,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   rules for levels, rounds, the clock, hidden examples, ratings and reports, and
   `interview.json` holds a lab's questions. The first is the Mid troubleshooting round
   for "Backups that never ran". The commands and the screens are not part of this change.
+- `refault interview`: practise a troubleshooting round from the command line, against
+  a clock, on a lab whose name is hidden. It runs in its own workspace and Compose
+  project and never touches your normal lab. `status`, `answer`, `next`, `check`,
+  `shell`, `files`, `logs`, `hint`, `pause`, `resume`, `finish`, `list`, `report` and
+  `delete`, and `--guide` for a friend who interviews you.
 - Sixth lab, "Tills offline at midnight" (DevOps, entry level): every till refuses
   head office at the same moment, with four checks and a reference fix.
 - Seventh lab, "Up and down every minute" (Go, mid level): the whole shop goes
