@@ -288,12 +288,12 @@ type Report struct {
 	Story *Story // Only when every check passed: it gives the answer away.
 }
 
-// Report builds the report of a finished interview.
-func (r *Record) Report(c *Content) (Report, error) {
+// Report builds the report of a finished interview from what was asked and,
+// where there is a lab, the outline of its story.
+func (r *Record) Report(set *Set, story *Story) (Report, error) {
 	if r.Finished == nil {
 		return Report{}, errors.New("the report comes after the interview: finish it first")
 	}
-	set := c.Sets(r.Round)[r.Level]
 	if set == nil {
 		return Report{}, ErrNothing
 	}
@@ -316,9 +316,11 @@ func (r *Record) Report(c *Content) (Report, error) {
 		}
 		report.Rows = append(report.Rows, row)
 	}
-	if r.Passed() {
-		story := c.Story
-		report.Story = &story
+	// The outline gives the answer away, so it waits for a pass. An incident
+	// story is only ever about a lab that is finished already.
+	if story != nil && (r.Passed() || r.Round == "incident-story") {
+		copied := *story
+		report.Story = &copied
 	}
 	return report, nil
 }

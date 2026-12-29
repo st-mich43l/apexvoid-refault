@@ -30,6 +30,8 @@ type Round struct {
 	Minutes        int
 	// Runs says that the round starts a lab, which has checks to measure and hints.
 	Runs bool
+	// Numbers says that its material gives numbers to reason with.
+	Numbers bool
 	// Levels the round is meant for, and what its questions look at, one each.
 	Levels, Skills []string
 }
@@ -44,12 +46,14 @@ var Rounds = []Round{
 		Minutes: 45, Runs: true, Levels: []string{"entry", "mid", "senior"},
 		Skills: []string{"reading", "change", "proof", "risk", "communication"}},
 	{ID: "systems", Name: "Systems questions", What: "Linux, networks, databases and containers, with follow-ups",
-		Minutes: 30, Levels: everyLevel},
+		Minutes: 30, Levels: everyLevel,
+		Skills: []string{"linux", "networks", "databases", "containers", "observability"}},
 	{ID: "design-review", Name: "Design review", What: "Redesign a system so that its outage cannot repeat",
-		Minutes: 45, Levels: []string{"mid", "senior", "staff"},
+		Minutes: 45, Numbers: true, Levels: []string{"mid", "senior", "staff"},
 		Skills: []string{"scope", "design", "failure", "trade-offs", "rollout"}},
 	{ID: "incident-story", Name: "Incident story", What: "Tell what happened, what you did and what you learned",
-		Minutes: 30, Levels: everyLevel},
+		Minutes: 30, Levels: everyLevel,
+		Skills: []string{"saw", "found", "changed", "next"}},
 }
 
 // FindLevel and FindRound look one up by id.
@@ -83,7 +87,8 @@ type Question struct {
 	Prompt     string   `json:"prompt"`
 	FollowUps  []string `json:"followUps"`
 	Examples   Examples `json:"examples"`
-	AlsoAccept []string `json:"alsoAccept"` // For the interviewer: other answers that are just as good.
+	AlsoAccept []string `json:"alsoAccept,omitempty"` // For the interviewer: other answers that are just as good.
+	Source     *Source  `json:"source,omitempty"`     // What supports the answer. Systems questions only.
 	// NeedsReview marks a question nobody has confirmed yet. It is never asked.
 	NeedsReview bool `json:"needsReview"`
 }
@@ -210,10 +215,10 @@ func (s *Set) validate(round Round, level string, all []string) error {
 	switch {
 	case !round.Runs && len(s.Checks) > 0:
 		return errors.New("this round runs nothing, so it has no checks")
-	case !round.Runs && (len(s.Numbers) == 0 || slices.Contains(s.Numbers, "")):
+	case round.Numbers && (len(s.Numbers) == 0 || slices.Contains(s.Numbers, "")):
 		return errors.New("it needs numbers to reason with")
-	case round.Runs && len(s.Numbers) > 0:
-		return errors.New("numbers are for a round that runs nothing")
+	case !round.Numbers && len(s.Numbers) > 0:
+		return errors.New("this round takes no numbers")
 	// Entry may require some of the checks. Every other level requires all.
 	case round.Runs && (len(s.Checks) == 0 || (level != "entry" && len(s.Checks) != len(all))):
 		return fmt.Errorf("it requires %d of %d checks", len(s.Checks), len(all))
@@ -224,7 +229,8 @@ func (s *Set) validate(round Round, level string, all []string) error {
 			return fmt.Errorf("question %q needs a unique id and a prompt", q.ID)
 		}
 		ids[q.ID] = true
-		if !slices.Contains(round.Skills, q.Skill) || skills[q.Skill] {
+		// Systems questions are a pool to draw from, so a skill comes up again.
+		if !slices.Contains(round.Skills, q.Skill) || (skills[q.Skill] && round.ID != "systems") {
 			return fmt.Errorf("question %s: skill %q is unknown or asked twice", q.ID, q.Skill)
 		}
 		skills[q.Skill] = true
@@ -235,7 +241,7 @@ func (s *Set) validate(round Round, level string, all []string) error {
 			return fmt.Errorf("question %s: it needs an example for not yet, good and strong", q.ID)
 		}
 	}
-	if len(s.Questions) != len(round.Skills) {
+	if round.ID != "systems" && len(s.Questions) != len(round.Skills) {
 		return fmt.Errorf("it needs %d questions, one for each skill, and has %d", len(round.Skills), len(s.Questions))
 	}
 	return nil

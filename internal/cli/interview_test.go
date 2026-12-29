@@ -369,3 +369,56 @@ func TestADesignReviewRunsNothing(t *testing.T) {
 		t.Errorf("docker was called:\n%s", calls)
 	}
 }
+
+func TestSystemsQuestions(t *testing.T) {
+	d := newDesk(t)
+	out := d.must("", "--level", "mid", "--round", "systems")
+	if !strings.Contains(out, "question 1 of 5") || strings.Contains(out, "The lab you finished") {
+		t.Fatalf("start:\n%s", out)
+	}
+	d.must("an answer\n.\n\n.\n\n.\n", "answer")
+	if next := d.must("2\n", "next"); !strings.Contains(next, "Read more") || !strings.Contains(next, "https://") {
+		t.Errorf("next shows no source:\n%s", next)
+	}
+	d.must("", "--guide")
+	d.must("", "finish")
+	report := d.must("", "report")
+	if !strings.Contains(report, "Linux: good") || strings.Contains(report, "The lab was") || strings.Contains(report, "Tell it as a story") {
+		t.Errorf("report:\n%s", report)
+	}
+	d.must("", "list")
+	d.must("", "delete", "1", "--yes")
+	calls, _ := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
+	if len(calls) > 0 {
+		t.Errorf("docker was called:\n%s", calls)
+	}
+}
+
+func TestIncidentStory(t *testing.T) {
+	d := newDesk(t)
+	begin := []string{"--level", "senior", "--round", "incident-story"}
+	if _, err := d.run("", begin...); err == nil || !strings.Contains(err.Error(), "finished") {
+		t.Fatalf("with no finished lab: %v", err)
+	}
+	// Pass a lab in a troubleshooting interview, then tell its story.
+	d.must("", "--level", "mid", "--round", "troubleshooting")
+	d.must("", "check")
+	d.must("", "finish")
+	l := material(t)[0]
+	out := d.must("", begin...)
+	if !strings.Contains(out, l.Title) || !strings.Contains(out, "practice lab") {
+		t.Fatalf("start:\n%s", out)
+	}
+	d.must("an answer\n.\n\n.\n\n.\n", "answer")
+	d.must("3\n", "next")
+	d.must("", "finish")
+	content, err := interview.Load(l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	report := d.must("", "report")
+	flat := strings.Join(strings.Fields(report), " ")
+	if !strings.Contains(flat, "What people saw: strong") || !strings.Contains(flat, content.Story.Saw) {
+		t.Errorf("report:\n%s", report)
+	}
+}

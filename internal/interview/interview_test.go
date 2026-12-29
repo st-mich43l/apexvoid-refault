@@ -2,6 +2,7 @@ package interview
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -170,7 +171,7 @@ func TestReport(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := r.Report(content); err == nil {
+	if _, err := r.Report(content.Sets(r.Round)[r.Level], &content.Story); err == nil {
 		t.Fatal("a report before the end")
 	}
 	if err := r.Record(time.Minute, []CheckResult{{ID: "one", Passed: false}}); err != nil {
@@ -179,7 +180,7 @@ func TestReport(t *testing.T) {
 	if err := r.Finish(after(20 * time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	report, err := r.Report(content)
+	report, err := r.Report(content.Sets(r.Round)[r.Level], &content.Story)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,7 +198,7 @@ func TestReport(t *testing.T) {
 		t.Fatalf("unanswered row or a story after failed checks: %+v %v", report.Rows[4], report.Story)
 	}
 	r.Checks.Results[0].Passed = true
-	if report, _ = r.Report(content); report.Story == nil {
+	if report, _ = r.Report(content.Sets(r.Round)[r.Level], &content.Story); report.Story == nil {
 		t.Fatal("no story after passed checks")
 	}
 	// Nothing changes once it is finished.
@@ -323,5 +324,55 @@ func TestRulesOfTheOtherRounds(t *testing.T) {
 	r := &Record{Round: "design-review"}
 	if _, _, ok := r.Hint([]string{"a hint"}); ok || r.Runs() {
 		t.Error("a design review gave a hint or claims to run a system")
+	}
+}
+
+func TestSharedMaterial(t *testing.T) {
+	shared, err := LoadShared(refault.Interviews)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, level := range everyLevel {
+		set := shared["systems"][level]
+		if set == nil || shared["incident-story"][level] == nil {
+			t.Fatalf("%s has no systems questions or no incident story", level)
+		}
+		total += len(set.Questions)
+		drawn := Draw(set, nil, func(int) int { return 0 })
+		var areas []string
+		for _, q := range drawn.Questions {
+			areas = append(areas, q.Skill)
+		}
+		if !slices.Equal(areas, round("systems").Skills) {
+			t.Errorf("%s: drew %v", level, areas)
+		}
+		// The next sitting asks what the last one did not.
+		var asked []string
+		for _, q := range drawn.Questions {
+			asked = append(asked, q.ID)
+		}
+		for _, q := range Draw(set, asked, func(int) int { return 0 }).Questions {
+			if slices.Contains(asked, q.ID) {
+				t.Errorf("%s: %s was asked again", level, q.ID)
+			}
+		}
+		if again := Draw(set, nil, func(int) int { return 0 }).Only(asked); len(again.Questions) != len(asked) {
+			t.Errorf("%s: a saved sitting lost questions", level)
+		}
+	}
+	if total < 40 {
+		t.Errorf("there are %d systems questions, and there should be at least 40", total)
+	}
+}
+
+func TestIncidentStoryNeedsAFinishedLab(t *testing.T) {
+	first := func(int) int { return 0 }
+	if _, err := ChooseFinished([]Candidate{{Lab: "a"}}, "", first); !errors.Is(err, ErrNoFinishedLab) {
+		t.Fatal(err)
+	}
+	got, err := ChooseFinished([]Candidate{{Lab: "a"}, {Lab: "b", Passed: true}, {Lab: "c", Passed: true}}, "b", first)
+	if err != nil || got != "c" {
+		t.Fatal(got, err)
 	}
 }

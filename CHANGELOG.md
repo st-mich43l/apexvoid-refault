@@ -61,6 +61,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and Staff. Entry requires fewer checks, and the interview says so.
 - Two more interview rounds: code change (the Python and Go labs, Entry to Senior) and
   design review (all five labs, Mid to Staff), which runs nothing.
+- The last two interview rounds: systems questions (40, each with its documentation)
+  and incident story, about a lab you have finished.
 - Sixth lab, "Tills offline at midnight" (DevOps, entry level): every till refuses
   head office at the same moment, with four checks and a reference fix.
 - Seventh lab, "Up and down every minute" (Go, mid level): the whole shop goes

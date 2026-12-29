@@ -1,0 +1,230 @@
+{
+  "entry": {
+    "opening": "Tell me about the lab you finished as you would tell an interviewer about an incident: about two minutes. It was a practice lab, so say so.",
+    "questions": [
+      {
+        "id": "saw",
+        "skill": "saw",
+        "prompt": "What did people see go wrong?",
+        "followUps": [
+          "How did you know it was real?"
+        ],
+        "examples": {
+          "notYet": "Starts with commands or code, so that nobody can tell what went wrong for whom.",
+          "good": "Says in a sentence or two who saw what.",
+          "strong": "Says who saw what and why it mattered to them, in words someone outside the team would follow, and says it was a practice lab."
+        }
+      },
+      {
+        "id": "found",
+        "skill": "found",
+        "prompt": "How did you find the cause?",
+        "followUps": [
+          "What did you try that was wrong?"
+        ],
+        "examples": {
+          "notYet": "Says \"I looked around and found it\".",
+          "good": "Names what they looked at and what it showed.",
+          "strong": "Names the step that changed their mind, includes one wrong turn or the help they asked for, and keeps it short."
+        }
+      },
+      {
+        "id": "changed",
+        "skill": "changed",
+        "prompt": "What did you change?",
+        "followUps": [
+          "How did you know it worked?"
+        ],
+        "examples": {
+          "notYet": "Says \"I fixed it\".",
+          "good": "Says the change and how it was tried.",
+          "strong": "Says the change in plain words, what proved it, and what they did not test."
+        }
+      },
+      {
+        "id": "next",
+        "skill": "next",
+        "prompt": "What would you do next?",
+        "followUps": [
+          "Why that first?"
+        ],
+        "examples": {
+          "notYet": "Says nothing is left to do.",
+          "good": "Names one follow-up.",
+          "strong": "Names the follow-up that would have shortened or prevented it, and why it comes first."
+        }
+      }
+    ]
+  },
+  "mid": {
+    "opening": "Tell me about the lab you finished as you would tell an interviewer about an incident: about two minutes. It was a practice lab, so say so.",
+    "questions": [
+      {
+        "id": "saw",
+        "skill": "saw",
+        "prompt": "Set the scene: what was failing, for whom, and how did it show?",
+        "followUps": [
+          "What did the dashboards say?"
+        ],
+        "examples": {
+          "notYet": "Gives the system's architecture before saying what failed.",
+          "good": "States the effect on people and the symptom.",
+          "strong": "States effect and symptom in under a minute, including what looked normal and misled, and is plain that it was practice."
+        }
+      },
+      {
+        "id": "found",
+        "skill": "found",
+        "prompt": "Take me through how you narrowed it down.",
+        "followUps": [
+          "What did you rule out, and how?"
+        ],
+        "examples": {
+          "notYet": "Lists tools in the order used.",
+          "good": "Gives the path from symptom to cause with the evidence.",
+          "strong": "Gives the two or three observations that decided it, what each ruled out, and what would have found it sooner."
+        }
+      },
+      {
+        "id": "changed",
+        "skill": "changed",
+        "prompt": "What did you change, and what did it risk?",
+        "followUps": [
+          "What else did you consider?"
+        ],
+        "examples": {
+          "notYet": "Describes code line by line.",
+          "good": "Says the change, the proof and one risk.",
+          "strong": "Ties the change to the cause, gives the proof including a failure tried on purpose, and names what the change could break."
+        }
+      },
+      {
+        "id": "next",
+        "skill": "next",
+        "prompt": "What would you do next, if this were your service?",
+        "followUps": [
+          "Who would need to agree?"
+        ],
+        "examples": {
+          "notYet": "Says \"add monitoring\".",
+          "good": "Names a specific signal or test.",
+          "strong": "Names a signal with what fires it and who acts, plus one change that stops the class of fault, and what it costs."
+        }
+      }
+    ]
+  },
+  "senior": {
+    "opening": "Tell me about the lab you finished as you would tell an interviewer about an incident: about two minutes. It was a practice lab, so say so.",
+    "questions": [
+      {
+        "id": "saw",
+        "skill": "saw",
+        "prompt": "How bad was it, and what was at stake?",
+        "followUps": [
+          "What would you have told the business then?"
+        ],
+        "examples": {
+          "notYet": "Gives technical symptoms only.",
+          "good": "States who was affected and what was at risk.",
+          "strong": "States impact and what was at stake, separates what was known at the time from what is known now, and does not invent numbers for a practice lab."
+        }
+      },
+      {
+        "id": "found",
+        "skill": "found",
+        "prompt": "What did you do first, and how did you decide where to look?",
+        "followUps": [
+          "What would you have delegated?"
+        ],
+        "examples": {
+          "notYet": "Jumps to the answer as if it were obvious.",
+          "good": "Says how they limited damage and then searched.",
+          "strong": "Says what they protected first and why, how they ordered the search, and a point where they could have been wrong."
+        }
+      },
+      {
+        "id": "changed",
+        "skill": "changed",
+        "prompt": "What did you trade away, and why was nobody warned?",
+        "followUps": [
+          "Would you make the same choice again?"
+        ],
+        "examples": {
+          "notYet": "Says the fix had no downside.",
+          "good": "Gives the trade-off and the missing warning.",
+          "strong": "Explains the choice against an alternative, what it gave up, and the gap that let the fault run unnoticed, without blaming a person."
+        }
+      },
+      {
+        "id": "next",
+        "skill": "next",
+        "prompt": "What should the team do now, in order?",
+        "followUps": [
+          "What would you leave?"
+        ],
+        "examples": {
+          "notYet": "Gives a long list with no order.",
+          "good": "Orders a few follow-ups.",
+          "strong": "Orders them by risk removed for effort, gives each an owner, and names what they would deliberately leave."
+        }
+      }
+    ]
+  },
+  "staff": {
+    "opening": "Tell me about the lab you finished as you would tell an interviewer about an incident: about two minutes. It was a practice lab, so say so.",
+    "questions": [
+      {
+        "id": "saw",
+        "skill": "saw",
+        "prompt": "Why should someone outside this team care about this story?",
+        "followUps": [
+          "What would leadership hear?"
+        ],
+        "examples": {
+          "notYet": "Says it was an interesting bug.",
+          "good": "Says other teams could hit the same thing.",
+          "strong": "Frames the effect as a kind of risk the company carries, in a few sentences, and is clear that the example is a practice lab."
+        }
+      },
+      {
+        "id": "found",
+        "skill": "found",
+        "prompt": "What did finding it show about how the organisation works?",
+        "followUps": [
+          "How would you check that?"
+        ],
+        "examples": {
+          "notYet": "Says someone should have been more careful.",
+          "good": "Points to a missing check or missing ownership.",
+          "strong": "Names the condition that let it pass unseen, offers it as a hypothesis, and says what evidence from other teams would test it."
+        }
+      },
+      {
+        "id": "changed",
+        "skill": "changed",
+        "prompt": "What would you change beyond this one system?",
+        "followUps": [
+          "What would it cost them?"
+        ],
+        "examples": {
+          "notYet": "Proposes that everyone copy the same fix.",
+          "good": "Proposes a standard or a shared tool.",
+          "strong": "Proposes the smallest thing that protects the paths that matter, with its cost, who does the work and what is excused."
+        }
+      },
+      {
+        "id": "next",
+        "skill": "next",
+        "prompt": "How would you get it done, and know a year later that it held?",
+        "followUps": [
+          "What if priorities change?"
+        ],
+        "examples": {
+          "notYet": "Says \"announce it\".",
+          "good": "Gives a plan with a first team and a check.",
+          "strong": "Starts with the riskiest team as a partner, makes the evidence automatic, names who reviews it, and says what would make them drop it."
+        }
+      }
+    ]
+  }
+}

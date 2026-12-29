@@ -1,0 +1,708 @@
+{
+  "entry": {
+    "opening": "Five questions, one each on Linux, networks, databases, containers and observability. For each, say what you would check or do, and why. Not knowing a command is fine if you can say how you would find out. Think aloud.",
+    "questions": [
+      {
+        "id": "disk-full",
+        "skill": "linux",
+        "prompt": "A server says there is no space left. What would you check first, and why?",
+        "followUps": [
+          "How do you find what is taking the space?"
+        ],
+        "examples": {
+          "notYet": "Starts deleting files that look old.",
+          "good": "Checks how full each filesystem is, then which folders are largest.",
+          "strong": "Does that, and asks what writes the large files and who needs them before removing anything."
+        },
+        "source": {
+          "name": "du(1) manual page",
+          "url": "https://man7.org/linux/man-pages/man1/du.1.html"
+        }
+      },
+      {
+        "id": "process-stop",
+        "skill": "linux",
+        "prompt": "A program will not stop. What would you try, in what order, and why?",
+        "followUps": [
+          "What can the program not do with the last one?"
+        ],
+        "examples": {
+          "notYet": "Goes straight to the forceful kill, or reboots.",
+          "good": "Asks it to stop first, and uses the forceful signal only if it does not.",
+          "strong": "Does that and says why the order matters: the first signal can be handled, so the program can finish its work, and the last cannot be caught."
+        },
+        "source": {
+          "name": "signal(7) manual page",
+          "url": "https://man7.org/linux/man-pages/man7/signal.7.html"
+        }
+      },
+      {
+        "id": "status-codes",
+        "skill": "networks",
+        "prompt": "A page sometimes returns 502 and sometimes 503. What do they tell you, and what would you check?",
+        "followUps": [
+          "Where would you look next?"
+        ],
+        "examples": {
+          "notYet": "Says the server is down.",
+          "good": "Says 502 points at a bad answer from something behind the server that replied, and 503 at a service that cannot take the request now.",
+          "strong": "Says that and follows the request: which component produced the code, and what its log says about the one behind it."
+        },
+        "source": {
+          "name": "RFC 9110, HTTP Semantics",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        }
+      },
+      {
+        "id": "name-resolution",
+        "skill": "networks",
+        "prompt": "One server cannot reach another by name. What would you check, and why?",
+        "followUps": [
+          "How would you tell a naming problem from a network problem?"
+        ],
+        "examples": {
+          "notYet": "Restarts the network.",
+          "good": "Tries the name and the address separately, and looks at which name server is configured.",
+          "strong": "Separates the steps, name, then connection, then the service, and says what each result would rule out."
+        },
+        "source": {
+          "name": "resolv.conf(5) manual page",
+          "url": "https://man7.org/linux/man-pages/man5/resolv.conf.5.html"
+        }
+      },
+      {
+        "id": "slow-page",
+        "skill": "databases",
+        "prompt": "A page that lists orders has become slow. You suspect the database. What would you look at, and why?",
+        "followUps": [
+          "What would tell you it is not the database?"
+        ],
+        "examples": {
+          "notYet": "Says to add an index without looking.",
+          "good": "Finds the query and asks the database for its plan.",
+          "strong": "Finds the query, reads the plan for where the time goes, and knows that EXPLAIN ANALYZE really runs the statement, so takes care with one that writes."
+        },
+        "source": {
+          "name": "PostgreSQL: Using EXPLAIN",
+          "url": "https://www.postgresql.org/docs/17/using-explain.html"
+        }
+      },
+      {
+        "id": "index-build",
+        "skill": "databases",
+        "prompt": "You need to add an index to a busy table. What would you check before you do it?",
+        "followUps": [
+          "Who would notice if you got it wrong?"
+        ],
+        "examples": {
+          "notYet": "Runs the statement straight away.",
+          "good": "Asks whether building it blocks writes and picks a quiet time or a concurrent build.",
+          "strong": "Knows that a normal build blocks writes to the table, that building concurrently avoids it at the price of more work, and checks afterwards that the index is valid."
+        },
+        "source": {
+          "name": "PostgreSQL: CREATE INDEX",
+          "url": "https://www.postgresql.org/docs/17/sql-createindex.html"
+        }
+      },
+      {
+        "id": "container-exits",
+        "skill": "containers",
+        "prompt": "A container stops a few seconds after it starts. What would you check, and why?",
+        "followUps": [
+          "What does the exit code add?"
+        ],
+        "examples": {
+          "notYet": "Starts it again and again.",
+          "good": "Reads its logs and its exit code.",
+          "strong": "Reads both, then checks what command it runs and what that command needs, and says what each would rule out."
+        },
+        "source": {
+          "name": "Docker: container logs",
+          "url": "https://docs.docker.com/reference/cli/docker/container/logs/"
+        }
+      },
+      {
+        "id": "data-lost",
+        "skill": "containers",
+        "prompt": "After a container was replaced, its files were gone. Why might that be, and what would you check?",
+        "followUps": [
+          "How would you stop it happening again?"
+        ],
+        "examples": {
+          "notYet": "Says Docker deleted them by mistake.",
+          "good": "Says the files were written inside the container and checks whether a volume is used.",
+          "strong": "Says that, checks where the program really writes and what is mounted there, and asks whether the data can be recovered before the old container is removed."
+        },
+        "source": {
+          "name": "Docker: volumes",
+          "url": "https://docs.docker.com/engine/storage/volumes/"
+        }
+      },
+      {
+        "id": "what-to-alert",
+        "skill": "observability",
+        "prompt": "You may set one alert for a web service. What would it watch, and why?",
+        "followUps": [
+          "What would it miss?"
+        ],
+        "examples": {
+          "notYet": "Alerts on high CPU.",
+          "good": "Alerts on what users feel, such as errors or slow answers.",
+          "strong": "Picks that, says why a cause such as CPU can be high with nobody harmed, and names one failure the alert would not see."
+        },
+        "source": {
+          "name": "Prometheus: alerting practices",
+          "url": "https://prometheus.io/docs/practices/alerting/"
+        }
+      },
+      {
+        "id": "counter-or-gauge",
+        "skill": "observability",
+        "prompt": "You want to know how many requests fail. What would you record, and why in that form?",
+        "followUps": [
+          "What happens to your number when the service restarts?"
+        ],
+        "examples": {
+          "notYet": "Records the current number of errors as a value that goes up and down.",
+          "good": "Counts failures with a number that only goes up, and looks at how fast it grows.",
+          "strong": "Does that, counts all requests too so that a share can be worked out, and says that a restart sets a counter back to zero."
+        },
+        "source": {
+          "name": "Prometheus: metric types",
+          "url": "https://prometheus.io/docs/concepts/metric_types/"
+        }
+      }
+    ]
+  },
+  "mid": {
+    "opening": "Five questions, one each on Linux, networks, databases, containers and observability. For each, say what you would check or do, and why. Not knowing a command is fine if you can say how you would find out.",
+    "questions": [
+      {
+        "id": "deleted-open",
+        "skill": "linux",
+        "prompt": "df says a disk is full but the files you can see add up to much less. What would you check, and why?",
+        "followUps": [
+          "How do you get the space back without losing anything?"
+        ],
+        "examples": {
+          "notYet": "Says df is wrong.",
+          "good": "Looks for a file that was deleted while a program still has it open.",
+          "strong": "Explains that the space is freed only when the last open descriptor is closed, finds the process, and plans to make it reopen or restart with care for what it is doing."
+        },
+        "source": {
+          "name": "unlink(2) manual page",
+          "url": "https://man7.org/linux/man-pages/man2/unlink.2.html"
+        },
+        "alsoAccept": [
+          "Also checking for files hidden under a mount point, or for blocks reserved by the filesystem, is a good answer."
+        ]
+      },
+      {
+        "id": "load-average",
+        "skill": "linux",
+        "prompt": "The load average is 30 and the CPUs look mostly idle. What would you check, and why?",
+        "followUps": [
+          "What would you conclude if many processes were waiting on disk?"
+        ],
+        "examples": {
+          "notYet": "Says the machine needs more CPU.",
+          "good": "Knows load counts waiting on disk as well as waiting to run, and looks at process states.",
+          "strong": "Says that, finds which processes are in uninterruptible sleep and on what device or mount, and connects it to what users see."
+        },
+        "source": {
+          "name": "proc_loadavg(5) manual page",
+          "url": "https://man7.org/linux/man-pages/man5/proc_loadavg.5.html"
+        }
+      },
+      {
+        "id": "listen-queue",
+        "skill": "networks",
+        "prompt": "Under load, new connections to a service time out although it is running. What would you check, and why?",
+        "followUps": [
+          "Why would a restart seem to fix it?"
+        ],
+        "examples": {
+          "notYet": "Restarts it and waits.",
+          "good": "Checks whether the service accepts connections fast enough, and looks at the listening socket's queue.",
+          "strong": "Looks at the listening socket, knows that completed connections wait in a queue of limited length, and asks why the program is not taking them out."
+        },
+        "source": {
+          "name": "listen(2) manual page",
+          "url": "https://man7.org/linux/man-pages/man2/listen.2.html"
+        }
+      },
+      {
+        "id": "certificate",
+        "skill": "networks",
+        "prompt": "Some clients suddenly report certificate errors. What would you check, and why?",
+        "followUps": [
+          "Why only some of them?"
+        ],
+        "examples": {
+          "notYet": "Turns certificate checking off.",
+          "good": "Looks at the certificate the server really sends, its dates and names.",
+          "strong": "Checks what is sent over the wire with the chain, dates and names, asks what differs between clients such as a missing intermediate or old trust store, and adds an expiry alert."
+        },
+        "source": {
+          "name": "openssl s_client manual",
+          "url": "https://docs.openssl.org/3.0/man1/openssl-s_client/"
+        }
+      },
+      {
+        "id": "lock-wait",
+        "skill": "databases",
+        "prompt": "Updates to one table hang now and then. What would you check while it is happening, and why?",
+        "followUps": [
+          "How do you decide what to stop?"
+        ],
+        "examples": {
+          "notYet": "Restarts the database.",
+          "good": "Looks at which sessions are waiting and on what.",
+          "strong": "Finds the waiting sessions and the one that holds the lock, looks at how long its transaction has been open and what it is, and considers what stopping it would undo."
+        },
+        "source": {
+          "name": "PostgreSQL: monitoring statistics",
+          "url": "https://www.postgresql.org/docs/17/monitoring-stats.html"
+        }
+      },
+      {
+        "id": "read-committed",
+        "skill": "databases",
+        "prompt": "Two requests both read that one seat is free and both book it. Why can that happen, and what would you change?",
+        "followUps": [
+          "How would you test it?"
+        ],
+        "examples": {
+          "notYet": "Says it is a rare glitch.",
+          "good": "Says the check and the write are separate, and suggests doing both in one statement or locking the row.",
+          "strong": "Says that at the default isolation level each statement sees what was committed when it began, so reading then writing is not safe, and picks a conditional update, a lock or a constraint with a test that runs them at once."
+        },
+        "source": {
+          "name": "PostgreSQL: transaction isolation",
+          "url": "https://www.postgresql.org/docs/17/transaction-iso.html"
+        }
+      },
+      {
+        "id": "unhealthy",
+        "skill": "containers",
+        "prompt": "A container has been marked unhealthy for an hour and nothing happened. Why, and what would you do?",
+        "followUps": [
+          "What should a health check test?"
+        ],
+        "examples": {
+          "notYet": "Expects Docker to restart it and blames a bug.",
+          "good": "Says marking it unhealthy does not restart it under a restart policy, and something else must act.",
+          "strong": "Says that, decides what should act and when, and makes the check test what the container is for without failing on things a restart cannot fix."
+        },
+        "source": {
+          "name": "Docker: restart policies",
+          "url": "https://docs.docker.com/engine/containers/start-containers-automatically/"
+        }
+      },
+      {
+        "id": "oom",
+        "skill": "containers",
+        "prompt": "A container is restarted every few hours with no error in its own log. What would you check, and why?",
+        "followUps": [
+          "How do you tell a memory limit from a crash?"
+        ],
+        "examples": {
+          "notYet": "Raises the limit and waits.",
+          "good": "Checks whether it was killed for memory, and its use over time.",
+          "strong": "Checks the recorded state for an out of memory kill, watches memory between restarts to tell a leak from a spike, and only then changes the limit or the code."
+        },
+        "source": {
+          "name": "Docker: resource constraints",
+          "url": "https://docs.docker.com/engine/containers/resource_constraints/"
+        }
+      },
+      {
+        "id": "average-latency",
+        "skill": "observability",
+        "prompt": "The average response time looks fine but users complain. What would you check, and why?",
+        "followUps": [
+          "What would you record to see it next time?"
+        ],
+        "examples": {
+          "notYet": "Says the users are mistaken.",
+          "good": "Looks at the slowest requests and at percentiles instead of the average.",
+          "strong": "Says an average hides a slow few, looks at the distribution by endpoint, and records it as a histogram with buckets around what users tolerate."
+        },
+        "source": {
+          "name": "Prometheus: histograms and summaries",
+          "url": "https://prometheus.io/docs/practices/histograms/"
+        }
+      },
+      {
+        "id": "trace",
+        "skill": "observability",
+        "prompt": "A request passes through five services and is slow. How would you find which one, and why that way?",
+        "followUps": [
+          "What do you need in place beforehand?"
+        ],
+        "examples": {
+          "notYet": "Reads each service's log separately and guesses.",
+          "good": "Follows one request with a shared id or a trace and compares the time in each step.",
+          "strong": "Uses a trace with spans to see where the time goes and what overlaps, knows each service has to pass the context on, and checks a few slow requests and not one."
+        },
+        "source": {
+          "name": "OpenTelemetry: traces",
+          "url": "https://opentelemetry.io/docs/concepts/signals/traces/"
+        }
+      }
+    ]
+  },
+  "senior": {
+    "opening": "Five questions, one each on Linux, networks, databases, containers and observability. For each, say what you would check or do, and why. Not knowing a command is fine if you can say how you would find out. Say what you would protect first.",
+    "questions": [
+      {
+        "id": "fd-limit",
+        "skill": "linux",
+        "prompt": "A service starts failing with 'too many open files' after a few days. What would you do first, and what would you check?",
+        "followUps": [
+          "Why is raising the limit not enough?"
+        ],
+        "examples": {
+          "notYet": "Raises the limit and closes the ticket.",
+          "good": "Restarts to restore service, then watches the count of open descriptors and finds what is not closed.",
+          "strong": "Limits the damage with a restart or a higher limit, says it only buys time, finds what kind of descriptors grow, and adds an alert on how close the process is to its limit."
+        },
+        "source": {
+          "name": "getrlimit(2) manual page",
+          "url": "https://man7.org/linux/man-pages/man2/getrlimit.2.html"
+        }
+      },
+      {
+        "id": "memory-available",
+        "skill": "linux",
+        "prompt": "A host has almost no free memory. Is that a problem? What would you check before you act?",
+        "followUps": [
+          "What would make you act at once?"
+        ],
+        "examples": {
+          "notYet": "Restarts services because free is low.",
+          "good": "Looks at available memory, since cache can be given back.",
+          "strong": "Uses the estimate of memory available for new work, looks for swapping and kills, and alerts on the trend of that estimate and not on free memory."
+        },
+        "source": {
+          "name": "proc_meminfo(5) manual page",
+          "url": "https://man7.org/linux/man-pages/man5/proc_meminfo.5.html"
+        }
+      },
+      {
+        "id": "time-wait",
+        "skill": "networks",
+        "prompt": "A busy client cannot open new connections and thousands sit in TIME-WAIT. What would you check, and what would you change?",
+        "followUps": [
+          "What is that state for?"
+        ],
+        "examples": {
+          "notYet": "Shortens or disables it without asking why it exists.",
+          "good": "Sees that a new connection is opened for every request and reuses connections.",
+          "strong": "Explains that the state protects against old segments of a closed connection, fixes the churn with connection reuse, and only then considers kernel settings and their risk."
+        },
+        "source": {
+          "name": "RFC 9293, TCP",
+          "url": "https://www.rfc-editor.org/rfc/rfc9293.html"
+        }
+      },
+      {
+        "id": "timeouts",
+        "skill": "networks",
+        "prompt": "A dependency has become slow and your service is failing with it. What do you do now, and what do you check afterwards?",
+        "followUps": [
+          "How do you pick a timeout?"
+        ],
+        "examples": {
+          "notYet": "Raises every timeout.",
+          "good": "Gives up sooner on the slow call, limits retries and serves what it can without it.",
+          "strong": "Protects its own capacity first, then sets connect and total time limits from how the dependency behaves when healthy and what a user will wait, and checks that retries cannot multiply the load."
+        },
+        "source": {
+          "name": "curl manual page",
+          "url": "https://curl.se/docs/manpage.html"
+        }
+      },
+      {
+        "id": "replica-lag",
+        "skill": "databases",
+        "prompt": "Users do not see what they just saved. Reads go to a replica. What would you check, and what do you do now?",
+        "followUps": [
+          "What does your fix cost?"
+        ],
+        "examples": {
+          "notYet": "Tells users to refresh.",
+          "good": "Measures how far behind the replica is and sends those reads to the primary.",
+          "strong": "Measures the delay and its cause, routes reads that must be current to the primary for now, says what load that adds, and decides which reads may be stale."
+        },
+        "source": {
+          "name": "PostgreSQL: warm standby",
+          "url": "https://www.postgresql.org/docs/17/warm-standby.html"
+        },
+        "alsoAccept": [
+          "Synchronous commit is a valid answer if they say what it does to write speed and availability."
+        ]
+      },
+      {
+        "id": "bloat",
+        "skill": "databases",
+        "prompt": "A table keeps growing although the number of rows does not. What would you check, and why?",
+        "followUps": [
+          "What would you not run on a live system without thought?"
+        ],
+        "examples": {
+          "notYet": "Adds more disk and leaves it.",
+          "good": "Looks at whether dead row versions are being vacuumed.",
+          "strong": "Checks vacuum activity and what holds it back, such as long transactions, and knows the full form rewrites the table under a lock that blocks its use."
+        },
+        "source": {
+          "name": "PostgreSQL: routine vacuuming",
+          "url": "https://www.postgresql.org/docs/17/routine-vacuuming.html"
+        }
+      },
+      {
+        "id": "slow-stop",
+        "skill": "containers",
+        "prompt": "Every deploy drops some requests and each container takes 10 seconds to stop. What would you check, and why?",
+        "followUps": [
+          "What should the program do when asked to stop?"
+        ],
+        "examples": {
+          "notYet": "Shortens the stop time.",
+          "good": "Checks whether the program receives the stop signal and handles it.",
+          "strong": "Says stop sends a signal and kills after a wait, finds that the first process does not receive or handle it, for example behind a shell, and drains requests before exit with traffic moved away first."
+        },
+        "source": {
+          "name": "Docker: container stop",
+          "url": "https://docs.docker.com/reference/cli/docker/container/stop/"
+        }
+      },
+      {
+        "id": "log-disk",
+        "skill": "containers",
+        "prompt": "A host's disk fills up and the growth is under Docker's folder. What do you do now, and what do you change?",
+        "followUps": [
+          "How would you have known earlier?"
+        ],
+        "examples": {
+          "notYet": "Deletes the folder.",
+          "good": "Finds which container's logs or data grow, frees space safely and sets log rotation.",
+          "strong": "Frees space without destroying what is needed to explain it, finds the noisy source, sets size limits for logs knowing the setting applies to new containers, and alerts on the trend."
+        },
+        "source": {
+          "name": "Docker: JSON file logging driver",
+          "url": "https://docs.docker.com/engine/logging/drivers/json-file/"
+        }
+      },
+      {
+        "id": "cardinality",
+        "skill": "observability",
+        "prompt": "Your metrics system is struggling since a release added a label with the user id. What do you do, and what do you tell the team?",
+        "followUps": [
+          "Where should that detail go?"
+        ],
+        "examples": {
+          "notYet": "Buys a bigger metrics server.",
+          "good": "Removes or drops the label, since each value makes its own series.",
+          "strong": "Stops the growth first, explains that each new label value is a new series with its cost, moves per user detail to logs or traces, and adds a check before release."
+        },
+        "source": {
+          "name": "Prometheus: naming practices",
+          "url": "https://prometheus.io/docs/practices/naming/"
+        }
+      },
+      {
+        "id": "averaging-percentiles",
+        "skill": "observability",
+        "prompt": "Each of 20 servers reports its own 99th percentile and a dashboard averages them. Is that sound? What would you do?",
+        "followUps": [
+          "What do you record instead?"
+        ],
+        "examples": {
+          "notYet": "Says an average of percentiles is close enough.",
+          "good": "Says percentiles cannot be averaged and records buckets that can be added up.",
+          "strong": "Says why, records histograms that can be combined before the percentile is worked out, chooses buckets around the target, and notes the estimate is only as fine as the buckets."
+        },
+        "source": {
+          "name": "Prometheus: histograms and summaries",
+          "url": "https://prometheus.io/docs/practices/histograms/"
+        }
+      }
+    ]
+  },
+  "staff": {
+    "opening": "Five questions, one each on Linux, networks, databases, containers and observability. For each, say what you would check or do, and why. Not knowing a command is fine if you can say how you would find out. Say what you would ask of other teams, and what it costs.",
+    "questions": [
+      {
+        "id": "limits-standard",
+        "skill": "linux",
+        "prompt": "Services fail now and then by running out of file descriptors, memory or disk. What would you set across teams, and how would you know it holds?",
+        "followUps": [
+          "What does it cost the teams?"
+        ],
+        "examples": {
+          "notYet": "Tells every team to raise the limits.",
+          "good": "Requires limits and alerts on how close each service is to them.",
+          "strong": "Sets a few defaults with alerts built into how services are deployed, lets teams differ with a reason, names the cost and what stays unmonitored."
+        },
+        "source": {
+          "name": "getrlimit(2) manual page",
+          "url": "https://man7.org/linux/man-pages/man2/getrlimit.2.html"
+        }
+      },
+      {
+        "id": "retry-policy",
+        "skill": "networks",
+        "prompt": "Outages keep growing because services retry each other. What would you standardise, and what would you leave to teams?",
+        "followUps": [
+          "How would you know it works?"
+        ],
+        "examples": {
+          "notYet": "Orders everyone to retry three times.",
+          "good": "Sets rules for time limits, a small number of tries and growing random pauses.",
+          "strong": "Decides who in a chain may retry, honours a server that says when to come back, gives the rules in a shared client, rehearses a slow dependency and states what will fail more often."
+        },
+        "source": {
+          "name": "RFC 9110, Retry-After",
+          "url": "https://www.rfc-editor.org/rfc/rfc9110.html"
+        }
+      },
+      {
+        "id": "connection-budget",
+        "skill": "databases",
+        "prompt": "Many services share one database and it keeps running out of connections. What would you propose, and why?",
+        "followUps": [
+          "Why not raise the maximum?"
+        ],
+        "examples": {
+          "notYet": "Raises the maximum and moves on.",
+          "good": "Gives each service a limit that adds up to less than the database allows.",
+          "strong": "Sets budgets with owners, leaves room for administration, weighs a pooler against what it changes for sessions and transactions, and says what each team must measure."
+        },
+        "source": {
+          "name": "PostgreSQL: connections",
+          "url": "https://www.postgresql.org/docs/17/runtime-config-connection.html"
+        }
+      },
+      {
+        "id": "recovery-standard",
+        "skill": "databases",
+        "prompt": "Leadership asks whether the company could recover its databases to yesterday afternoon. How would you find out, and what would you set?",
+        "followUps": [
+          "What would you accept not to cover?"
+        ],
+        "examples": {
+          "notYet": "Says yes because backups run.",
+          "good": "Asks each team when it last restored, and sets loss and recovery limits.",
+          "strong": "Demands evidence of restores, sets limits by what loss costs, knows point in time recovery needs a base backup and the archived log after it, prices the work and names the gaps with their owners."
+        },
+        "source": {
+          "name": "PostgreSQL: continuous archiving",
+          "url": "https://www.postgresql.org/docs/17/continuous-archiving.html"
+        }
+      },
+      {
+        "id": "resource-limits",
+        "skill": "containers",
+        "prompt": "Some teams set no memory limits and one service recently took down its neighbours. What would you require, and what would it cost?",
+        "followUps": [
+          "What goes wrong if limits are set badly?"
+        ],
+        "examples": {
+          "notYet": "Requires the same limit for everyone.",
+          "good": "Requires a limit for each service based on its measured use.",
+          "strong": "Requires limits from measurement with a review date, warns that a low limit turns spikes into kills, offers the data to set them and starts with the hosts that carry the most."
+        },
+        "source": {
+          "name": "Docker: resource constraints",
+          "url": "https://docs.docker.com/engine/containers/resource_constraints/"
+        }
+      },
+      {
+        "id": "build-standard",
+        "skill": "containers",
+        "prompt": "Builds are slow and every team writes its images differently. What would you set, and what would you not?",
+        "followUps": [
+          "How do you get teams to adopt it?"
+        ],
+        "examples": {
+          "notYet": "Writes one image for everything.",
+          "good": "Offers base images and a template that uses the build cache well.",
+          "strong": "Sets the few things that matter for safety and speed, such as maintained bases and ordering steps so the cache is used, offers them ready made, and leaves the rest free."
+        },
+        "source": {
+          "name": "Docker: build cache",
+          "url": "https://docs.docker.com/build/cache/"
+        }
+      },
+      {
+        "id": "alert-fatigue",
+        "skill": "observability",
+        "prompt": "On-call is paged many times a night and misses real problems. What would you change across teams?",
+        "followUps": [
+          "How do you know you removed the right alerts?"
+        ],
+        "examples": {
+          "notYet": "Raises all the thresholds.",
+          "good": "Keeps pages for symptoms users feel and moves the rest to tickets or dashboards.",
+          "strong": "Sets what may page a person, requires an action and an owner for each page, reviews what woke people, and watches for missed incidents after removing alerts."
+        },
+        "source": {
+          "name": "Prometheus: alerting practices",
+          "url": "https://prometheus.io/docs/practices/alerting/"
+        }
+      },
+      {
+        "id": "instrumentation-standard",
+        "skill": "observability",
+        "prompt": "Each team measures different things, so nobody can see across a failing path. What would you standardise, and why?",
+        "followUps": [
+          "What will you not ask for?"
+        ],
+        "examples": {
+          "notYet": "Asks everyone to log more.",
+          "good": "Asks every service for requests, errors and time, named the same way.",
+          "strong": "Asks for a small common set on every service and dependency, with trace context passed on, gives it in shared code, states the cost and leaves service specific measures to teams."
+        },
+        "source": {
+          "name": "Prometheus: instrumentation",
+          "url": "https://prometheus.io/docs/practices/instrumentation/"
+        }
+      },
+      {
+        "id": "log-retention",
+        "skill": "linux",
+        "prompt": "After incidents, teams often find that the logs they need were lost when a server restarted. What would you set across teams, and why?",
+        "followUps": [
+          "What does keeping them cost?"
+        ],
+        "examples": {
+          "notYet": "Tells people to copy logs before restarting.",
+          "good": "Requires logs to be kept on disk or sent off the server, for a stated time.",
+          "strong": "Sets how long each kind is kept by what investigations and law need, sends them off the host, limits their size, keeps secrets and personal data out, and prices it."
+        },
+        "source": {
+          "name": "journald.conf(5) manual page",
+          "url": "https://man7.org/linux/man-pages/man5/journald.conf.5.html"
+        }
+      },
+      {
+        "id": "dns-changes",
+        "skill": "networks",
+        "prompt": "A change of address took hours to reach some clients and caused an outage. What would you set for such changes?",
+        "followUps": [
+          "What can you not control?"
+        ],
+        "examples": {
+          "notYet": "Says DNS is slow and nothing helps.",
+          "good": "Lowers the time to live before a change and keeps the old address working for a while.",
+          "strong": "Plans the change around the time to live, lowers it well ahead, runs old and new together, watches old traffic fall before switching it off, and allows for clients that keep addresses longer."
+        },
+        "source": {
+          "name": "RFC 1035, Domain names",
+          "url": "https://www.rfc-editor.org/rfc/rfc1035.html"
+        }
+      }
+    ]
+  }
+}

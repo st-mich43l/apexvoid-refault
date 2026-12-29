@@ -46,15 +46,17 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 refault interview --level mid --round troubleshooting
 ```
 
-You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. Three rounds are written so far:
+In a troubleshooting or code change interview you get a lab you have not passed, against a clock, under a neutral name: its title stays hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. All five rounds are written:
 
 | `--round` | Labs | Levels |
 | --- | --- | --- |
 | `troubleshooting` | All five below | `entry`, `mid`, `senior`, `staff` |
 | `code-change` | The Python and Go labs | `entry`, `mid`, `senior` |
 | `design-review` | All five below | `mid`, `senior`, `staff` |
+| `systems` | None: five questions, one each on Linux, networks, databases, containers and observability | `entry`, `mid`, `senior`, `staff` |
+| `incident-story` | One you have finished | `entry`, `mid`, `senior`, `staff` |
 
-A design review runs nothing and needs no Docker: it gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
+Systems questions, design review and incident story run nothing and need no Docker. A systems question links the documentation behind it once you have answered. A design review gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
 
 | Command | What it does |
 | --- | --- |
@@ -92,6 +94,7 @@ What the checks measure and how you rate your own answers are never added into o
 | Path | Contents |
 | --- | --- |
 | `labs/` | One folder per lab |
+| `interviews/` | Interview material that is not about one lab |
 | `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
 | `web/` | The website, in React and TypeScript |
 | `docs/` | [Roadmap](docs/ROADMAP.md) |
