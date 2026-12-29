@@ -7,6 +7,8 @@ export type Lab = {
   track: string;
   level: string;
   minutes: number;
+  memory: number;
+  elevated?: boolean;
   skills: string[];
   source: { name: string; url: string };
   checks: { id: string; title: string }[];

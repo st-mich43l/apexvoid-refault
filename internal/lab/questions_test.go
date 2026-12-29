@@ -16,7 +16,7 @@ func validLab() *Lab {
 		}}
 	}
 	return &Lab{
-		ID: "one", Title: "t", Summary: "s", Track: "go", Shell: "app",
+		ID: "one", Title: "t", Summary: "s", Track: "go", Shell: "app", Memory: 100,
 		Checks: []Check{{ID: "c", Title: "c", Service: "app", Script: "c.sh"}},
 		Hints:  []string{"h"},
 		Questions: []Question{

@@ -13,7 +13,7 @@ Each lab starts a small broken system in Docker. You work it in six steps:
 
 ## Quick start
 
-You need Docker with Compose, and Go 1.24 or newer.
+You need Docker with Compose, and Go 1.24 or newer. `refault list` shows how much memory each lab needs.
 
 ```bash
 go install github.com/st-mich43l/apexvoid-refault/cmd/refault@latest
@@ -33,6 +33,8 @@ refault start backups-that-never-ran
 | `refault status` | Shows your progress through the six steps, and the containers |
 | `refault reset` | Returns the lab to its broken state and clears your answers |
 | `refault stop` | Stops the lab and keeps your work |
+
+A lab that needs a container with wide permissions says so in `refault list`, and `refault start` asks before the first start (`--yes` agrees in advance). Such a container is not privileged, but the difference is small: a program that set out to break out of it could probably take control of your computer. `refault stop` removes its containers and volumes, and `start` builds the lab again from your files. No lab in the list below needs this yet.
 
 Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `REFAULT_HOME` to change that.
 
@@ -145,6 +147,8 @@ labs/<id>/
 ]
 ```
 
+`lab.json` also states `memory`, in MB. A lab whose Compose file adds `privileged`, `cap_add`, `security_opt`, `devices`, a host namespace or the Docker socket must also say `"elevated": true`; its `memory` is then the sum of its `mem_limit` values, at most 2048.
+
 The runner refuses to load a lab that breaks these rules:
 
 - Two or three `evidence` questions, one `cause` and one `prevention`. The last two are choices.
@@ -157,6 +161,8 @@ Values are compared without regard to case or surrounding space, and as numbers 
 The website needs a preview image for each lab. After adding a lab or changing a title or summary, run `npm run og` in `web/` (it needs Google Chrome) and commit the files in `web/public/og`. CI fails when one is missing or out of date.
 
 `interview.json` holds, for each round (`troubleshooting`, `codeChange`, `designReview`) and each level it serves, what the interviewer says first, the checks that count and five questions, one each for investigation, cause, fix, prevention and communication. Every question has follow-ups and a written example of a "Not yet", "Good" and "Strong" answer. Only the Entry level may require fewer than all of the checks. A design review lists numbers to reason with instead of checks, and its questions look at scope, design, failure, trade-offs and rollout. A code change looks at reading, change, proof, risk and communication. A question marked `"needsReview": true` is never asked.
+
+`internal/cli/testdata/cluster` is a small lab that proves a Kubernetes cluster runs in this format: k3s in one container with its images baked in, and no way out to the internet. CI runs it with `REFAULT_CLUSTER_TEST=1 go test -run Cluster ./internal/cli`. Start a Kubernetes lab from it.
 
 `refault verify-lab <id>` must pass before a lab is merged. It proves that every probe works on the broken system, that every right answer is accepted and every wrong option refused with its feedback, that each listed file differs from the reference, and that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed. Verify each question on the running lab, not from the solution.
 

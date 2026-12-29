@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"time"
 
@@ -27,7 +29,8 @@ Usage: refault <command> [arguments]
 
 Work on a lab
   list                 Show every lab and your progress
-  start <lab>          Start a lab, or resume it with your edits
+  start <lab>          Start a lab, or resume it with your edits (--yes agrees
+                       to a lab that needs wide permissions)
   brief                Show what happened and what must be true at the end
   shell [service]      Open a shell inside the running lab
   logs [service]       Show recent logs
@@ -53,9 +56,10 @@ type App struct {
 	Out     io.Writer
 	Version string
 
-	labs   []*lab.Lab
-	state  *state.State
-	prefix string // Keeps verify-lab projects apart from the learner's.
+	catalogue fs.FS // Where labs are read from. Tests set it.
+	labs      []*lab.Lab
+	state     *state.State
+	prefix    string // Keeps verify-lab projects apart from the learner's.
 
 	reader *bufio.Reader            // One reader for the prompts of an interview.
 	clock  func() interview.Reading // Set by tests.
@@ -81,7 +85,10 @@ func (a *App) Run(ctx context.Context, args []string) error {
 	}
 
 	var err error
-	if a.labs, err = lab.LoadAll(refault.Labs); err != nil {
+	if a.catalogue == nil {
+		a.catalogue = refault.Labs
+	}
+	if a.labs, err = lab.LoadAll(a.catalogue); err != nil {
 		return err
 	}
 	home, err := state.Home()
@@ -149,20 +156,27 @@ func (a *App) list() error {
 				status = fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed)
 			}
 		}
-		fmt.Fprintf(a.Out, "%s  (%s, about %d min, %s)\n  %s\n", l.ID, l.Track, l.Minutes, status, l.Summary)
+		fmt.Fprintf(a.Out, "%s  (%s, about %d min, %d MB of memory, %s)\n  %s\n", l.ID, l.Track, l.Minutes, l.Memory, status, l.Summary)
+		if l.Elevated {
+			fmt.Fprintln(a.Out, "  Needs a container with wide permissions. `refault start` asks first.")
+		}
 	}
 	return nil
 }
 
 func (a *App) start(ctx context.Context, args []string) error {
-	if len(args) != 1 {
-		return errors.New("usage: refault start <lab>")
+	yes := len(args) == 2 && args[1] == "--yes"
+	if len(args) != 1 && !yes {
+		return errors.New("usage: refault start <lab> [--yes]")
 	}
 	l, err := a.find(args[0])
 	if err != nil {
 		return err
 	}
 	if err := docker.Preflight(ctx); err != nil {
+		return err
+	}
+	if ok, err := a.consent(l, "This lab", yes); !ok {
 		return err
 	}
 	dir := a.state.Workspace(l.ID)
@@ -207,6 +221,27 @@ func (a *App) start(ctx context.Context, args []string) error {
 	}
 	fmt.Fprintf(a.Out, "\nYour files: %s\nLook around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.\n", dir)
 	return nil
+}
+
+// consent asks, once for each lab, before containers with wide permissions run.
+// It returns false when nothing may be started.
+func (a *App) consent(l *lab.Lab, subject string, yes bool) (bool, error) {
+	if !l.Elevated || slices.Contains(a.state.Agreed, l.ID) {
+		return true, nil
+	}
+	fmt.Fprintf(a.Out, "%s needs a container with wide permissions on your computer. It is not a\n"+
+		"privileged container, but the difference is small: a program that set out to\n"+
+		"break out of it could probably take control of your computer. Start it only\n"+
+		"where you accept that. You are asked once for each lab.\n", subject)
+	if !yes && !a.confirm("Start it?") {
+		fmt.Fprintln(a.Out, "Nothing was started.")
+		return false, nil
+	}
+	a.state.Agreed = append(a.state.Agreed, l.ID)
+	if err := a.state.Save(); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (a *App) brief(_ context.Context, l *lab.Lab, _ []string) error {
@@ -256,6 +291,16 @@ func (a *App) status(ctx context.Context, l *lab.Lab, _ []string) error {
 }
 
 func (a *App) stop(ctx context.Context, l *lab.Lab, _ []string) error {
+	// A lab with wide permissions leaves nothing behind. It is built again from
+	// the learner's files.
+	if l.Elevated {
+		if err := a.project(l).Destroy(ctx); err != nil {
+			return err
+		}
+		fmt.Fprintf(a.Out, "Stopped. The containers and their data are removed, and your files are kept.\n"+
+			"`refault start %s` builds the lab again from them.\n", l.ID)
+		return nil
+	}
 	if err := a.project(l).Stop(ctx); err != nil {
 		return err
 	}
@@ -528,7 +573,7 @@ func (a *App) solution(_ context.Context, l *lab.Lab, args []string) error {
 
 func (a *App) confirm(question string) bool {
 	fmt.Fprintf(a.Out, "%s [y/N] ", question)
-	answer, _ := bufio.NewReader(a.In).ReadString('\n')
+	answer, _ := a.input().ReadString('\n')
 	s := strings.ToLower(strings.TrimSpace(answer))
 	return s == "y" || s == "yes"
 }
@@ -584,6 +629,9 @@ func (a *App) verify(ctx context.Context, args []string) (err error) {
 	}
 	if err := l.Unpack(a.state.Workspace(l.ID)); err != nil {
 		return err
+	}
+	if l.Elevated {
+		fmt.Fprintln(a.Out, "Note: this lab runs a container with wide permissions.")
 	}
 	a.prefix = "verify-"
 	p := a.project(l)

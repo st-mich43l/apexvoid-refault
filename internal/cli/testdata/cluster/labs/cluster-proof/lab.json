@@ -1,0 +1,65 @@
+{
+  "id": "cluster-proof",
+  "title": "Cluster proof",
+  "summary": "Not a lab for learners: it proves that Kubernetes runs inside the lab format.",
+  "track": "devops",
+  "level": "Entry",
+  "minutes": 5,
+  "memory": 2000,
+  "elevated": true,
+  "skills": ["Reading why a container stopped"],
+  "source": {
+    "name": "Known failure, described in the Kubernetes documentation",
+    "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+  },
+  "shell": "shell",
+  "checks": [
+    { "id": "open", "title": "The shop answers through its service", "service": "shell", "script": "01-open.sh" }
+  ],
+  "hints": ["Ask Kubernetes why the container stopped: kubectl describe pod -l app=shop."],
+  "questions": [
+    {
+      "id": "reason",
+      "stage": "evidence",
+      "prompt": "What reason does Kubernetes record for the container's last stop?",
+      "type": "value",
+      "probe": { "service": "shell", "script": "reason.sh" },
+      "explanation": "The kernel stopped the process when it reached the memory limit of its container."
+    },
+    {
+      "id": "limit",
+      "stage": "evidence",
+      "prompt": "What is the container's memory limit?",
+      "type": "value",
+      "accept": ["32Mi", "32MiB", "32"],
+      "explanation": "It is set in the Deployment, under resources."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does the shop not answer?",
+      "type": "choice",
+      "options": [
+        { "id": "memory", "text": "The app needs more memory than its limit allows.", "correct": true },
+        { "id": "image", "text": "The image cannot be pulled.", "feedback": "Read the events of the pod." },
+        { "id": "port", "text": "The service uses the wrong port.", "feedback": "Look at whether the pod is ready at all." }
+      ],
+      "explanation": "A container that reaches its memory limit is stopped, and started again."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have shown this first?",
+      "type": "choice",
+      "options": [
+        { "id": "restarts", "text": "An alert on containers that keep restarting.", "correct": true },
+        { "id": "cpu", "text": "An alert on high CPU use.", "feedback": "Look at what the pod was doing while it was stopped." },
+        { "id": "disk", "text": "An alert on a full disk.", "feedback": "Read the reason of the last stop again." }
+      ],
+      "explanation": "Restarts and their reason are recorded by Kubernetes before any customer complains."
+    }
+  ],
+  "solution": [
+    { "file": "manifests/shop.yaml", "why": "The limit is above what the app needs, and there is still a limit." }
+  ]
+}

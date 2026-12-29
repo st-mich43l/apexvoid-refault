@@ -5,6 +5,7 @@
   "track": "python",
   "level": "Mid",
   "minutes": 45,
+  "memory": 300,
   "skills": ["Diagnosing an outage that outlives its trigger", "Reading logs across services", "Changing a Python service safely", "Testing recovery"],
   "source": {
     "name": "Spotify, Incident management at Spotify, June 2013",

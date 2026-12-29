@@ -5,6 +5,7 @@
   "track": "devops",
   "level": "Junior to mid",
   "minutes": 40,
+  "memory": 200,
   "skills": ["Finding what fills a disk", "Reading job logs", "Shell scripting", "Monitoring free space"],
   "source": {
     "name": "Tarsnap outage, July 24, 2016",

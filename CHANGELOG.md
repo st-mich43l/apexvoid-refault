@@ -73,6 +73,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and the rollback fails harder, with four checks and a reference fix.
 - Tenth lab, "The address book went blank" (Go, senior level): two workers race
   and a record ends up with no addresses, with four checks and a reference fix.
+- A Kubernetes cluster can run inside a lab: k3s in one container that is not privileged,
+  with its images baked in and no way out to the internet. A proof lab that learners never
+  see is run by CI on real Docker.
+- Every lab says how much memory it needs, in `refault list` and on the website.
+- Before the first start of a lab that needs wide permissions, `refault start` and
+  `refault interview` say what that means and ask.
 
 ### Changed
 
@@ -90,6 +96,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Titles and skills no longer give away the cause. "Small transactions, empty pool"
   is now "Busy, scan again", with the same id, and the skills of all five labs are
   reworded.
+- For a lab with wide permissions, `refault stop` removes its containers and volumes.
+  The learner's files are kept, and `start` builds the lab again from them.
 
 ### Removed
 

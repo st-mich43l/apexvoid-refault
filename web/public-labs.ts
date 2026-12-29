@@ -10,9 +10,9 @@ const SITE = "https://refaultlab.apexvoid.net";
 // lab.json also holds the hints, the answers and the reasons for the reference
 // fix. Name every field the pages show, so that nothing else can ship.
 function publicFields(lab: any) {
-  const { id, title, summary, track, level, minutes, skills, source } = lab;
+  const { id, title, summary, track, level, minutes, memory, elevated, skills, source } = lab;
   return {
-    id, title, summary, track, level, minutes, skills,
+    id, title, summary, track, level, minutes, memory, elevated, skills,
     source: { name: source.name, url: source.url },
     checks: lab.checks.map((check: any) => ({ id: check.id, title: check.title })),
   };

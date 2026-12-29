@@ -48,6 +48,17 @@ jobs:
           /tmp/refault reset --yes
           /tmp/refault stop
 
+  cluster: # Proves that Kubernetes runs inside the lab format, on real Docker.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: docker version --format '{{.Server.Version}}' && nproc && free -h
+      - run: go test -count=1 -v -run Cluster ./internal/cli
+        env: { REFAULT_CLUSTER_TEST: "1" }
+
   web:
     runs-on: ubuntu-latest
     steps:

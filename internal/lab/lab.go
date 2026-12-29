@@ -80,8 +80,13 @@ type Lab struct {
 	Skills  []string `json:"skills"`
 	Source  Source   `json:"source"`
 	Shell   string   `json:"shell"`
-	Checks  []Check  `json:"checks"`
-	Hints   []string `json:"hints"`
+	// Memory is what the lab needs while it runs, in MB.
+	Memory int `json:"memory"`
+	// Elevated marks a lab whose containers get power over the computer. The
+	// runner asks the learner before it starts one.
+	Elevated bool     `json:"elevated"`
+	Checks   []Check  `json:"checks"`
+	Hints    []string `json:"hints"`
 
 	Questions []Question `json:"questions"`
 	Solution  []Change   `json:"solution"`
@@ -133,6 +138,8 @@ func (l *Lab) validate(dir string) error {
 		return fmt.Errorf("id %q must match the folder name and use a-z, 0-9 and hyphens", l.ID)
 	case l.Title == "" || l.Summary == "" || l.Track == "" || l.Shell == "":
 		return errors.New("title, summary, track and shell are required")
+	case l.Memory <= 0:
+		return errors.New("say how much memory the lab needs, in MB")
 	case len(l.Checks) == 0 || len(l.Hints) == 0:
 		return errors.New("at least one check and one hint are required")
 	}
@@ -149,10 +156,33 @@ func (l *Lab) validate(dir string) error {
 			return err
 		}
 	}
+	if err := l.validateAccess(); err != nil {
+		return err
+	}
 	if err := l.validateQuestions(); err != nil {
 		return err
 	}
 	return l.validateSolution()
+}
+
+// widening matches the Compose settings that give a container power over the
+// computer it runs on.
+var widening = regexp.MustCompile(`(?m)^\s*(privileged|cap_add|security_opt|devices|device_cgroup_rules)\s*:` +
+	`|^\s*(pid|ipc|cgroup|network_mode|userns_mode)\s*:\s*["']?host\b|docker\.sock`)
+
+// validateAccess makes sure that no lab takes such power without saying so.
+func (l *Lab) validateAccess() error {
+	compose, err := l.Text("workspace/compose.yaml")
+	if err != nil {
+		return err
+	}
+	switch asks := widening.MatchString(compose); {
+	case asks && !l.Elevated:
+		return errors.New(`compose.yaml gives a container wide permissions, so lab.json needs "elevated": true`)
+	case !asks && l.Elevated:
+		return errors.New(`lab.json says "elevated", but compose.yaml asks for no wide permissions`)
+	}
+	return nil
 }
 
 func (l *Lab) validateQuestions() error {
