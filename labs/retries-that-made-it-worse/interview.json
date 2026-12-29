@@ -323,6 +323,477 @@
       ]
     }
   },
+  "codeChange": {
+    "entry": {
+      "opening": "Linden Reads is an app for readers, and its book pages are served in Python. Each page asks a counts service, run by another team, how many people have the book. You have not seen this code before. Your team wants the pages to stay quick when that service is slow, and to treat it gently. Read it first, then change it.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Walk me through what happens for one page view.",
+          "followUps": [
+            "What happens when the other service does not answer?"
+          ],
+          "examples": {
+            "notYet": "Guesses without opening the files.",
+            "good": "Follows the handler into the client and says how long it waits and how often it tries.",
+            "strong": "Does that and works out the longest a reader could wait."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Tell me what you changed and why.",
+          "followUps": [
+            "What did you decide not to touch?"
+          ],
+          "examples": {
+            "notYet": "Makes it wait longer so that more calls succeed.",
+            "good": "Waits less and tries fewer times.",
+            "strong": "Picks both numbers for a stated reason and keeps one more try for a single lost call."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know your change works?",
+          "followUps": [
+            "What did you not try?"
+          ],
+          "examples": {
+            "notYet": "Loads one page while everything is healthy.",
+            "good": "Tries it with the other service slow and times the page.",
+            "strong": "Also counts the calls one page view makes and checks that counts come back afterwards."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could your change make worse?",
+          "followUps": [
+            "Who would notice?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says some pages will now show no count.",
+            "strong": "Says that, when it happens and why they think it is the better outcome."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Describe your change to a teammate who will review it.",
+          "followUps": [
+            "What should they look at hardest?"
+          ],
+          "examples": {
+            "notYet": "Says \"made it faster\".",
+            "good": "Says what was wrong, what changed and how it was tried.",
+            "strong": "Says that briefly, and points at the number they are least sure of."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Linden Reads is an app for readers, and its book pages are served in Python. Each page asks a counts service, run by another team, how many people have the book. You have not seen this code before. Your team wants the pages to stay quick when that service is slow, and to treat it gently. Read it first, then change it.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "spaced-out",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Before you change anything: in the worst case, what does one page view cost, in time and in calls?",
+          "followUps": [
+            "And for the other service, at 8 views a second?"
+          ],
+          "examples": {
+            "notYet": "Says it depends, without reading the numbers.",
+            "good": "Reads 10 tries of 1 second each with no pause: about 10 seconds and 10 calls.",
+            "strong": "Says that and multiplies it by the traffic, seeing that 8 views a second can become 80 calls against a service that answers 50."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change. Where do your numbers come from?",
+          "followUps": [
+            "Why is the pause random?"
+          ],
+          "examples": {
+            "notYet": "Changes one number.",
+            "good": "Shortens the wait, limits the tries and adds a growing pause.",
+            "strong": "Derives each from a time budget for the page and how fast the service is when healthy, and adds randomness so that views that failed together do not return together."
+          },
+          "alsoAccept": [
+            "A circuit breaker is as good, if they say how it tries again."
+          ]
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How did you prove it, and what would have fooled you?",
+          "followUps": [
+            "Why is a quiet, healthy system a poor test?"
+          ],
+          "examples": {
+            "notYet": "Watches pages after the problem has passed.",
+            "good": "Replays a stall and watches counts come back.",
+            "strong": "Replays a stall, measures calls per view and the gap between tries, and says that once the queue has drained even the old code looks fine."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What behaviour did you change for readers and for the other service?",
+          "followUps": [
+            "What would you watch after release?"
+          ],
+          "examples": {
+            "notYet": "Says none.",
+            "good": "Says more pages show no count during trouble, and the other service gets fewer calls.",
+            "strong": "Says that with rough numbers, and names what to watch: calls per view and the share of pages without a count."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of your pull request.",
+          "followUps": [
+            "What would you ask the other team for?"
+          ],
+          "examples": {
+            "notYet": "Gives the diff in words.",
+            "good": "States the problem, the change and the proof.",
+            "strong": "States them, gives the worst case before and after, and asks for one thing from the other team without depending on it."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Linden Reads is an app for readers, and its book pages are served in Python. Each page asks a counts service, run by another team, how many people have the book. You have not seen this code before. Your team wants the pages to stay quick when that service is slow, and to treat it gently. Read it first, then change it.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "spaced-out",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What would you have stopped, and what made it look reasonable?",
+          "followUps": [
+            "Where else would the same habit live?"
+          ],
+          "examples": {
+            "notYet": "Comments on style.",
+            "good": "Stops the ten tries with no pause, and reads the comment that asked for them.",
+            "strong": "Says the aim, a page without its count looks broken, was fair and the means were not, and that the cost fell on another team, which is why nobody saw it."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your design, and one you rejected.",
+          "followUps": [
+            "Would you cache the counts?"
+          ],
+          "examples": {
+            "notYet": "Has one design and no other.",
+            "good": "Compares fewer retries with a longer wait or more capacity and says why.",
+            "strong": "Compares real options, such as a cached count or a breaker, against how stale a count may be, and ships the smallest one that ends the loop."
+          },
+          "alsoAccept": [
+            "A cached last value is a strong design when its age limit is stated."
+          ]
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before this goes to production?",
+          "followUps": [
+            "What would make you roll it back?"
+          ],
+          "examples": {
+            "notYet": "Says the checks passed.",
+            "good": "Wants a stall replayed and calls per view measured.",
+            "strong": "Wants that at real traffic size, a gradual release with the two measures watched, and a stated condition for going back."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did your change trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says completeness of pages for speed and safety.",
+            "strong": "States when a count will be missing that might have been got, who cares about that, and why it is still the better trade."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain to the counts team what changed in how you call them.",
+          "followUps": [
+            "What do you want them to promise?"
+          ],
+          "examples": {
+            "notYet": "Says \"we fixed our bug\".",
+            "good": "Gives the new wait, the number of tries and the pause.",
+            "strong": "Gives the worst case they must plan for, asks what they can shed or cache, and offers to agree it in writing."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Linden Reads shows on every book page how many people have the book, from a counts service another team runs. That service stalled for a few seconds. Each page then asked again and again, and the extra load kept it too slow to answer long after it had recovered. Redesign it so that this cannot happen again.",
+      "numbers": [
+        "At peak there are 500 page views a second.",
+        "The counts service can answer 900 calls a second.",
+        "A reader notices a page that takes more than 1 second.",
+        "A count that is an hour old is fine.",
+        "The counts service fails over about twice a year."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What do you need to know before you design?",
+          "followUps": [
+            "Must the count be live?"
+          ],
+          "examples": {
+            "notYet": "Starts by adding counts servers.",
+            "good": "Asks how fresh the count must be and how long a page may take.",
+            "strong": "Asks that, sees that an hour of staleness removes most of the need to call during a page view."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through how a page gets its count.",
+          "followUps": [
+            "What is the most one view costs?"
+          ],
+          "examples": {
+            "notYet": "Keeps the call and retries more politely, with no numbers.",
+            "good": "A short limit, few retries with random pauses, and a fallback.",
+            "strong": "Serves the count from a cache refreshed apart from page views, so that the page never waits and the load no longer follows the traffic."
+          },
+          "alsoAccept": [
+            "Calling during the view with a tight limit and a retry budget is sound at these numbers if they show the worst case stays under 900."
+          ]
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "The counts service stalls for 30 seconds. What happens?",
+          "followUps": [
+            "And when your cache is empty?"
+          ],
+          "examples": {
+            "notYet": "Says retries cover it.",
+            "good": "Pages show an older count or none, and calls stay limited.",
+            "strong": "Shows that calls cannot exceed a fixed rate, what a cold cache does at 500 views a second, and how one refresh per book is kept to one."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "What did you reject?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says counts may be old.",
+            "strong": "Names the staleness and the new cache to run, and rejects extra capacity at counts as the only fix, with the arithmetic."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you get there safely?",
+          "followUps": [
+            "What do you watch?"
+          ],
+          "examples": {
+            "notYet": "Replaces the client in one release.",
+            "good": "Limits retries first, then adds the cache.",
+            "strong": "Ends the retry loop first, adds the cache behind a switch, and watches calls per view and pages without a count."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Linden Reads shows on every book page how many people have the book, from a counts service another team runs. That service stalled for a few seconds. Each page then asked again and again, and the extra load kept it too slow to answer long after it had recovered. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "At peak there are 500 page views a second.",
+        "The counts service can answer 900 calls a second.",
+        "A reader notices a page that takes more than 1 second.",
+        "A count that is an hour old is fine.",
+        "The counts service fails over about twice a year."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What is the contract between your service and theirs?",
+          "followUps": [
+            "What if they do not agree?"
+          ],
+          "examples": {
+            "notYet": "Assumes theirs will always answer.",
+            "good": "Agrees a time limit and a call rate.",
+            "strong": "Agrees what each side does when slow, including that they may refuse work, and designs their own side to hold even without agreement."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the design and where load is limited.",
+          "followUps": [
+            "Who sheds first?"
+          ],
+          "examples": {
+            "notYet": "Limits nothing.",
+            "good": "Limits calls in the client.",
+            "strong": "Limits at both ends, drops work nobody is waiting for, and caps what any number of pages can send."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What could still keep an outage going after its cause has gone?",
+          "followUps": [
+            "How would you test for that?"
+          ],
+          "examples": {
+            "notYet": "Says fixing retries covers it.",
+            "good": "Names queues or a cold cache.",
+            "strong": "Looks for every place where trouble creates more work, names how each is bounded, and tests recovery, not only failure."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says freshness.",
+            "strong": "States it as what a reader sees and how often, and why that is better than slow pages twice a year."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you show the other team and your own that it holds?",
+          "followUps": [
+            "How often?"
+          ],
+          "examples": {
+            "notYet": "Waits for the next failover.",
+            "good": "Replays a stall in testing.",
+            "strong": "Schedules a joint exercise with a real stall in a safe place, with a stated pass mark and an owner for failures."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Linden Reads shows on every book page how many people have the book, from a counts service another team runs. That service stalled for a few seconds. Each page then asked again and again, and the extra load kept it too slow to answer long after it had recovered. Redesign it, and tell me what you would ask of other teams who have the same shape of system.",
+      "numbers": [
+        "At peak there are 500 page views a second.",
+        "The counts service can answer 900 calls a second.",
+        "A reader notices a page that takes more than 1 second.",
+        "A count that is an hour old is fine.",
+        "The counts service fails over about twice a year."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Where else do callers and services meet like this?",
+          "followUps": [
+            "How would you find the worst?"
+          ],
+          "examples": {
+            "notYet": "Sees one client.",
+            "good": "Asks which services retry each other.",
+            "strong": "Looks for chains where several layers retry, so that one request can become many, and ranks them by what stops if they loop."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you make the same everywhere?",
+          "followUps": [
+            "What stays different?"
+          ],
+          "examples": {
+            "notYet": "The same retry count for all.",
+            "good": "A shared client with limits and fallbacks.",
+            "strong": "A shared client with a retry budget, rules for who may retry in a chain, and limits set by each path's own needs."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What happens when the shared client has a bug?",
+          "followUps": [
+            "How do you contain it?"
+          ],
+          "examples": {
+            "notYet": "Says it is well tested.",
+            "good": "Releases it gradually.",
+            "strong": "Treats it as a change that reaches everyone: staged release, settings that can be turned off and no single version forced at once."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What will you not require?",
+          "followUps": [
+            "A team says their traffic is tiny."
+          ],
+          "examples": {
+            "notYet": "Requires everything of everyone.",
+            "good": "Excuses small internal callers.",
+            "strong": "Excuses by the harm they can do and not by their own size, since a small caller can still loop, and records it."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you change the habit, not only this code?",
+          "followUps": [
+            "How do you know it changed?"
+          ],
+          "examples": {
+            "notYet": "Sends a warning about retries.",
+            "good": "Adds it to review and templates.",
+            "strong": "Makes the safe way the default, rehearses slow dependencies, and measures calls per request on the important paths."
+          }
+        }
+      ]
+    }
+  },
   "story": {
     "saw": "A database failover of a few seconds, then book pages without counts long after it was over.",
     "found": "Each page view called the counts service up to 10 times with no pause, 80 calls a second against room for 50, so every answer came too late and was asked for again.",

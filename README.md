@@ -46,7 +46,15 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 refault interview --level mid --round troubleshooting
 ```
 
-You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. The troubleshooting round is written for the five labs below at all four levels (Entry, Mid, Senior and Staff). The other rounds are not written yet.
+You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. Three rounds are written so far:
+
+| `--round` | Labs | Levels |
+| --- | --- | --- |
+| `troubleshooting` | All five below | `entry`, `mid`, `senior`, `staff` |
+| `code-change` | The Python and Go labs | `entry`, `mid`, `senior` |
+| `design-review` | All five below | `mid`, `senior`, `staff` |
+
+A design review runs nothing and needs no Docker: it gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
 
 | Command | What it does |
 | --- | --- |
@@ -145,7 +153,7 @@ Values are compared without regard to case or surrounding space, and as numbers 
 
 The website needs a preview image for each lab. After adding a lab or changing a title or summary, run `npm run og` in `web/` (it needs Google Chrome) and commit the files in `web/public/og`. CI fails when one is missing or out of date.
 
-`interview.json` holds, for each level it serves, what the interviewer says first, the checks that count and five questions, one each for investigation, cause, fix, prevention and communication. Every question has follow-ups and a written example of a "Not yet", "Good" and "Strong" answer. Only the Entry level may require fewer than all of the checks. A question marked `"needsReview": true` is never asked.
+`interview.json` holds, for each round (`troubleshooting`, `codeChange`, `designReview`) and each level it serves, what the interviewer says first, the checks that count and five questions, one each for investigation, cause, fix, prevention and communication. Every question has follow-ups and a written example of a "Not yet", "Good" and "Strong" answer. Only the Entry level may require fewer than all of the checks. A design review lists numbers to reason with instead of checks, and its questions look at scope, design, failure, trade-offs and rollout. A code change looks at reading, change, proof, risk and communication. A question marked `"needsReview": true` is never asked.
 
 `refault verify-lab <id>` must pass before a lab is merged. It proves that every probe works on the broken system, that every right answer is accepted and every wrong option refused with its feedback, that each listed file differs from the reference, and that every check fails on the broken system and passes with the reference fix. Checks test what the system does, never which commands were typed. Verify each question on the running lab, not from the solution.
 

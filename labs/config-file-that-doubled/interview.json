@@ -320,6 +320,470 @@
       ]
     }
   },
+  "codeChange": {
+    "entry": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through a gateway written in Go. You have not seen its code before. It reads a file of signals that another team republishes all day, and your team wants it to stay up and keep answering sensibly whatever that file holds. Read it first, then change it.",
+      "checks": [
+        "bad-files",
+        "good-files"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Walk me through what the gateway does from start to answering one unlock.",
+          "followUps": [
+            "When does it read the file again?"
+          ],
+          "examples": {
+            "notYet": "Guesses from the file names.",
+            "good": "Follows the start, the reload and the unlock handler and says what each does.",
+            "strong": "Does that and says which lines can stop the whole program."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Tell me what you changed and why.",
+          "followUps": [
+            "What did you decide not to touch?"
+          ],
+          "examples": {
+            "notYet": "Removes the lines that stop the program and carries on with whatever was read.",
+            "good": "Checks the file and keeps the old rules when the new one is not good.",
+            "strong": "Does that in one small place, returns an error that says what is wrong, and leaves the limit alone with a reason."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know your change works?",
+          "followUps": [
+            "What did you not try?"
+          ],
+          "examples": {
+            "notYet": "Says it builds.",
+            "good": "Tries a good file and a bad one and watches the answers.",
+            "strong": "Tries several kinds of bad file, such as unreadable, empty and too big, and says which they did not try."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could go wrong with your change?",
+          "followUps": [
+            "How would anybody notice?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says the gateway may run on old rules.",
+            "strong": "Says that and that nobody would know without a log line or a health answer, and adds one or asks for one."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Describe your change to a teammate who will review it.",
+          "followUps": [
+            "What should they look at hardest?"
+          ],
+          "examples": {
+            "notYet": "Says \"stopped the crash\".",
+            "good": "Says what was wrong, what changed and how it was tried.",
+            "strong": "Says that briefly, and points at the part they are least sure of."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through a gateway written in Go. You have not seen its code before. It reads a file of signals that another team republishes all day, and your team wants it to stay up and keep answering sensibly whatever that file holds. Read it first, then change it.",
+      "checks": [
+        "bad-files",
+        "good-files",
+        "refusal-visible",
+        "restart"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Before you change anything: what are all the ways this program can stop?",
+          "followUps": [
+            "Which of them would a restart fix?"
+          ],
+          "examples": {
+            "notYet": "Reads only the unlock handler.",
+            "good": "Finds the panics in loading and says they can be reached from the start and from the reload.",
+            "strong": "Lists them, says that none of them is recovered in the reload loop, and that a restart fixes nothing while the same file is there."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change. Why this shape?",
+          "followUps": [
+            "Where do the last good rules live, and why there?"
+          ],
+          "examples": {
+            "notYet": "Wraps the reload in a recover.",
+            "good": "Parses into a value or an error, checks it, and swaps only a good one in.",
+            "strong": "Does that, keeps a copy that survives a restart, written to a new name and renamed, and decides what to answer when there has never been a good file."
+          },
+          "alsoAccept": [
+            "A recover as a last guard is fine alongside real checks."
+          ]
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How did you prove it, and what would have fooled you?",
+          "followUps": [
+            "What does a test with only a too-big file miss?"
+          ],
+          "examples": {
+            "notYet": "Watches it run for a minute.",
+            "good": "Feeds it good and bad files and restarts it.",
+            "strong": "Tries each kind of bad file, a restart while a bad one is published and a good one afterwards, and says that a short watch could fall entirely in a good spell."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What behaviour did your change alter for callers and operators?",
+          "followUps": [
+            "How long is too long on old rules?"
+          ],
+          "examples": {
+            "notYet": "Says none.",
+            "good": "Says unlocks are scored on the last good rules while a file is refused.",
+            "strong": "Says that, names the new health answer and what should watch it, and says who decides how stale is acceptable."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of your pull request.",
+          "followUps": [
+            "What would you ask the publishing team for?"
+          ],
+          "examples": {
+            "notYet": "Gives a list of files.",
+            "good": "States the problem, the change and the proof.",
+            "strong": "States them, says what now happens to a bad file, what was left out and what the publisher should also check."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through a gateway written in Go. You have not seen its code before. It reads a file of signals that another team republishes all day, and your team wants it to stay up and keep answering sensibly whatever that file holds. Read it first, then change it.",
+      "checks": [
+        "bad-files",
+        "good-files",
+        "refusal-visible",
+        "restart"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What assumption does this code make, and where?",
+          "followUps": [
+            "What made that assumption reasonable to its author?"
+          ],
+          "examples": {
+            "notYet": "Comments on style.",
+            "good": "Says it assumes the file is always good because another of our teams writes it.",
+            "strong": "Says that, shows where it turns into a fatal error, and notes that the limit is a sensible choice and the handling of it is not."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your design, and one you rejected.",
+          "followUps": [
+            "How would you roll it out across many gateways?"
+          ],
+          "examples": {
+            "notYet": "Raises the limit.",
+            "good": "Compares validating and keeping the last good file with a higher limit, and says why not the second.",
+            "strong": "Compares real alternatives, such as refusing unlocks past a certain age, and ties the choice to what a wrong score costs against a refused rider."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before this goes to production?",
+          "followUps": [
+            "What would make you roll it back?"
+          ],
+          "examples": {
+            "notYet": "Says the checks passed.",
+            "good": "Wants bad files and restarts tried, and the scores compared with before.",
+            "strong": "Wants that, a gradual release with the refusal signal watched, and a stated condition for going back."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did your change trade away?",
+          "followUps": [
+            "Who must agree to it?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says freshness for availability.",
+            "strong": "Puts it in terms the fraud owner can decide: which riders are scored on what, for how long, and what alarm says so."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain the change to the team that publishes the file.",
+          "followUps": [
+            "They say they will fix the query. Is your change still needed?"
+          ],
+          "examples": {
+            "notYet": "Tells them their file broke the gateway.",
+            "good": "Says what the gateway now accepts and what it refuses.",
+            "strong": "Gives them the rules as a contract they can check before publishing, says both sides should check, and why fixing their query does not replace that."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Orchard Bikes unlocks bikes through a gateway that scores each rider with a file of signals another team republishes. One day the file arrived with every entry twice. It did not fit, the gateway stopped, restarted, read the same file and stopped again. Redesign it so that this cannot happen again.",
+      "numbers": [
+        "At peak there are 3,000 unlocks a minute.",
+        "40 copies of the gateway run across the city.",
+        "The file is rebuilt every 5 minutes and usually has 120 signals.",
+        "A rider gives up after 10 seconds.",
+        "The fraud team accepts signals up to 1 hour old."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What do you need to know before you design?",
+          "followUps": [
+            "What is worse, a refused rider or an unchecked one?"
+          ],
+          "examples": {
+            "notYet": "Starts with a higher limit.",
+            "good": "Asks how old the signals may be and what a wrong unlock costs.",
+            "strong": "Asks that, and uses the answer to say what the gateway does past 1 hour."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through how a new file reaches the gateways.",
+          "followUps": [
+            "Who checks it, and where?"
+          ],
+          "examples": {
+            "notYet": "Lets each gateway read whatever appears.",
+            "good": "Checks it in the publisher and in the gateway, and keeps the last good one.",
+            "strong": "Checks before publishing and on reading, releases to a few gateways before all 40, and stops the release when they reject it."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "A bad file gets through your checks. What happens?",
+          "followUps": [
+            "How do you get back?"
+          ],
+          "examples": {
+            "notYet": "Says it cannot.",
+            "good": "The last good file is used and an alert fires.",
+            "strong": "Limits how many gateways see it, keeps numbered versions, and can return to one in minutes without a deploy."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "What did you reject?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says changes take longer to arrive.",
+            "strong": "Names slower reaction to new fraud against a safer path, and offers a faster route for urgent changes with the same checks."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you introduce this without stopping unlocks?",
+          "followUps": [
+            "What first?"
+          ],
+          "examples": {
+            "notYet": "Switches everything at once.",
+            "good": "Adds the check in the gateway first.",
+            "strong": "Ships keeping the last good file first, then publisher checks, then staged release, each useful alone."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Orchard Bikes unlocks bikes through a gateway that scores each rider with a file of signals another team republishes. One day the file arrived with every entry twice. It did not fit, the gateway stopped, restarted, read the same file and stopped again. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "At peak there are 3,000 unlocks a minute.",
+        "40 copies of the gateway run across the city.",
+        "The file is rebuilt every 5 minutes and usually has 120 signals.",
+        "A rider gives up after 10 seconds.",
+        "The fraud team accepts signals up to 1 hour old."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which promise is this gateway making to riders?",
+          "followUps": [
+            "What is it allowed to depend on?"
+          ],
+          "examples": {
+            "notYet": "Says it must be correct.",
+            "good": "Says unlocks keep working when the file is late or wrong.",
+            "strong": "States it with the 1 hour limit and says which dependencies may stop an unlock and which never may."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the design, including the start of a new gateway.",
+          "followUps": [
+            "A new one starts while the file is bad. Then what?"
+          ],
+          "examples": {
+            "notYet": "Handles only running gateways.",
+            "good": "Keeps a local copy for restarts.",
+            "strong": "Says where a brand new gateway gets a known good file, what it answers without one, and keeps it from receiving riders until it can."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What still takes every gateway down at once?",
+          "followUps": [
+            "How would you find it before it does?"
+          ],
+          "examples": {
+            "notYet": "Says nothing can.",
+            "good": "Names a bad release or a shared store.",
+            "strong": "Lists what all 40 share, including code and data, and staggers or checks each."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What would you let be less safe to keep riders moving?",
+          "followUps": [
+            "Who signs for it?"
+          ],
+          "examples": {
+            "notYet": "Lets nothing, or everything.",
+            "good": "Accepts old signals for a time.",
+            "strong": "Gives the fraud owner a clear choice for after the hour, with a recommendation and the cost of each side."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you know it works before the next bad file?",
+          "followUps": [
+            "How often?"
+          ],
+          "examples": {
+            "notYet": "Waits to see.",
+            "good": "Tests with bad files.",
+            "strong": "Publishes bad files on purpose in a safe copy and on a schedule, and checks that the alert reaches a person."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Orchard Bikes unlocks bikes through a gateway that scores each rider with a file of signals another team republishes. One day the file arrived with every entry twice. It did not fit, the gateway stopped, restarted, read the same file and stopped again. Redesign it, and tell me what you would ask of other teams who have the same shape of system.",
+      "numbers": [
+        "At peak there are 3,000 unlocks a minute.",
+        "40 copies of the gateway run across the city.",
+        "The file is rebuilt every 5 minutes and usually has 120 signals.",
+        "A rider gives up after 10 seconds.",
+        "The fraud team accepts signals up to 1 hour old."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What kind of change is this file, and which others are like it?",
+          "followUps": [
+            "Why is it treated differently from code?"
+          ],
+          "examples": {
+            "notYet": "Calls it data and moves on.",
+            "good": "Says it changes behaviour like a release.",
+            "strong": "Lists generated files and flags that reach many running services at once, and ranks them by what they can stop."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you build once for all of them?",
+          "followUps": [
+            "What stays with each team?"
+          ],
+          "examples": {
+            "notYet": "One approval board.",
+            "good": "A shared way to publish with checks and staged release.",
+            "strong": "A shared path with schema checks, staged release and rollback, with each team writing its own limits and owning its own fallback."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What happens when the shared path is broken or slow?",
+          "followUps": [
+            "Can a team get round it at night?"
+          ],
+          "examples": {
+            "notYet": "Says it will not be.",
+            "good": "Has a manual way.",
+            "strong": "Gives an emergency route that still checks and records, and keeps consumers safe without the path."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does it cost, and what stays unfixed?",
+          "followUps": [
+            "A team says speed matters more."
+          ],
+          "examples": {
+            "notYet": "Argues from the outage alone.",
+            "good": "Names slower changes and the work to adopt.",
+            "strong": "Sets the care by the harm a bad file can do, lets low-harm files stay fast, and names who accepts the rest."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you roll this across teams?",
+          "followUps": [
+            "What do you measure?"
+          ],
+          "examples": {
+            "notYet": "Announces a date.",
+            "good": "Pilots with this gateway.",
+            "strong": "Proves it on the riskiest file, makes adoption less work than not, and tracks which critical consumers have been fed a bad file on purpose."
+          }
+        }
+      ]
+    }
+  },
   "story": {
     "saw": "Unlocks worked for a few seconds, then failed for a few, with nothing deployed.",
     "found": "A published file listed every signal twice, the gateway panicked because it had room for 200, and each restart read the same file.",

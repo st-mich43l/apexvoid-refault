@@ -37,9 +37,14 @@ func TestElapsed(t *testing.T) {
 	}
 }
 
+func round(id string) Round {
+	r, _ := FindRound(id)
+	return r
+}
+
 func set() *Set {
 	s := &Set{Opening: "Something is wrong.", Checks: []string{"one"}}
-	for _, skill := range Skills {
+	for _, skill := range round("troubleshooting").Skills {
 		s.Questions = append(s.Questions, Question{ID: skill, Skill: skill, Prompt: "About " + skill + "?",
 			FollowUps: []string{"And then?"}, Examples: Examples{"worse " + skill, "fine " + skill, "best " + skill}})
 	}
@@ -249,14 +254,14 @@ func TestMaterialRules(t *testing.T) {
 	all := []string{"one", "two"}
 	ok := set()
 	ok.Checks = all
-	if err := ok.validate("mid", all); err != nil {
+	if err := ok.validate(round("troubleshooting"), "mid", all); err != nil {
 		t.Fatal(err)
 	}
 	ok.Checks = all[:1]
-	if err := ok.validate("entry", all); err != nil {
+	if err := ok.validate(round("troubleshooting"), "entry", all); err != nil {
 		t.Fatalf("entry may require some checks: %v", err)
 	}
-	if err := ok.validate("senior", all); err == nil {
+	if err := ok.validate(round("troubleshooting"), "senior", all); err == nil {
 		t.Fatal("senior accepted a subset of the checks")
 	}
 	for name, spoil := range map[string]func(*Set){
@@ -270,7 +275,7 @@ func TestMaterialRules(t *testing.T) {
 		bad := set()
 		bad.Checks = all
 		spoil(bad)
-		if bad.validate("mid", all) == nil {
+		if bad.validate(round("troubleshooting"), "mid", all) == nil {
 			t.Errorf("%s was accepted", name)
 		}
 	}
@@ -280,5 +285,43 @@ func TestMaterialRules(t *testing.T) {
 		if q.ID == review.Questions[2].ID {
 			t.Fatal("a question that needs review would be asked")
 		}
+	}
+}
+
+func TestRulesOfTheOtherRounds(t *testing.T) {
+	all := []string{"one"}
+	material := func(id string) *Set {
+		s := &Set{Opening: "A system."}
+		for _, skill := range round(id).Skills {
+			s.Questions = append(s.Questions, Question{ID: skill, Skill: skill, Prompt: skill + "?",
+				FollowUps: []string{"And?"}, Examples: Examples{"a", "b", "c"}})
+		}
+		return s
+	}
+	review := material("design-review")
+	review.Numbers = []string{"10 requests a second."}
+	if err := review.validate(round("design-review"), "mid", all); err != nil {
+		t.Fatal(err)
+	}
+	review.Checks = all
+	if review.validate(round("design-review"), "mid", all) == nil {
+		t.Error("a round that runs nothing accepted a check")
+	}
+	review.Checks, review.Numbers = nil, nil
+	if review.validate(round("design-review"), "mid", all) == nil {
+		t.Error("a design review was accepted without numbers")
+	}
+	change := material("code-change")
+	change.Checks = all
+	if err := change.validate(round("code-change"), "mid", all); err != nil {
+		t.Fatal(err)
+	}
+	if material("troubleshooting").validate(round("code-change"), "mid", all) == nil {
+		t.Error("code change accepted the skills of troubleshooting")
+	}
+
+	r := &Record{Round: "design-review"}
+	if _, _, ok := r.Hint([]string{"a hint"}); ok || r.Runs() {
+		t.Error("a design review gave a hint or claims to run a system")
 	}
 }

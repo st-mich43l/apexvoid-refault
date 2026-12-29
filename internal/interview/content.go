@@ -28,18 +28,29 @@ var Levels = []Level{
 type Round struct {
 	ID, Name, What string
 	Minutes        int
+	// Runs says that the round starts a lab, which has checks to measure and hints.
+	Runs bool
+	// Levels the round is meant for, and what its questions look at, one each.
+	Levels, Skills []string
 }
+
+var everyLevel = []string{"entry", "mid", "senior", "staff"}
 
 var Rounds = []Round{
-	{"troubleshooting", "Troubleshooting", "Find and fix a live failure while you explain your thinking", 45},
-	{"code-change", "Code change", "Read unfamiliar code, change it, and prove the change", 45},
-	{"systems", "Systems questions", "Linux, networks, databases and containers, with follow-ups", 30},
-	{"design-review", "Design review", "Redesign a system so that its outage cannot repeat", 45},
-	{"incident-story", "Incident story", "Tell what happened, what you did and what you learned", 30},
+	{ID: "troubleshooting", Name: "Troubleshooting", What: "Find and fix a live failure while you explain your thinking",
+		Minutes: 45, Runs: true, Levels: everyLevel,
+		Skills: []string{"investigation", "cause", "fix", "prevention", "communication"}},
+	{ID: "code-change", Name: "Code change", What: "Read unfamiliar code, change it, and prove the change",
+		Minutes: 45, Runs: true, Levels: []string{"entry", "mid", "senior"},
+		Skills: []string{"reading", "change", "proof", "risk", "communication"}},
+	{ID: "systems", Name: "Systems questions", What: "Linux, networks, databases and containers, with follow-ups",
+		Minutes: 30, Levels: everyLevel},
+	{ID: "design-review", Name: "Design review", What: "Redesign a system so that its outage cannot repeat",
+		Minutes: 45, Levels: []string{"mid", "senior", "staff"},
+		Skills: []string{"scope", "design", "failure", "trade-offs", "rollout"}},
+	{ID: "incident-story", Name: "Incident story", What: "Tell what happened, what you did and what you learned",
+		Minutes: 30, Levels: everyLevel},
 }
-
-// Skills are what the questions of a troubleshooting interview look at, one each.
-var Skills = []string{"investigation", "cause", "fix", "prevention", "communication"}
 
 // FindLevel and FindRound look one up by id.
 func FindLevel(id string) (Level, bool) {
@@ -79,8 +90,9 @@ type Question struct {
 
 // Set is the material for one lab at one level.
 type Set struct {
-	Opening   string     `json:"opening"` // Short enough to read aloud.
-	Checks    []string   `json:"checks"`  // Ids of the lab checks that must pass.
+	Opening   string     `json:"opening"`           // Short enough to read aloud.
+	Checks    []string   `json:"checks,omitempty"`  // Ids of the lab checks that must pass.
+	Numbers   []string   `json:"numbers,omitempty"` // To reason with, in a round that runs nothing. Invented.
 	Questions []Question `json:"questions"`
 }
 
@@ -106,15 +118,25 @@ type Story struct {
 // Content is the interview material of one lab, from its interview.json.
 type Content struct {
 	Troubleshooting map[string]*Set `json:"troubleshooting"` // By level.
+	CodeChange      map[string]*Set `json:"codeChange,omitempty"`
+	DesignReview    map[string]*Set `json:"designReview,omitempty"`
 	Story           Story           `json:"story"`
 }
 
 // Sets returns the material for a round, by level.
 func (c *Content) Sets(round string) map[string]*Set {
-	if c == nil || round != "troubleshooting" {
+	if c == nil {
 		return nil
 	}
-	return c.Troubleshooting
+	switch round {
+	case "troubleshooting":
+		return c.Troubleshooting
+	case "code-change":
+		return c.CodeChange
+	case "design-review":
+		return c.DesignReview
+	}
+	return nil
 }
 
 // Set returns the material for a round and level, or nil when there is nothing to ask.
@@ -152,25 +174,29 @@ func (c *Content) validate(l *lab.Lab) error {
 	if c.Story.Saw == "" || c.Story.Found == "" || c.Story.Changed == "" || c.Story.Next == "" {
 		return errors.New("the story needs saw, found, changed and next")
 	}
-	if len(c.Troubleshooting) == 0 {
-		return errors.New("there is no material for any round")
-	}
 	var all []string
 	for _, check := range l.Checks {
 		all = append(all, check.ID)
 	}
-	for level, set := range c.Troubleshooting {
-		if _, ok := FindLevel(level); !ok {
-			return fmt.Errorf("%q is not a level", level)
+	found := false
+	for _, round := range Rounds {
+		for level, set := range c.Sets(round.ID) {
+			found = true
+			if !slices.Contains(round.Levels, level) {
+				return fmt.Errorf("the %s round has no level %q", round.ID, level)
+			}
+			if err := set.validate(round, level, all); err != nil {
+				return fmt.Errorf("%s, %s: %w", round.ID, level, err)
+			}
 		}
-		if err := set.validate(level, all); err != nil {
-			return fmt.Errorf("%s: %w", level, err)
-		}
+	}
+	if !found {
+		return errors.New("there is no material for any round")
 	}
 	return nil
 }
 
-func (s *Set) validate(level string, all []string) error {
+func (s *Set) validate(round Round, level string, all []string) error {
 	if strings.TrimSpace(s.Opening) == "" {
 		return errors.New("the opening is missing")
 	}
@@ -181,8 +207,15 @@ func (s *Set) validate(level string, all []string) error {
 		}
 		seen[id] = true
 	}
+	switch {
+	case !round.Runs && len(s.Checks) > 0:
+		return errors.New("this round runs nothing, so it has no checks")
+	case !round.Runs && (len(s.Numbers) == 0 || slices.Contains(s.Numbers, "")):
+		return errors.New("it needs numbers to reason with")
+	case round.Runs && len(s.Numbers) > 0:
+		return errors.New("numbers are for a round that runs nothing")
 	// Entry may require some of the checks. Every other level requires all.
-	if len(s.Checks) == 0 || (level != "entry" && len(s.Checks) != len(all)) {
+	case round.Runs && (len(s.Checks) == 0 || (level != "entry" && len(s.Checks) != len(all))):
 		return fmt.Errorf("it requires %d of %d checks", len(s.Checks), len(all))
 	}
 	ids, skills := map[string]bool{}, map[string]bool{}
@@ -191,7 +224,7 @@ func (s *Set) validate(level string, all []string) error {
 			return fmt.Errorf("question %q needs a unique id and a prompt", q.ID)
 		}
 		ids[q.ID] = true
-		if !slices.Contains(Skills, q.Skill) || skills[q.Skill] {
+		if !slices.Contains(round.Skills, q.Skill) || skills[q.Skill] {
 			return fmt.Errorf("question %s: skill %q is unknown or asked twice", q.ID, q.Skill)
 		}
 		skills[q.Skill] = true
@@ -202,8 +235,8 @@ func (s *Set) validate(level string, all []string) error {
 			return fmt.Errorf("question %s: it needs an example for not yet, good and strong", q.ID)
 		}
 	}
-	if len(s.Questions) != len(Skills) {
-		return fmt.Errorf("it needs %d questions, one for each skill, and has %d", len(Skills), len(s.Questions))
+	if len(s.Questions) != len(round.Skills) {
+		return fmt.Errorf("it needs %d questions, one for each skill, and has %d", len(round.Skills), len(s.Questions))
 	}
 	return nil
 }

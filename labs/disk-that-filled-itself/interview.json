@@ -321,6 +321,239 @@
       ]
     }
   },
+  "designReview": {
+    "mid": {
+      "opening": "Hollin Lettings keeps tenancy documents on one server. A cleanup job frees unused storage blocks and notes each one for billing. One block was always refused, the job began again each time and noted the same blocks again, and the notes filled the disk until nobody could save. Redesign it so that this cannot happen again.",
+      "numbers": [
+        "The data disk is 200 GB, and documents add 500 MB a day.",
+        "Each night's list has 2 million blocks to free.",
+        "The storage provider refuses about 1 request in 100,000.",
+        "Billing reads the notes once a month.",
+        "Offices save documents from 8:00 to 18:00."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What do you need to know before you design?",
+          "followUps": [
+            "What happens if a note is lost?"
+          ],
+          "examples": {
+            "notYet": "Starts by choosing a bigger disk.",
+            "good": "Asks what billing needs from each note and how long to keep it.",
+            "strong": "Asks that, sees that about 20 refusals are to be expected every night at this size, and designs for refusal as normal."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design of the job and where its records live.",
+          "followUps": [
+            "What stops it doing the same work twice?"
+          ],
+          "examples": {
+            "notYet": "Adds log rotation and nothing else.",
+            "good": "Records each block once, skips recorded ones, and sets refused ones aside.",
+            "strong": "Keeps one record per block where billing can query it, apart from the documents' disk, retries refused blocks later with a limit, and reports those that keep failing."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "The job dies half way through a night. What happens?",
+          "followUps": [
+            "And if two copies run at once?"
+          ],
+          "examples": {
+            "notYet": "Says it starts over and that is fine.",
+            "good": "Resumes from what is recorded.",
+            "strong": "Shows that any step can be repeated without harm, including freed but not yet recorded, and stops two runs from overlapping."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up, and what did you reject?",
+          "followUps": [
+            "Why not simply delete old notes?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Names extra storage or a database to run.",
+            "strong": "Weighs a new dependency against the risk it removes, and rejects deleting records that billing needs, with the reason."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you move from today's notes to yours?",
+          "followUps": [
+            "What do you check afterwards?"
+          ],
+          "examples": {
+            "notYet": "Deletes the old notes and starts again.",
+            "good": "Removes duplicates and imports them.",
+            "strong": "Keeps a copy, imports one record per block, compares counts with the provider or billing, and can go back."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Hollin Lettings keeps tenancy documents on one server. A cleanup job frees unused storage blocks and notes each one for billing. One block was always refused, the job began again each time and noted the same blocks again, and the notes filled the disk until nobody could save. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "The data disk is 200 GB, and documents add 500 MB a day.",
+        "Each night's list has 2 million blocks to free.",
+        "The storage provider refuses about 1 request in 100,000.",
+        "Billing reads the notes once a month.",
+        "Offices save documents from 8:00 to 18:00."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which promise matters more here, saving documents or freeing blocks?",
+          "followUps": [
+            "How does the design show that?"
+          ],
+          "examples": {
+            "notYet": "Treats them as equal.",
+            "good": "Puts saving first.",
+            "strong": "Says saving must not depend on the cleanup at all, and gives the job its own space and limits so that its worst day cannot touch the offices."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the design and its limits.",
+          "followUps": [
+            "What bounds everything that grows?"
+          ],
+          "examples": {
+            "notYet": "Bounds nothing.",
+            "good": "Bounds the records and the retries.",
+            "strong": "Names everything that can grow, gives each a limit and an owner, and says what happens when a limit is reached."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What goes wrong slowly, so that nobody notices?",
+          "followUps": [
+            "What would show it?"
+          ],
+          "examples": {
+            "notYet": "Thinks only of crashes.",
+            "good": "Names a growing disk or repeated failures.",
+            "strong": "Names blocks never freed, costs still billed and records that drift from the truth, and measures progress, not only errors."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says more moving parts.",
+            "strong": "States what is now eventually consistent between storage and billing, for how long, and gets billing's agreement."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you change it while offices are working?",
+          "followUps": [
+            "What is your way back?"
+          ],
+          "examples": {
+            "notYet": "Changes it at midnight and hopes.",
+            "good": "Runs the new job on part of the list first.",
+            "strong": "Separates the disk first, runs the new job against a slice with the old records kept, compares, then widens."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Hollin Lettings keeps tenancy documents on one server. A cleanup job frees unused storage blocks and notes each one for billing. One block was always refused, the job began again each time and noted the same blocks again, and the notes filled the disk until nobody could save. Redesign it, and tell me what you would ask of other teams who have the same shape of system.",
+      "numbers": [
+        "The data disk is 200 GB, and documents add 500 MB a day.",
+        "Each night's list has 2 million blocks to free.",
+        "The storage provider refuses about 1 request in 100,000.",
+        "Billing reads the notes once a month.",
+        "Offices save documents from 8:00 to 18:00."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "How common is this shape, and how would you find out?",
+          "followUps": [
+            "Where would you look first?"
+          ],
+          "examples": {
+            "notYet": "Sees one bad script.",
+            "good": "Asks which jobs retry from the start.",
+            "strong": "Asks which scheduled jobs write without limit or share a disk with a live service, and starts where money or customers are affected."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you give every team that runs scheduled jobs?",
+          "followUps": [
+            "What stays their choice?"
+          ],
+          "examples": {
+            "notYet": "Mandates one scheduler for everything.",
+            "good": "Shared ways to record progress and alert on repeated failure.",
+            "strong": "Offers progress tracking, limits and alerts by default, asks only for a few properties, and leaves the rest to teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What happens when the shared scheduler is the thing that fails?",
+          "followUps": [
+            "How would a team know its job never ran?"
+          ],
+          "examples": {
+            "notYet": "Assumes it is reliable.",
+            "good": "Monitors the scheduler.",
+            "strong": "Has each important job alert on not having succeeded lately, so that silence is noticed wherever the fault is."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What will you leave as it is?",
+          "followUps": [
+            "How do you defend that?"
+          ],
+          "examples": {
+            "notYet": "Proposes to rewrite every job.",
+            "good": "Skips the low-risk jobs.",
+            "strong": "Names them, gives the reason in cost and harm, and sets what would bring one back onto the list."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you get this adopted?",
+          "followUps": [
+            "How will you know in a year?"
+          ],
+          "examples": {
+            "notYet": "Writes a policy.",
+            "good": "Moves a few jobs first.",
+            "strong": "Fixes the worst with its owners, turns the pattern into a template, and tracks how many important jobs meet it."
+          }
+        }
+      ]
+    }
+  },
   "story": {
     "saw": "Saving documents failed with no space left, for the second time, while the health check stayed green.",
     "found": "A cleanup job stopped on one block the provider refused, started again from the top and appended the same records until the journal filled the disk.",
