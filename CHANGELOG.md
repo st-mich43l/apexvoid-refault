@@ -61,6 +61,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and Staff. Entry requires fewer checks, and the interview says so.
 - Two more interview rounds: code change (the Python and Go labs, Entry to Senior) and
   design review (all five labs, Mid to Staff), which runs nothing.
+- The last two interview rounds: systems questions (40, each with its documentation)
+  and incident story, about a lab you have finished.
 
 ### Changed
 

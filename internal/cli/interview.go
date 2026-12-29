@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	refault "github.com/st-mich43l/apexvoid-refault"
 	"github.com/st-mich43l/apexvoid-refault/internal/docker"
 	"github.com/st-mich43l/apexvoid-refault/internal/interview"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
@@ -56,6 +57,15 @@ var skillNames = map[string]string{
 	"failure":       "Failure",
 	"trade-offs":    "Trade-offs",
 	"rollout":       "Rollout",
+	"linux":         "Linux",
+	"networks":      "Networks",
+	"databases":     "Databases",
+	"containers":    "Containers",
+	"observability": "Observability",
+	"saw":           "What people saw",
+	"found":         "How you found it",
+	"changed":       "What you changed",
+	"next":          "What you would do next",
 	"investigation": "Investigation",
 	"cause":         "The cause",
 	"fix":           "The fix",
@@ -167,20 +177,34 @@ func (a *App) openVisit(store interview.Store) (*visit, error) {
 }
 
 func (a *App) visitOf(store interview.Store, r *interview.Record) (*visit, error) {
-	l, err := a.find(r.Lab)
-	if err != nil {
-		return nil, errors.New("this interview's lab is not part of this version of refault")
+	v := &visit{store: store, r: r}
+	if r.Lab != "" {
+		l, err := a.find(r.Lab)
+		if err != nil {
+			return nil, errors.New("this interview's lab is not part of this version of refault")
+		}
+		content, err := interview.Load(l)
+		if err != nil {
+			return nil, errors.New("this interview's material could not be read")
+		}
+		v.lab, v.content = l, content
+		v.set = content.Sets(r.Round)[r.Level]
 	}
-	content, err := interview.Load(l)
+	shared, err := interview.LoadShared(refault.Interviews)
 	if err != nil {
-		return nil, errors.New("this interview's material could not be read")
+		return nil, errors.New("the interview material could not be read")
 	}
-	set := content.Sets(r.Round)[r.Level]
-	if set == nil {
+	if set := shared[r.Round][r.Level]; set != nil {
+		v.set = set
+		if r.Round == "systems" {
+			v.set = set.Only(r.Order)
+		}
+	}
+	if v.set == nil {
 		return nil, errors.New("this version of refault no longer has the material for this interview")
 	}
 	r.Advance(a.now())
-	return &visit{store: store, r: r, lab: l, content: content, set: set}, nil
+	return v, nil
 }
 
 // reload reads the record again after a wait, so that what another terminal did
@@ -267,43 +291,30 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 		return fmt.Errorf("%q is not a round. Choose troubleshooting, code-change, systems, design-review or incident-story", *roundFlag)
 	}
 
-	candidates, levels, err := a.candidates(round.ID, level.ID, list)
+	previous := ""
+	for _, r := range list {
+		if r.Lab != "" {
+			previous = r.Lab
+		}
+	}
+	pick := a.pick
+	if pick == nil {
+		pick = rand.IntN
+	}
+	chosen, err := a.choose(round, level, list, previous, pick)
 	if err != nil {
 		return err
-	}
-	if len(candidates) == 0 {
-		if len(levels) == 0 {
-			return fmt.Errorf("the %s round is not written yet", round.ID)
-		}
-		return fmt.Errorf("the %s round is not written yet for %s. It is for: %s", round.ID, level.ID, strings.Join(levels, ", "))
 	}
 	if round.Runs {
 		if err := docker.Preflight(ctx); err != nil {
 			return err
 		}
 	}
-	previous := ""
-	if len(list) > 0 {
-		previous = list[len(list)-1].Lab
+	l, content, set, seen := chosen.lab, chosen.content, chosen.set, chosen.seen
+	labID := ""
+	if l != nil {
+		labID = l.ID
 	}
-	pick := a.pick
-	if pick == nil {
-		pick = rand.IntN
-	}
-	id, seen, err := interview.Choose(candidates, previous, pick)
-	if err != nil {
-		return err
-	}
-	l, err := a.find(id)
-	if err != nil {
-		return err
-	}
-	content, err := interview.Load(l)
-	if err != nil {
-		return err
-	}
-	set := content.Set(round.ID, level.ID)
-
 	number := interview.NextID(list)
 	// Clear away what an interrupted start may have left.
 	if err := store.Delete(number); err != nil {
@@ -314,7 +325,7 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 			return err
 		}
 	}
-	r := interview.New(number, level, round, l.ID, seen, set, a.now())
+	r := interview.New(number, level, round, labID, seen, set, a.now())
 	if err := store.Save(r); err != nil {
 		return err
 	}
@@ -352,6 +363,77 @@ func (a *App) startSystem(ctx context.Context, store interview.Store, number int
 	return nil
 }
 
+// chosen is what an interview will be about.
+type chosen struct {
+	lab     *lab.Lab // Nil for systems questions.
+	content *interview.Content
+	set     *interview.Set
+	seen    bool
+}
+
+// choose finds the material for a round and level.
+func (a *App) choose(round interview.Round, level interview.Level, list []*interview.Record, previous string, pick func(int) int) (chosen, error) {
+	shared, err := interview.LoadShared(refault.Interviews)
+	if err != nil {
+		return chosen{}, err
+	}
+	if round.ID == "systems" {
+		set := shared[round.ID][level.ID]
+		if set == nil {
+			return chosen{}, fmt.Errorf("the %s round is not written yet for %s", round.ID, level.ID)
+		}
+		var asked []string
+		for _, r := range list {
+			if r.Round == round.ID {
+				asked = append(asked, r.Order...)
+			}
+		}
+		return chosen{set: interview.Draw(set, asked, pick)}, nil
+	}
+
+	// An incident story takes its questions from the shared material, and can be
+	// about any lab that has a story.
+	material := round.ID
+	if round.ID == "incident-story" {
+		material = "troubleshooting"
+	}
+	candidates, levels, err := a.candidates(material, level.ID, list)
+	if err != nil {
+		return chosen{}, err
+	}
+	if len(candidates) == 0 {
+		if len(levels) == 0 {
+			return chosen{}, fmt.Errorf("the %s round is not written yet", round.ID)
+		}
+		return chosen{}, fmt.Errorf("the %s round is not written yet for %s. It is for: %s", round.ID, level.ID, strings.Join(levels, ", "))
+	}
+	var id string
+	var seen bool
+	if round.ID == "incident-story" {
+		if id, err = interview.ChooseFinished(candidates, previous, pick); err != nil {
+			return chosen{}, fmt.Errorf("%w. Pass one with `refault check` or in an interview, then come back", err)
+		}
+	} else if id, seen, err = interview.Choose(candidates, previous, pick); err != nil {
+		return chosen{}, err
+	}
+	l, err := a.find(id)
+	if err != nil {
+		return chosen{}, err
+	}
+	content, err := interview.Load(l)
+	if err != nil {
+		return chosen{}, err
+	}
+	set := content.Set(round.ID, level.ID)
+	if round.ID == "incident-story" {
+		set = shared[round.ID][level.ID]
+	}
+	if set == nil {
+		return chosen{}, fmt.Errorf("the %s round is not written yet for %s", round.ID, level.ID)
+	}
+	return chosen{lab: l, content: content, set: set, seen: seen}, nil
+}
+
 // candidates lists the labs with material for a round and level, and the levels
 // that have material for the round at all.
 func (a *App) candidates(round, level string, list []*interview.Record) ([]interview.Candidate, []string, error) {
@@ -387,9 +469,14 @@ func (a *App) candidates(round, level string, list []*interview.Record) ([]inter
 func (a *App) printTask(v *visit) error {
 	fmt.Fprintf(a.Out, "\nThe interviewer says\n%s\n", wrap(v.set.Opening, "  "))
 	if !v.r.Runs() {
-		fmt.Fprintln(a.Out, "\nNumbers to reason with, invented for this exercise")
-		for _, number := range v.set.Numbers {
-			fmt.Fprintln(a.Out, wrap(number, "  "))
+		if len(v.set.Numbers) > 0 {
+			fmt.Fprintln(a.Out, "\nNumbers to reason with, invented for this exercise")
+			for _, number := range v.set.Numbers {
+				fmt.Fprintln(a.Out, wrap(number, "  "))
+			}
+		}
+		if v.lab != nil && v.r.Round == "incident-story" {
+			fmt.Fprintf(a.Out, "\nThe lab you finished\n  %s\n", v.lab.Title)
 		}
 		fmt.Fprintln(a.Out, "\nNothing runs in this round. Talk it through, and draw if it helps.")
 		return nil
@@ -414,6 +501,9 @@ func (a *App) printTask(v *visit) error {
 
 func (v *visit) requiredChecks() []lab.Check {
 	var checks []lab.Check
+	if v.lab == nil {
+		return nil // Systems questions are not about a lab.
+	}
 	for _, c := range v.lab.Checks {
 		if slices.Contains(v.set.Checks, c.ID) {
 			checks = append(checks, c)
@@ -539,6 +629,9 @@ func (a *App) interviewNext(_ context.Context, v *visit, _ []string) error {
 		wrap(q.Examples.NotYet, "  "), wrap(q.Examples.Good, "  "), wrap(q.Examples.Strong, "  "))
 	if len(q.AlsoAccept) > 0 {
 		fmt.Fprintf(a.Out, "Also as good\n%s\n", wrap(strings.Join(q.AlsoAccept, " "), "  "))
+	}
+	if q.Source != nil {
+		fmt.Fprintf(a.Out, "Read more\n  %s\n  %s\n", q.Source.Name, q.Source.URL)
 	}
 	fmt.Fprint(a.Out, "\nHow was yours? 1 not yet, 2 good, 3 strong, or Enter to leave it unrated: ")
 	rating := map[string]string{"1": interview.NotYet, "2": interview.Good, "3": interview.Strong}
@@ -730,7 +823,7 @@ func (a *App) interviewList(store interview.Store) error {
 				status = fmt.Sprintf("finished, %d of %d checks passed", r.Checks.Passed(), len(r.Checks.Results))
 			}
 			// The title is only told once the interview is over.
-			if l, err := a.find(r.Lab); err == nil {
+			if l, err := a.find(r.Lab); r.Lab != "" && err == nil {
 				title = "  " + l.Title
 			}
 		}
@@ -808,7 +901,11 @@ func (a *App) interviewReport(store interview.Store, args []string) error {
 	if err != nil {
 		return err
 	}
-	report, err := r.Report(v.content)
+	var story *interview.Story
+	if v.content != nil {
+		story = &v.content.Story
+	}
+	report, err := r.Report(v.set, story)
 	if err != nil {
 		return err
 	}
@@ -831,7 +928,9 @@ func (a *App) printReport(v *visit, report interview.Report, markdown bool) {
 	}
 	fmt.Fprintf(a.Out, "%sInterview report %d\n\n", h1, r.ID)
 	fmt.Fprintf(a.Out, "%s, %s, %s.%s\n", level.Name, strings.ToLower(round.Name), r.Started.Format("2 January 2006"), br)
-	fmt.Fprintf(a.Out, "The lab was %q, from %s: %s%s\n", v.lab.Title, v.lab.Source.Name, v.lab.Source.URL, br)
+	if v.lab != nil {
+		fmt.Fprintf(a.Out, "The lab was %q, from %s: %s%s\n", v.lab.Title, v.lab.Source.Name, v.lab.Source.URL, br)
+	}
 	used := fmt.Sprintf("Time used: %s of %s.", minutes(r.Clock.Used), minutes(r.Clock.Limit))
 	if r.Clock.Untimed {
 		used = fmt.Sprintf("Time used: %s. It went past the %s limit, and you carried on without the clock.", minutes(r.Clock.Used), minutes(r.Clock.Limit))
@@ -893,7 +992,7 @@ func (a *App) printReport(v *visit, report interview.Report, markdown bool) {
 	}
 	fmt.Fprintf(a.Out, "\nChecks are measured. Ratings are your own. There is no total score, and none of this says\nwhether anyone would hire you.\n")
 
-	if !r.Runs() {
+	if !r.Runs() && r.Round != "incident-story" {
 		return
 	}
 	fmt.Fprintf(a.Out, "\n%sTell it as a story\n\n", h2)
@@ -932,7 +1031,7 @@ h2 { border-top: 1px solid #c3ced2; padding-top: 1rem; margin-top: 2rem }
 <blockquote>{{.Opening}}</blockquote>
 {{if .Runs}}<p>Ask them to think aloud. They work with <code>refault interview shell</code>, <code>logs</code> and <code>check</code>.</p>
 <h2>What has to pass</h2>
-<ul>{{range .Checks}}<li>{{.Title}}</li>{{end}}</ul>{{else}}<h2>Numbers to reason with</h2>
+<ul>{{range .Checks}}<li>{{.Title}}</li>{{end}}</ul>{{else if .Numbers}}<h2>Numbers to reason with</h2>
 <p>Invented for this exercise. Give them when asked, or at the start.</p>
 <ul>{{range .Numbers}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <h2>When to help</h2>
@@ -947,6 +1046,7 @@ h2 { border-top: 1px solid #c3ced2; padding-top: 1rem; margin-top: 2rem }
 <p><strong>Good.</strong> {{$q.Examples.Good}}</p>
 <p><strong>Strong.</strong> {{$q.Examples.Strong}}</p>
 {{if $q.AlsoAccept}}<p><strong>Also as good.</strong> {{range $q.AlsoAccept}}{{.}} {{end}}</p>{{end}}
+{{with $q.Source}}<p>Source: <a href="{{.URL}}">{{.Name}}</a></p>{{end}}
 <p><span class="mark">&#9744; Not yet</span><span class="mark">&#9744; Good</span><span class="mark">&#9744; Strong</span></p>
 <div class="notes"></div>
 </section>{{end}}
