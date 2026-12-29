@@ -71,6 +71,12 @@ func TestCluster(t *testing.T) {
 			docker("network", "ls", "--quiet", "--filter", project)
 	}
 	defer func() {
+		if t.Failed() { // Say why, before the containers are removed.
+			for _, name := range []string{"refault-" + proofID, "verify-refault-" + proofID} {
+				out, _ := exec.Command("docker", "logs", "--tail", "60", name+"-cluster-1").CombinedOutput()
+				t.Logf("log of %s:\n%s", name, out)
+			}
+		}
 		refault("y\n", "stop")
 	}()
 
