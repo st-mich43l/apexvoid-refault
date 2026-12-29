@@ -1,0 +1,73 @@
+# Each container has a read-only root and capped logs, and the only shared disk
+# lives in memory, so nothing here can fill the disk of your own machine.
+x-limits: &limits
+  read_only: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  api:
+    <<: *limits
+    image: python:3.13.18-alpine3.25
+    init: true
+    command: ["python", "-u", "/app/server.py"]
+    volumes:
+      - ./api:/app:ro
+      - data:/data
+    tmpfs:
+      - /tmp:size=8m
+    mem_limit: 150m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Plays the letting offices, which save documents all day.
+  offices:
+    <<: *limits
+    image: python:3.13.18-alpine3.25
+    init: true
+    command: ["python", "-u", "/app/offices.py"]
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./api:/app:ro
+    mem_limit: 80m
+
+  cleanup:
+    <<: *limits
+    image: alpine:3.25.1
+    init: true
+    command: ["sh", "/app/run.sh"]
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      DATA_DIR: /data
+      BLOCK_LIST: /app/unreferenced.txt
+      STORE_LIB: /app/store.sh
+      MIN_FREE_PERCENT: "20"
+      RUN_INTERVAL_SECONDS: "1"
+    volumes:
+      - ./cleanup:/app:ro
+      - data:/data
+    tmpfs:
+      - /tmp:size=32m
+      - /scratch:size=4m
+    mem_limit: 200m
+    healthcheck:
+      test: ["CMD", "sh", "/app/check_disk.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 2
+
+volumes:
+  # The server's data disk: 16 MB of memory, shared by the API and the cleanup job.
+  data:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=16m

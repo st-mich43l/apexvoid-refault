@@ -1,0 +1,83 @@
+{
+  "id": "disk-that-filled-itself",
+  "title": "The disk that filled itself",
+  "summary": "Saving fails because the disk is full. It was emptied last week, and it filled again.",
+  "track": "devops",
+  "level": "Junior to mid",
+  "minutes": 40,
+  "skills": ["Finding what fills a disk", "Jobs that are safe to run again", "Handling a request that keeps failing", "Monitoring free space"],
+  "source": {
+    "name": "Tarsnap outage, July 24, 2016",
+    "url": "https://mail.tarsnap.com/tarsnap-announce/msg00035.html"
+  },
+  "shell": "cleanup",
+  "checks": [
+    { "id": "room-to-work", "title": "The data disk has room, and a document saves and reads back", "service": "api", "script": "01-room-to-work.sh" },
+    { "id": "stays-small", "title": "Running the cleanup job many times does not fill the disk", "service": "cleanup", "script": "02-stays-small.sh" },
+    { "id": "every-block-recorded", "title": "Every freed block is recorded, and no record is lost", "service": "cleanup", "script": "03-every-block-recorded.sh" },
+    { "id": "disk-alert", "title": "The disk monitor raises an alert when free space runs low", "service": "cleanup", "script": "04-disk-alert.sh" }
+  ],
+  "hints": [
+    "Start with the disk, not the application. Run `refault shell`, then `df -h /data` and `du -ah /data`. What holds most of the space?",
+    "Look inside that file: count its lines with `wc -l`, then its different blocks with `awk '{print $2}' <file> | sort -u | wc -l`. Then read `refault logs cleanup` for one whole run.",
+    "Read cleanup.sh from the top. When the provider refuses one block, what happens to the run, what gets written as it ends, and where does the next run begin?",
+    "Make the job skip the blocks the journal already has, and carry on past a block that fails instead of stopping. Report the failure, and try that block again next time.",
+    "Space already used stays used until something rewrites the journal: one line for each block is enough. Then make check_disk.sh read the free space of $DATA_DIR with df, and fail below $MIN_FREE_PERCENT."
+  ],
+  "questions": [
+    {
+      "id": "biggest-file",
+      "stage": "evidence",
+      "prompt": "Which file holds most of the data disk? Give its name.",
+      "type": "value",
+      "accept": ["freed-blocks.log", "journal/freed-blocks.log", "/data/journal/freed-blocks.log"],
+      "explanation": "The documents take well under 1 MB of the 16 MB. The journal holds nearly all the rest."
+    },
+    {
+      "id": "distinct-blocks",
+      "stage": "evidence",
+      "prompt": "How many different blocks does that file list?",
+      "type": "value",
+      "probe": { "service": "cleanup", "script": "distinct-blocks.sh" },
+      "explanation": "The file has hundreds of thousands of lines, and far fewer different blocks."
+    },
+    {
+      "id": "refused-block",
+      "stage": "evidence",
+      "prompt": "The cleanup job logs an error from the storage provider. For which block?",
+      "type": "value",
+      "accept": ["blk-01501"],
+      "explanation": "refault logs cleanup shows the same InternalError for this block on every run."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does the disk fill up again after it is emptied?",
+      "type": "choice",
+      "options": [
+        { "id": "documents", "text": "The offices have saved more documents than the disk can hold.", "feedback": "Run du -sh /data/documents and compare it with the size of the whole disk. Then watch it while the offices keep saving." },
+        { "id": "starts-over", "text": "Each failed run starts again from the first block and records the same work again.", "correct": true },
+        { "id": "debug-log", "text": "The API writes a debug line to the disk for every request.", "feedback": "List the files with du -ah /data. See which of them the API writes, and how big they are." },
+        { "id": "too-many-blocks", "text": "There are so many unused blocks that one record of each does not fit on the disk.", "feedback": "Count the lines of unreferenced.txt, and work out the size of one journal line for each of them." }
+      ],
+      "explanation": "The job stops at the block the provider refuses, records what it freed so far, and begins again at the top of the list. The same lines are added every run."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have warned someone before saving failed?",
+      "type": "choice",
+      "options": [
+        { "id": "health", "text": "Alert when the API stops answering its health check.", "feedback": "Call the /health address while the offices are being refused, and see what it answers." },
+        { "id": "save-errors", "text": "Alert when saving a document fails.", "feedback": "Ask how much time would be left to act when the first office sees that error." },
+        { "id": "cpu", "text": "Alert when CPU use on the server is high.", "feedback": "Look at docker stats while the disk fills, and compare it with a normal server." },
+        { "id": "free-space", "text": "Alert when free space on the data disk falls below a set level.", "correct": true }
+      ],
+      "explanation": "Free space falls for a long time before it runs out. Watching it gives warning while everything still works."
+    }
+  ],
+  "solution": [
+    { "file": "cleanup/cleanup.sh", "why": "The job keeps one line for each block, skips the blocks already recorded, and carries on past one the provider refuses. A run that has nothing new to do writes nothing new, so the disk cannot fill." },
+    { "file": "cleanup/check_disk.sh", "why": "The placeholder always passed. This one reads the free space of the disk and fails below the minimum, while there is still time to act." }
+  ]
+}

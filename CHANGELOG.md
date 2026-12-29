@@ -32,6 +32,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   to Docker Hub and deploys it by digest to `refaultlab.apexvoid.net`.
 - `deployment-template/`: the production Compose template for the website.
 - OCI version, revision and creation labels on the website image.
+- Third lab, "The disk that filled itself" (DevOps): a cleanup job that fills the
+  server's 16 MB in-memory data disk until documents can no longer be saved, with
+  four checks and a reference fix.
 
 ### Changed
 
