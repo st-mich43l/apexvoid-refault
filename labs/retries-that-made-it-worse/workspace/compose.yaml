@@ -1,0 +1,40 @@
+services:
+  # The counts team's service. It is not ours.
+  counts:
+    image: python:3.13.18-alpine3.25
+    init: true
+    command: ["python", "-u", "/app/counts.py"]
+    environment:
+      WORKERS: "1"
+    volumes:
+      - ./counts:/app:ro
+    mem_limit: 200m
+
+  # Serves book pages. This one is yours.
+  pages:
+    build: ./pages
+    init: true
+    depends_on:
+      counts:
+        condition: service_started
+    environment:
+      COUNTS_URL: http://counts:8000
+      PORT: "8000"
+    mem_limit: 300m
+    healthcheck:
+      # Only that it accepts connections: visitors wait for this at the start.
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 2)"]
+      interval: 2s
+      retries: 30
+
+  # Plays the visitors: a steady stream of page views.
+  visitors:
+    image: python:3.13.18-alpine3.25
+    init: true
+    command: ["python", "-u", "/app/visitors.py"]
+    depends_on:
+      pages:
+        condition: service_healthy
+    volumes:
+      - ./visitors:/app:ro
+    mem_limit: 150m

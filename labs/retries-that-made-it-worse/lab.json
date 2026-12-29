@@ -1,0 +1,82 @@
+{
+  "id": "retries-that-made-it-worse",
+  "title": "The blip that would not end",
+  "summary": "The counts service stalled for a few seconds. Long after it came back, book pages still show no counts.",
+  "track": "python",
+  "level": "Mid",
+  "minutes": 45,
+  "skills": ["Diagnosing an outage that outlives its trigger", "Calling an unreliable service", "Reading load against capacity", "Testing recovery"],
+  "source": {
+    "name": "Spotify, Incident management at Spotify, June 2013",
+    "url": "https://engineering.atspotify.com/2013/6/incident-management-at-spotify"
+  },
+  "shell": "pages",
+  "checks": [
+    { "id": "answers-quickly", "title": "A page answers quickly even when counts does not", "service": "pages", "script": "01-answers-quickly.sh" },
+    { "id": "gentle", "title": "One page view asks little of counts, and survives one failed call", "service": "pages", "script": "02-gentle.sh" },
+    { "id": "spaced-out", "title": "After a failure, callers do not come back all at once", "service": "pages", "script": "03-spaced-out.sh" },
+    { "id": "recovers", "title": "Pages get their counts back after a short stall", "service": "pages", "script": "04-recovers.sh" }
+  ],
+  "hints": [
+    "Read `refault logs counts` from before the failover to now. How many calls arrive every five seconds, how many are answered, and who is still there to hear the answer?",
+    "Compare the calls that counts receives with the page views in `refault logs visitors`. Then follow one book through `refault logs pages`.",
+    "Read client.py. When counts is slow, what does one page view do, how soon does it do it again, and does counts stop working on a call that was given up on?",
+    "Give up sooner and ask less: a short timeout and at most three calls, so that a page always answers quickly.",
+    "Wait before each new call, about 0.2 s and then twice as long, and multiply each wait by a random number so that views that failed together do not return together."
+  ],
+  "questions": [
+    {
+      "id": "calls-per-view",
+      "stage": "evidence",
+      "prompt": "While counts is not answering in time, how many calls does one page view make to it?",
+      "type": "value",
+      "accept": ["10"],
+      "explanation": "refault logs pages numbers them: call 1 of 10, and so on."
+    },
+    {
+      "id": "calls-per-second",
+      "stage": "evidence",
+      "prompt": "Long after the failover, how many calls a second does counts receive?",
+      "type": "value",
+      "accept": ["80"],
+      "explanation": "counts reports 400 calls every five seconds. Before the failover it was 40."
+    },
+    {
+      "id": "capacity",
+      "stage": "evidence",
+      "prompt": "How many calls a second can counts answer?",
+      "type": "value",
+      "accept": ["50"],
+      "explanation": "It answers 250 every five seconds when it is as busy as it can be."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do the pages not recover when counts is healthy again?",
+      "type": "choice",
+      "options": [
+        { "id": "still-stalled", "text": "The counts service never really came back from the failover.", "feedback": "Read refault logs counts after the failover, and see how many calls it answers every five seconds." },
+        { "id": "visitors", "text": "Many more people are reading than before the failover.", "feedback": "Compare a line of refault logs visitors from before the failover with the latest one." },
+        { "id": "repeats", "text": "Repeated calls keep more load on counts than it can ever answer.", "correct": true },
+        { "id": "pages-exhausted", "text": "The pages service has run out of memory or CPU.", "feedback": "Watch the pages container in docker stats, and see whether it still answers." }
+      ],
+      "explanation": "Each view that hears nothing calls again at once, up to 10 times. That is more than counts can answer, so its queue never empties, so calls keep timing out."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have pointed the person on call at the problem?",
+      "type": "choice",
+      "options": [
+        { "id": "counts-health", "text": "Alert when the counts service stops answering its health check.", "feedback": "Ask counts for /health while the pages have no counts, and see what it says." },
+        { "id": "counts-cpu", "text": "Alert when CPU use on the counts service is high.", "feedback": "Watch docker stats for counts while the pages have no counts." },
+        { "id": "counts-errors", "text": "Alert when the counts service logs an error.", "feedback": "Read its log after the failover, and look for anything it reports as an error." },
+        { "id": "call-ratio", "text": "Alert when the calls to counts far outnumber the page views.", "correct": true }
+      ],
+      "explanation": "One view should cost about one call. When it costs many, the callers are making the load, whatever the other service's own health says."
+    }
+  ],
+  "solution": [
+    { "file": "pages/client.py", "why": "A shorter timeout and at most three calls keep a page quick. Waits that double give counts room, and their random part stops views that failed together from calling together." }
+  ]
+}
