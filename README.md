@@ -81,6 +81,11 @@ What the checks measure and how you rate your own answers are never added into o
 | [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) | DevOps | 40 min |
 | [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) | Go | 45 min |
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) | Python | 45 min |
+| [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | DevOps | 25 min |
+| [Up and down every minute](labs/up-and-down-every-minute/BRIEF.md) | Go | 40 min |
+| [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | Go | 45 min |
+| [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | Python | 50 min |
+| [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | Go | 60 min |
 
 ## Repository
 

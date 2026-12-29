@@ -1,0 +1,157 @@
+{
+  "id": "up-and-down-every-minute",
+  "title": "Up and down every minute",
+  "summary": "The whole app goes down about once a minute, comes back, and goes down again. Nothing was deployed.",
+  "track": "go",
+  "level": "Mid",
+  "minutes": 40,
+  "skills": [
+    "Reading a Go crash report",
+    "Following one message through a system",
+    "Changing a live Go service",
+    "Health signals for work that is not getting done"
+  ],
+  "source": {
+    "name": "incident.io, Intermittent downtime from repeated crashes, November 2022",
+    "url": "https://incident.io/blog/intermittent-downtime"
+  },
+  "shell": "app",
+  "checks": [
+    {
+      "id": "stays-up",
+      "title": "The app stays up whatever a message holds",
+      "service": "app",
+      "script": "01-stays-up.sh"
+    },
+    {
+      "id": "good-as-before",
+      "title": "Good orders get the same receipts as before, even when a step fails twice",
+      "service": "app",
+      "script": "02-good-as-before.sh"
+    },
+    {
+      "id": "set-aside",
+      "title": "A message that keeps failing is moved to orders.failed, and nothing is lost",
+      "service": "app",
+      "script": "03-set-aside.sh"
+    },
+    {
+      "id": "visible",
+      "title": "Messages that were set aside show at GET /health/messages and in the log",
+      "service": "app",
+      "script": "04-visible.sh"
+    }
+  ],
+  "hints": [
+    "Read `refault logs app` around one failure, from the line that starts with `panic:`. Which of your functions appear in it, and what started the goroutine that ran them?",
+    "Put `refault logs queue` beside it. What did the queue deliver just before each failure, and how many times had it delivered it?",
+    "consume already has a recover. Read about which goroutine a recover protects, then look at where Receive runs your handler.",
+    "Recover inside the function that runs for each message, and turn the panic into an error, so the message is not acknowledged as if it had worked.",
+    "Use the message's Attempts to decide when to give up: publish it unchanged to orders.failed, and only then acknowledge it. Count that queue for GET /health/messages."
+  ],
+  "questions": [
+    {
+      "id": "which-message",
+      "stage": "evidence",
+      "prompt": "What is the id of the order message that the queue keeps delivering?",
+      "type": "value",
+      "probe": {
+        "service": "queue",
+        "script": "stuck.sh"
+      },
+      "explanation": "refault logs queue shows it delivered again each time its lease runs out, with a higher attempt number. Every other order is delivered once."
+    },
+    {
+      "id": "failure",
+      "stage": "evidence",
+      "prompt": "What kind of failure does Go report when the app exits?",
+      "type": "value",
+      "accept": [
+        "nil pointer dereference",
+        "invalid memory address or nil pointer dereference",
+        "segmentation violation",
+        "nil pointer"
+      ],
+      "explanation": "The first lines of the crash report say: invalid memory address or nil pointer dereference. An exit for lack of memory would look quite different."
+    },
+    {
+      "id": "function",
+      "stage": "evidence",
+      "prompt": "Which of the app's functions was running when it failed? Give its name.",
+      "type": "value",
+      "accept": [
+        "process",
+        "main.process"
+      ],
+      "explanation": "The report lists main.process first, under a goroutine that was created by Receive."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does the app keep going down?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "memory",
+          "text": "It slowly runs out of memory and is killed.",
+          "feedback": "Read the first lines of a crash report, and watch docker stats between two failures."
+        },
+        {
+          "id": "one-message",
+          "text": "One message makes a handler panic where nothing recovers it, and the queue delivers it again.",
+          "correct": true
+        },
+        {
+          "id": "load",
+          "text": "More orders arrive at once than it can handle.",
+          "feedback": "Count in refault logs queue how many messages were delivered in the seconds before a failure."
+        },
+        {
+          "id": "supervisor",
+          "text": "The supervisor restarts it before it has finished starting.",
+          "feedback": "Time how long the app answers between a start and the next failure."
+        }
+      ],
+      "explanation": "Each message runs in its own goroutine, and a recover only covers the goroutine it is in. The panic ends the whole program. The message was never acknowledged, so it comes back to the restarted app."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have pointed at the problem?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "restarts",
+          "text": "Alert when the app restarts.",
+          "feedback": "Ask what that alert tells the person on call about where to look."
+        },
+        {
+          "id": "stuck-messages",
+          "text": "Alert when a message is delivered again and again, or is set aside.",
+          "correct": true
+        },
+        {
+          "id": "queue-length",
+          "text": "Alert when the orders queue gets long.",
+          "feedback": "Look at how many messages wait in the queue while this is happening."
+        },
+        {
+          "id": "cpu",
+          "text": "Alert when the app uses a lot of CPU.",
+          "feedback": "Watch docker stats through one failure."
+        }
+      ],
+      "explanation": "Restarts say that something is wrong. A message with a growing delivery count, or one in orders.failed, says what."
+    }
+  ],
+  "solution": [
+    {
+      "file": "app/worker.go",
+      "why": "The recover is now inside the goroutine that runs each message, which is the only place it can work. A message that still fails after a few tries is copied to orders.failed and then acknowledged, so it stops coming back and is not lost."
+    },
+    {
+      "file": "app/main.go",
+      "why": "GET /health/messages reports how many messages were set aside, so that somebody hears about them."
+    }
+  ]
+}

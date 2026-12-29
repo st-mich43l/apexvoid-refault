@@ -1,0 +1,51 @@
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  # The queue. It is not ours.
+  queue:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/queue.py"]
+    environment:
+      LEASE_SECONDS: "55"
+    volumes:
+      - ./queue:/app:ro
+    mem_limit: 100m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8100/health')"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  app:
+    <<: *common
+    build: ./app
+    depends_on:
+      queue:
+        condition: service_healthy
+    environment:
+      LISTEN: ":8000"
+      QUEUE_URL: http://queue:8100
+      DATA_DIR: /data
+    volumes:
+      - data:/data
+    mem_limit: 200m
+
+  # Plays the customers.
+  shop:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/shop.py"]
+    depends_on:
+      app:
+        condition: service_started
+    volumes:
+      - ./shop:/app:ro
+    mem_limit: 80m
+
+volumes:
+  data:

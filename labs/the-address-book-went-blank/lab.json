@@ -1,0 +1,156 @@
+{
+  "id": "the-address-book-went-blank",
+  "title": "The address book went blank",
+  "summary": "The address book gives no address for the main service, and the automation that keeps it has not put it back.",
+  "track": "go",
+  "level": "Senior",
+  "minutes": 60,
+  "skills": [
+    "Reading the logs of several workers as one story",
+    "Making a check and a write one step",
+    "Deciding what automation must refuse to do",
+    "Designing a system that repairs itself"
+  ],
+  "source": {
+    "name": "AWS, Summary of the Amazon DynamoDB service disruption in US-EAST-1, October 2025",
+    "url": "https://aws.amazon.com/message/101925/"
+  },
+  "shell": "applier-a",
+  "checks": [
+    {
+      "id": "stalled",
+      "title": "A worker that stalls cannot undo what happened meanwhile",
+      "service": "applier-a",
+      "script": "01-stalled.sh"
+    },
+    {
+      "id": "cleanup",
+      "title": "Cleaning up never removes a plan in use, and still removes old ones",
+      "service": "applier-a",
+      "script": "02-cleanup.sh"
+    },
+    {
+      "id": "empty",
+      "title": "A name is never given a plan with no address for it",
+      "service": "applier-a",
+      "script": "03-empty.sh"
+    },
+    {
+      "id": "repair",
+      "title": "The address book puts itself right",
+      "service": "applier-a",
+      "script": "04-repair.sh"
+    }
+  ],
+  "hints": [
+    "Read `refault logs store` from a while before the first blank lookup, and write down for api which plan it followed, who asked, and when. Then find the line where that plan was deleted.",
+    "One request took several seconds. When did that worker decide its plan was newer, and what happened between then and its write?",
+    "See what PUT /records offers in store.py. A check made before the write can go stale; a condition on the write cannot.",
+    "Read the revision with the record, write with if_revision, and on 409 read again. For cleanup, ask which plans could still come into use.",
+    "The workers stop because they first read the plan in use. Decide what they need from it, and what to do when a plan has no address for a name."
+  ],
+  "questions": [
+    {
+      "id": "plan",
+      "stage": "evidence",
+      "prompt": "Which plan number does the api record point at now?",
+      "type": "value",
+      "probe": {
+        "service": "applier-a",
+        "script": "blank.sh"
+      },
+      "explanation": "GET /records shows the plan, and GET /plans/N answers 404 for it: the record points at a plan that has been deleted."
+    },
+    {
+      "id": "writer",
+      "stage": "evidence",
+      "prompt": "Which worker wrote that record last? Give a or b.",
+      "type": "value",
+      "probe": {
+        "service": "applier-a",
+        "script": "writer.sh"
+      },
+      "explanation": "refault logs store shows that this worker's request for that plan took several seconds, and arrived after the other had already moved api to a newer one."
+    },
+    {
+      "id": "status",
+      "stage": "evidence",
+      "prompt": "What HTTP status does a worker get when it tries to read the plan in use?",
+      "type": "value",
+      "accept": [
+        "404",
+        "404 not found",
+        "not found"
+      ],
+      "explanation": "Each worker logs GET /plans/N: 404 Not Found, and gives up before writing anything. That is why nothing repairs it."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "How did api come to point at a plan that does not exist?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "planner",
+          "text": "The planner published a plan with no addresses.",
+          "feedback": "Look at what the plan held when api was moved to it, and at what happened to it afterwards."
+        },
+        {
+          "id": "stale-check",
+          "text": "A delayed worker wrote on the strength of a check made earlier, over a newer plan, and cleanup then deleted the old plan.",
+          "correct": true
+        },
+        {
+          "id": "cleanup-eager",
+          "text": "Cleanup deleted the newest plan.",
+          "feedback": "Compare the number that was deleted with the newest number at that moment."
+        },
+        {
+          "id": "locks",
+          "text": "Both workers wrote at the same instant, without a lock.",
+          "feedback": "Find the lock in the program, and then the times of the two writes in the store's log."
+        }
+      ],
+      "explanation": "The check and the write were separate steps, so the answer of the check could be old by the time of the write. The lock did not help: it was taken after the check, and it runs out. Cleanup judged the plan by its age, not by whether it was in use."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "A new plan has no addresses at all for one name. What should a worker do?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "apply",
+          "text": "Apply it: the planner knows best, and hiding it would hide a fault.",
+          "feedback": "Ask what every caller of that name gets, and how quickly a person could undo it."
+        },
+        {
+          "id": "keep",
+          "text": "Keep what the name has, say so loudly, and let a person decide if it is really meant to be empty.",
+          "correct": true
+        },
+        {
+          "id": "delete",
+          "text": "Delete the record until there is a good plan.",
+          "feedback": "Ask what that changes for a caller."
+        },
+        {
+          "id": "stop",
+          "text": "Stop both workers until a person has looked.",
+          "feedback": "Ask what happens to the other names meanwhile."
+        }
+      ],
+      "explanation": "An old address may still work; none certainly does not. The price is that a name that should be emptied now needs a person, which is why the refusal must be seen."
+    }
+  ],
+  "solution": [
+    {
+      "file": "applier/client.go",
+      "why": "The write now carries the revision that was read, so the store refuses it if the record has changed. The check and the write are one step, however long the request takes."
+    },
+    {
+      "file": "applier/main.go",
+      "why": "A name only moves to a newer plan that has an address for it. Nothing reads the plan in use, so a missing one can be replaced. Cleanup removes only plans older than every plan in use. With the conditional write, the lock has nothing left to do."
+    }
+  ]
+}

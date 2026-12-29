@@ -1,0 +1,8 @@
+18:58:10 rollout v41: it is build c07a
+18:58:12 routes: {'c07a': 100}
+19:29:04 rollout v42: it is build 9c41
+19:29:05 routes: {'9c41': 10, 'c07a': 90}
+19:41:12 (on call) about 1 request in 10 is failing with 401. Stopping the release.
+19:54:30 rollback from v42: v41 is build 5e2d
+19:54:31 routes: {'5e2d': 100}
+19:55:02 (on call) now every request is failing. Do not run the rollback again.

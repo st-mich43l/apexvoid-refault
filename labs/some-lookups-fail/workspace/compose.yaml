@@ -1,0 +1,67 @@
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  # The fare servers. They are not ours.
+  fares:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/fares.py"]
+    volumes:
+      - ./fares:/app:ro
+    mem_limit: 100m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8200/busy')"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # The machine the lookup service runs on.
+  host:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/host.py"]
+    depends_on:
+      fares:
+        condition: service_healthy
+    volumes:
+      - ./host:/app:ro
+      - host:/run/host
+    mem_limit: 60m
+
+  lookup:
+    <<: *common
+    build: ./app
+    depends_on:
+      fares:
+        condition: service_healthy
+      host:
+        condition: service_started
+    environment:
+      LISTEN: ":8000"
+      FARES_URL: http://fares:8200
+      STATE_DIR: /data
+      CLOCK_FILE: /run/host/offset_ms
+    volumes:
+      - data:/data
+      - host:/run/host:ro
+    mem_limit: 200m
+
+  # Plays the people looking up fares.
+  visitors:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/visitors.py"]
+    depends_on:
+      lookup:
+        condition: service_started
+    volumes:
+      - ./visitors:/app:ro
+    mem_limit: 80m
+
+volumes:
+  data:
+  host:
