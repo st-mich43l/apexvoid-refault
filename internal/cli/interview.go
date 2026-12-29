@@ -47,6 +47,15 @@ const interviewUsage = `Interview practice
 `
 
 var skillNames = map[string]string{
+	"reading":       "Reading the code",
+	"change":        "The change",
+	"proof":         "Proof",
+	"risk":          "Risk",
+	"scope":         "Scope",
+	"design":        "The design",
+	"failure":       "Failure",
+	"trade-offs":    "Trade-offs",
+	"rollout":       "Rollout",
 	"investigation": "Investigation",
 	"cause":         "The cause",
 	"fix":           "The fix",
@@ -130,6 +139,7 @@ func (a *App) interview(ctx context.Context, args []string) error {
 		"logs": a.interviewLogs, "hint": a.interviewHint, "pause": a.interviewPause,
 		"resume": a.interviewResume, "finish": a.interviewFinish,
 	}
+	needsSystem := map[string]bool{"check": true, "shell": true, "files": true, "logs": true, "hint": true}
 	run, ok := commands[name]
 	if !ok {
 		return fmt.Errorf("unknown interview command %q. Run `refault interview help` to see them all", name)
@@ -137,6 +147,9 @@ func (a *App) interview(ctx context.Context, args []string) error {
 	v, err := a.openVisit(store)
 	if err != nil {
 		return err
+	}
+	if needsSystem[name] && !v.r.Runs() {
+		return fmt.Errorf("this round runs nothing, so there is no %q. Answer with `refault interview answer`", name)
 	}
 	return run(ctx, v, rest)
 }
@@ -264,8 +277,10 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 		}
 		return fmt.Errorf("the %s round is not written yet for %s. It is for: %s", round.ID, level.ID, strings.Join(levels, ", "))
 	}
-	if err := docker.Preflight(ctx); err != nil {
-		return err
+	if round.Runs {
+		if err := docker.Preflight(ctx); err != nil {
+			return err
+		}
 	}
 	previous := ""
 	if len(list) > 0 {
@@ -290,21 +305,14 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	set := content.Set(round.ID, level.ID)
 
 	number := interview.NextID(list)
-	var log strings.Builder
-	project := docker.Project{Name: store.Project(number), Dir: store.Workspace(number), Out: &log}
 	// Clear away what an interrupted start may have left.
 	if err := store.Delete(number); err != nil {
 		return err
 	}
-	if err := l.Unpack(project.Dir); err != nil {
-		return err
-	}
-	_ = project.Destroy(ctx)
-	log.Reset()
-	fmt.Fprintln(a.Out, "Setting up your system. The clock starts when it is ready.")
-	if err := project.Up(ctx); err != nil {
-		clean := context.WithoutCancel(ctx)
-		return errors.Join(fmt.Errorf("the system did not start: %w\n%s", err, log.String()), project.Destroy(clean), store.Delete(number))
+	if round.Runs {
+		if err := a.startSystem(ctx, store, number, l); err != nil {
+			return err
+		}
 	}
 	r := interview.New(number, level, round, l.ID, seen, set, a.now())
 	if err := store.Save(r); err != nil {
@@ -320,8 +328,27 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	if err := a.printTask(v); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "\nYour files: %s\nLook around with `refault interview shell` and `logs`. Test your fix with `check`.\n", project.Dir)
+	if round.Runs {
+		fmt.Fprintf(a.Out, "\nYour files: %s\nLook around with `refault interview shell` and `logs`. Test your fix with `check`.\n", store.Workspace(number))
+	}
 	a.printQuestion(v)
+	return nil
+}
+
+// startSystem unpacks the interview's own copy of the lab and starts it.
+func (a *App) startSystem(ctx context.Context, store interview.Store, number int, l *lab.Lab) error {
+	var log strings.Builder
+	project := docker.Project{Name: store.Project(number), Dir: store.Workspace(number), Out: &log}
+	if err := l.Unpack(project.Dir); err != nil {
+		return err
+	}
+	_ = project.Destroy(ctx)
+	log.Reset()
+	fmt.Fprintln(a.Out, "Setting up your system. The clock starts when it is ready.")
+	if err := project.Up(ctx); err != nil {
+		clean := context.WithoutCancel(ctx)
+		return errors.Join(fmt.Errorf("the system did not start: %w\n%s", err, log.String()), project.Destroy(clean), store.Delete(number))
+	}
 	return nil
 }
 
@@ -359,6 +386,14 @@ func (a *App) candidates(round, level string, list []*interview.Record) ([]inter
 // printTask shows what the interviewer says, and what has to be true at the end.
 func (a *App) printTask(v *visit) error {
 	fmt.Fprintf(a.Out, "\nThe interviewer says\n%s\n", wrap(v.set.Opening, "  "))
+	if !v.r.Runs() {
+		fmt.Fprintln(a.Out, "\nNumbers to reason with, invented for this exercise")
+		for _, number := range v.set.Numbers {
+			fmt.Fprintln(a.Out, wrap(number, "  "))
+		}
+		fmt.Fprintln(a.Out, "\nNothing runs in this round. Talk it through, and draw if it helps.")
+		return nil
+	}
 	brief, err := v.lab.Text("BRIEF.md")
 	if err != nil {
 		return err
@@ -425,7 +460,9 @@ func (a *App) interviewStatus(_ context.Context, v *visit, _ []string) error {
 	if err := a.printTask(v); err != nil {
 		return err
 	}
-	if run := v.r.Checks; run != nil {
+	if run := v.r.Checks; !v.r.Runs() {
+		// Nothing to check.
+	} else if run != nil {
 		fmt.Fprintf(a.Out, "\nLast check, %s into the interview: %d of %d passed\n", minutes(run.At), run.Passed(), len(run.Results))
 		a.printResults(run.Results)
 	} else {
@@ -621,7 +658,11 @@ func (a *App) interviewPause(_ context.Context, v *visit, _ []string) error {
 	if err := v.store.Save(v.r); err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "%s. The system keeps running. `refault interview resume` starts the clock again.\n", capitalise(timeLeft(v.r)))
+	running := ""
+	if v.r.Runs() {
+		running = " The system keeps running."
+	}
+	fmt.Fprintf(a.Out, "%s.%s `refault interview resume` starts the clock again.\n", capitalise(timeLeft(v.r)), running)
 	return nil
 }
 
@@ -634,12 +675,14 @@ func (a *App) interviewResume(ctx context.Context, v *visit, args []string) erro
 		return refuse(interview.ErrTimeOver)
 	}
 	// After a restart of the computer the containers are stopped.
-	quiet := v.project(io.Discard)
-	if err := quiet.Start(ctx); err != nil {
-		var log strings.Builder
-		quiet.Out = &log
-		if err := quiet.Up(ctx); err != nil {
-			return fmt.Errorf("the system did not start: %w\n%s", err, log.String())
+	if v.r.Runs() {
+		quiet := v.project(io.Discard)
+		if err := quiet.Start(ctx); err != nil {
+			var log strings.Builder
+			quiet.Out = &log
+			if err := quiet.Up(ctx); err != nil {
+				return fmt.Errorf("the system did not start: %w\n%s", err, log.String())
+			}
 		}
 	}
 	if err := a.reload(v); err != nil {
@@ -663,7 +706,9 @@ func (a *App) interviewFinish(ctx context.Context, v *visit, _ []string) error {
 	if err := v.store.Save(v.r); err != nil {
 		return err
 	}
-	_ = v.project(io.Discard).Stop(ctx) // The work and the data are kept.
+	if v.r.Runs() {
+		_ = v.project(io.Discard).Stop(ctx) // The work and the data are kept.
+	}
 	fmt.Fprintf(a.Out, "Interview %d is finished. `refault interview report` shows how it went.\n", v.r.ID)
 	return nil
 }
@@ -794,7 +839,9 @@ func (a *App) printReport(v *visit, report interview.Report, markdown bool) {
 	fmt.Fprintf(a.Out, "%s Pauses: %d. Hints: %d.\n", used, r.Pauses, r.Hints)
 
 	fmt.Fprintf(a.Out, "\n%sMeasured by the checks\n\n", h2)
-	if r.Checks == nil {
+	if !r.Runs() {
+		fmt.Fprintln(a.Out, "This round runs nothing, so nothing was measured.")
+	} else if r.Checks == nil {
 		fmt.Fprintln(a.Out, "The checks were not run, so nothing was measured.")
 	} else {
 		fmt.Fprintf(a.Out, "Last run, %s into the interview: %d of %d passed.\n\n", minutes(r.Checks.At), r.Checks.Passed(), len(r.Checks.Results))
@@ -846,6 +893,9 @@ func (a *App) printReport(v *visit, report interview.Report, markdown bool) {
 	}
 	fmt.Fprintf(a.Out, "\nChecks are measured. Ratings are your own. There is no total score, and none of this says\nwhether anyone would hire you.\n")
 
+	if !r.Runs() {
+		return
+	}
 	fmt.Fprintf(a.Out, "\n%sTell it as a story\n\n", h2)
 	fmt.Fprintln(a.Out, "Turn this into a two-minute answer, and say plainly that it was a practice lab.")
 	story := interview.Story{Saw: "In your own words.", Found: "In your own words.", Changed: "In your own words.", Next: "In your own words."}
@@ -880,13 +930,15 @@ h2 { border-top: 1px solid #c3ced2; padding-top: 1rem; margin-top: 2rem }
 <h2>How to begin</h2>
 <p>The candidate has {{.Minutes}} minutes. Read this aloud:</p>
 <blockquote>{{.Opening}}</blockquote>
-<p>Ask them to think aloud. They work with <code>refault interview shell</code>, <code>logs</code> and <code>check</code>.</p>
+{{if .Runs}}<p>Ask them to think aloud. They work with <code>refault interview shell</code>, <code>logs</code> and <code>check</code>.</p>
 <h2>What has to pass</h2>
-<ul>{{range .Checks}}<li>{{.Title}}</li>{{end}}</ul>
+<ul>{{range .Checks}}<li>{{.Title}}</li>{{end}}</ul>{{else}}<h2>Numbers to reason with</h2>
+<p>Invented for this exercise. Give them when asked, or at the start.</p>
+<ul>{{range .Numbers}}<li>{{.}}</li>{{end}}</ul>{{end}}
 <h2>When to help</h2>
-<p>Help when they ask, or when nothing new has happened for about five minutes. Asking for help is part of the job.
-Give these in order, one at a time. <code>refault interview hint</code> shows the next one and records it.</p>
-<ol>{{range .Hints}}<li>{{codeSpans .}}</li>{{end}}</ol>
+<p>Help when they ask, or when nothing new has happened for about five minutes. Asking for help is part of the job.</p>
+{{if .Hints}}<p>Give these in order, one at a time. <code>refault interview hint</code> shows the next one and records it.</p>
+<ol>{{range .Hints}}<li>{{codeSpans .}}</li>{{end}}</ol>{{end}}
 <h2>Questions, in order</h2>
 {{range $i, $q := .Questions}}<section>
 <h3>{{$q.Prompt}}</h3>
@@ -907,13 +959,16 @@ func (a *App) interviewGuide(v *visit) error {
 	round, _ := interview.FindRound(v.r.Round)
 	path := filepath.Join(v.store.Dir(v.r.ID), "interviewer-guide.html")
 	var hints []string
-	for _, hint := range v.lab.Hints {
-		hints = append(hints, forInterview(hint))
+	if v.r.Runs() {
+		for _, hint := range v.lab.Hints {
+			hints = append(hints, forInterview(hint))
+		}
 	}
 	var page strings.Builder
 	err := guidePage.Execute(&page, map[string]any{
 		"Level": level.Name, "Round": strings.ToLower(round.Name), "Minutes": round.Minutes,
 		"Opening": v.set.Opening, "Checks": v.requiredChecks(), "Hints": hints, "Questions": v.set.Usable(),
+		"Runs": v.r.Runs(), "Numbers": v.set.Numbers,
 	})
 	if err != nil {
 		return err

@@ -343,6 +343,242 @@
       ]
     }
   },
+  "designReview": {
+    "mid": {
+      "opening": "Paperlane sells stationery online from one PostgreSQL database. A job backed it up on a schedule and reported success every time. When somebody finally looked, there was nothing that could be restored. Redesign it so that this cannot happen again.",
+      "numbers": [
+        "The database is 40 GB and grows by about 1 GB a week.",
+        "At peak the shop takes 300 orders an hour.",
+        "The business can accept losing at most 1 hour of orders.",
+        "It wants to be trading again within 2 hours.",
+        "A full dump takes 25 minutes and restoring it takes 50 minutes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What do you need to know before you design anything?",
+          "followUps": [
+            "Which of the numbers matters most?"
+          ],
+          "examples": {
+            "notYet": "Starts drawing without asking anything.",
+            "good": "Asks how much may be lost and how fast the shop must be back.",
+            "strong": "Asks that, sees that a dump every hour sits right at the limit of the loss the business accepts, and asks what else must survive, such as who can restore."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design.",
+          "followUps": [
+            "Where do the copies live?"
+          ],
+          "examples": {
+            "notYet": "Says \"back up more often\".",
+            "good": "Frequent copies kept somewhere else, with each run checked and restores tried.",
+            "strong": "Meets both limits with numbers: continuous archiving or a similar way to lose minutes and not an hour, copies out of reach of the failure, and a scheduled restore that is timed against the 2 hours."
+          },
+          "alsoAccept": [
+            "Hourly dumps plus a standby server is a fair design if they face the 25 minute dump time."
+          ]
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How does your design fail, and how would you know?",
+          "followUps": [
+            "What if the check itself stops running?"
+          ],
+          "examples": {
+            "notYet": "Says it will not fail.",
+            "good": "Names a full disk or a failed job, and an alert.",
+            "strong": "Names failures that stay quiet, and alerts on the absence of a proven good copy, not on a job reporting an error."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does your design cost, and what did you reject?",
+          "followUps": [
+            "Where would you stop?"
+          ],
+          "examples": {
+            "notYet": "Adds every tool available.",
+            "good": "Names storage and compute cost and one option left out.",
+            "strong": "Weighs each part against the two limits, drops what does not help meet them, and says what risk remains."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you get there from today without a gap?",
+          "followUps": [
+            "What do you do this afternoon?"
+          ],
+          "examples": {
+            "notYet": "Proposes to replace everything at once.",
+            "good": "Gets a good dump now, then adds the parts one at a time.",
+            "strong": "Gets a restored copy today, then adds archiving, alerts and drills in an order where each step is useful alone and can be undone."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Paperlane sells stationery online from one PostgreSQL database. A job backed it up on a schedule and reported success every time. When somebody finally looked, there was nothing that could be restored. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "The database is 40 GB and grows by about 1 GB a week.",
+        "At peak the shop takes 300 orders an hour.",
+        "The business can accept losing at most 1 hour of orders.",
+        "It wants to be trading again within 2 hours.",
+        "A full dump takes 25 minutes and restoring it takes 50 minutes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which promises is this design for, and which would you push back on?",
+          "followUps": [
+            "Who owns those numbers?"
+          ],
+          "examples": {
+            "notYet": "Accepts every number without comment.",
+            "good": "Checks the loss and recovery times against the dump and restore times.",
+            "strong": "Says that 50 minutes of restore leaves little of the 2 hours for finding out and deciding, names what else takes time, and takes the question back to whoever owns it."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the design and the recovery, not only the backup.",
+          "followUps": [
+            "Who does the restore at night?"
+          ],
+          "examples": {
+            "notYet": "Describes only how copies are made.",
+            "good": "Describes copies and the steps to restore.",
+            "strong": "Designs the recovery first: detection, decision, restore, check and reopening, with a time for each, then chooses the copying that serves it."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which single mistake or failure still loses the data?",
+          "followUps": [
+            "What about somebody deleting it on purpose or by accident?"
+          ],
+          "examples": {
+            "notYet": "Says a second copy covers everything.",
+            "good": "Covers disk loss and a bad job.",
+            "strong": "Separates hardware loss, a bad write or deletion that replicates, and loss of access, and shows which copy answers each one."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What are you not protecting against, and why is that acceptable?",
+          "followUps": [
+            "What would change your mind?"
+          ],
+          "examples": {
+            "notYet": "Claims complete safety.",
+            "good": "Names a rarer disaster left out.",
+            "strong": "Names it, puts a cost beside protecting against it, and gets an owner to accept it."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it keeps working in a year?",
+          "followUps": [
+            "What happens when the database doubles?"
+          ],
+          "examples": {
+            "notYet": "Says the team will remember to check.",
+            "good": "Schedules restore tests and alerts.",
+            "strong": "Makes the restore test part of normal running, records its duration, and sets the size at which the design must be looked at again."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Paperlane sells stationery online from one PostgreSQL database. A job backed it up on a schedule and reported success every time. When somebody finally looked, there was nothing that could be restored. Redesign it, and tell me what you would ask of other teams who have the same shape of system.",
+      "numbers": [
+        "The database is 40 GB and grows by about 1 GB a week.",
+        "At peak the shop takes 300 orders an hour.",
+        "The business can accept losing at most 1 hour of orders.",
+        "It wants to be trading again within 2 hours.",
+        "A full dump takes 25 minutes and restoring it takes 50 minutes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Is this one system's problem? How would you find out before designing?",
+          "followUps": [
+            "What would make you stop looking?"
+          ],
+          "examples": {
+            "notYet": "Designs for this shop only.",
+            "good": "Asks which other datastores are backed up the same way.",
+            "strong": "Asks for the last proven restore of each important datastore and lets the answers decide whether to build one shared thing or fix a few."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you offer all teams, and what stays theirs?",
+          "followUps": [
+            "Why would a busy team adopt it?"
+          ],
+          "examples": {
+            "notYet": "Mandates one tool.",
+            "good": "Offers a shared backup service with restore tests.",
+            "strong": "Offers the parts that are the same everywhere, leaves each team its own loss and recovery limits, and makes the easy path the safe one."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What happens when the shared part fails?",
+          "followUps": [
+            "Who finds out first?"
+          ],
+          "examples": {
+            "notYet": "Says it is run by experts.",
+            "good": "Plans monitoring for the shared service.",
+            "strong": "Sees that a shared design shares its faults, keeps the proof of restore independent of it, and names who is told."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does this cost the organisation, and what will you not do?",
+          "followUps": [
+            "Leadership offers half. What goes?"
+          ],
+          "examples": {
+            "notYet": "Asks for everything.",
+            "good": "Gives a cost and an order of work.",
+            "strong": "Ties spending to what each loss would cost, funds the few systems that matter, and names the risk left with its owner."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you move twenty teams to it?",
+          "followUps": [
+            "What about the team that refuses?"
+          ],
+          "examples": {
+            "notYet": "Sets a deadline and announces it.",
+            "good": "Starts with one team and spreads it.",
+            "strong": "Starts where the risk is highest with a willing team, publishes the evidence, removes the reasons to refuse and keeps written exceptions with an end date."
+          }
+        }
+      ]
+    }
+  },
   "story": {
     "saw": "The backup log said \"completed\" and the container was healthy, but the newest dump file was empty.",
     "found": "pg_dump 15 refused to dump a version 17 server, the script hid the error, and the health check tested nothing.",

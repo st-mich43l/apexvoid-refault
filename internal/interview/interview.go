@@ -241,9 +241,16 @@ func (r *Record) Rate(set *Set, rating string) error {
 	return nil
 }
 
-// Hint returns the next hint of the lab and records that it was given.
+// Runs reports whether this interview has a system to work on.
+func (r *Record) Runs() bool {
+	round, _ := FindRound(r.Round)
+	return round.Runs
+}
+
+// Hint returns the next hint of the lab and records that it was given. A round
+// that runs nothing has none.
 func (r *Record) Hint(hints []string) (number int, text string, ok bool) {
-	if r.Hints >= len(hints) {
+	if !r.Runs() || r.Hints >= len(hints) {
 		return 0, "", false
 	}
 	r.Hints++

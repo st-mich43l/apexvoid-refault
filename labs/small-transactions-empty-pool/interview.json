@@ -329,6 +329,481 @@
       ]
     }
   },
+  "codeChange": {
+    "entry": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors, and every scan makes one call to a check-in service written in Python. You have not seen its code before. Your team wants it to keep answering when many doors scan at once, without using more than its share of the database. Read it first, then change it.",
+      "checks": [
+        "door-rush"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Walk me through what happens to one scan, from the request arriving to the answer going back.",
+          "followUps": [
+            "Which parts of that talk to the database?"
+          ],
+          "examples": {
+            "notYet": "Describes what a check-in service usually does, without reading the files.",
+            "good": "Follows the request through the handler into the database functions and the pass, in order.",
+            "strong": "Follows it in order and says which steps are unsure to them, and where they would look to find out."
+          },
+          "alsoAccept": [
+            "Starting from the database functions and working back up to the handler is just as good."
+          ]
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Tell me what you changed and why.",
+          "followUps": [
+            "What did you decide not to touch?"
+          ],
+          "examples": {
+            "notYet": "Changes a number in the settings and cannot say what it does.",
+            "good": "Stops holding a database connection while the code waits for the vendor, and can say why.",
+            "strong": "Makes that one change small and easy to read, and says what they left alone and why."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know your change works?",
+          "followUps": [
+            "What did you not test?"
+          ],
+          "examples": {
+            "notYet": "Says it looks right.",
+            "good": "Runs the rush of scans before and after and compares the failures.",
+            "strong": "Also looks at one answer to see that nothing is missing from it, and says what the run did not cover."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could your change break for the people at the door?",
+          "followUps": [
+            "How would you notice?"
+          ],
+          "examples": {
+            "notYet": "Says nothing can break.",
+            "good": "Names one thing, such as a pass that is saved without its signature.",
+            "strong": "Names what could go half done now that the work is in two steps, and says how they would find such a case."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Describe your change to a teammate who will review it.",
+          "followUps": [
+            "What should they look at hardest?"
+          ],
+          "examples": {
+            "notYet": "Says \"fixed the scans\".",
+            "good": "Says what was wrong, what changed and how it was tried.",
+            "strong": "Says that briefly, and points the reviewer at the part they are least sure of."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors, and every scan makes one call to a check-in service written in Python. You have not seen its code before. Your team wants it to keep answering when many doors scan at once, without using more than its share of the database. Read it first, then change it.",
+      "checks": [
+        "correct-data",
+        "door-rush",
+        "database-work",
+        "pool-signal"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Before you change anything: walk me through one scan, and tell me how many separate transactions it uses.",
+          "followUps": [
+            "Where is a connection held, and for how long?"
+          ],
+          "examples": {
+            "notYet": "Lists the files without saying what runs when.",
+            "good": "Follows the handler and sees that each database function opens its own transaction, one of them for each person in the party.",
+            "strong": "Says that too, and finds the transaction that stays open across the call to the vendor, with the 0.4 seconds that costs."
+          },
+          "alsoAccept": [
+            "Counting the statements in PostgreSQL first and then reading the code is a good way round."
+          ]
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change. Why this shape?",
+          "followUps": [
+            "What happens when two doors scan the same ticket at once?"
+          ],
+          "examples": {
+            "notYet": "Raises the pool and leaves the code alone.",
+            "good": "Signs the pass with no transaction open and does the reads in one short transaction.",
+            "strong": "Does that and claims the ticket in the same statement that tests it, and explains why the old code was only safe by accident of the small pool."
+          },
+          "alsoAccept": [
+            "Locking the row before marking it is as good as a conditional update."
+          ]
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How did you prove it, and what would have fooled you?",
+          "followUps": [
+            "Which of your tests would still pass on the old code?"
+          ],
+          "examples": {
+            "notYet": "Shows one successful scan.",
+            "good": "Runs the checks and a rush, and compares the data returned.",
+            "strong": "Tries the case that only concurrency shows, such as many doors and one ticket, and says that a single scan would have passed all along."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What can happen now that could not before?",
+          "followUps": [
+            "What if the vendor fails after the ticket is claimed?"
+          ],
+          "examples": {
+            "notYet": "Says it behaves as before, only faster.",
+            "good": "Says a pass can be left without a signature.",
+            "strong": "Says that, separates it from what was already true, that a used ticket stays used when signing fails, and says which of the two they would handle first."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of your pull request.",
+          "followUps": [
+            "What would you leave for a later change?"
+          ],
+          "examples": {
+            "notYet": "Gives a list of files.",
+            "good": "States the problem, the change and the proof.",
+            "strong": "States them, names the behaviour that changed for callers and the gap left open, and keeps unrelated tidying out."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors, and every scan makes one call to a check-in service written in Python. You have not seen its code before. Your team wants it to keep answering when many doors scan at once, without using more than its share of the database. Read it first, then change it.",
+      "checks": [
+        "correct-data",
+        "door-rush",
+        "database-work",
+        "pool-signal"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What here would you not have let through, and why?",
+          "followUps": [
+            "Why was this pattern easy to write?"
+          ],
+          "examples": {
+            "notYet": "Comments on names and style.",
+            "good": "Points at the transaction around the vendor call and the many small transactions.",
+            "strong": "Orders the findings by harm: the held connection first, then the gap between reading a ticket and marking it, then the trips. Says why helpers that each open a transaction invite all of this."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through the design of your change, and one you rejected.",
+          "followUps": [
+            "How would you ship it between shows?"
+          ],
+          "examples": {
+            "notYet": "Has only one design and calls it obvious.",
+            "good": "Compares it with a larger pool or signing later, and says why not.",
+            "strong": "Compares real alternatives, for example signing after the response, with what each does to the scanner, and splits the work so that the urgent part can ship alone."
+          },
+          "alsoAccept": [
+            "Moving signing to a background job is defensible if they say what the door shows meanwhile."
+          ]
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before this goes to every venue?",
+          "followUps": [
+            "What would make you roll it back?"
+          ],
+          "examples": {
+            "notYet": "Says the checks passed.",
+            "good": "Wants a load test at door-rush size and a look at the data.",
+            "strong": "Wants load, concurrent claims and a failing vendor tried, names what to watch after release, and sets the condition for going back."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did your change trade away?",
+          "followUps": [
+            "Who else needs to know?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says the check-in is no longer all or nothing across the pass and its signature.",
+            "strong": "Names each new half-done state, who finds it and how it is repaired, and says which risk they accept and who should agree."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "A junior colleague wrote the original. Explain the change to them.",
+          "followUps": [
+            "What would you have them take into the next service?"
+          ],
+          "examples": {
+            "notYet": "Tells them it was wrong.",
+            "good": "Explains that a connection is held for the whole transaction, using this code.",
+            "strong": "Explains it from the evidence, gives them one rule they can apply next time, and says what made the mistake easy."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Gatepost runs ticket scanners at theatre doors. When doors opened, scans failed, although the database was doing very little: the service's few database connections were all held, partly while it waited for an outside company to sign each digital pass. Redesign it so that this cannot happen again.",
+      "numbers": [
+        "There are 6 theatres, and the biggest scans 1,200 tickets in 10 minutes.",
+        "Signing takes 400 ms, and 5 seconds at worst.",
+        "The signing company is unreachable for some minutes about once a month.",
+        "The service may hold 10 database connections.",
+        "An usher scans again after about 3 seconds without an answer."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What do you need to know before you design?",
+          "followUps": [
+            "Which part of a scan must happen before the door opens?"
+          ],
+          "examples": {
+            "notYet": "Starts with a bigger database.",
+            "good": "Asks what the usher needs on the screen and what can happen later.",
+            "strong": "Asks that, works out about 2 scans a second on average at the biggest venue with sharp peaks, and asks whether a pass may arrive after the person is inside."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design for one scan.",
+          "followUps": [
+            "What is in the transaction?"
+          ],
+          "examples": {
+            "notYet": "Adds servers.",
+            "good": "Claims the ticket in one short transaction and calls the signer outside it.",
+            "strong": "Admits on the claim alone, makes signing a separate step with a short time limit and a retry, and keeps what the door needs independent of the outside company."
+          },
+          "alsoAccept": [
+            "Signing in the request, with a firm time limit and a fallback, is acceptable if they say what the usher sees."
+          ]
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "The signing company is down for ten minutes. What happens?",
+          "followUps": [
+            "And when it comes back?"
+          ],
+          "examples": {
+            "notYet": "Says scans fail until it returns.",
+            "good": "People are admitted and passes are signed later.",
+            "strong": "Shows that no resource the door needs is held for the signer, that waiting passes are limited and kept, and that catching up does not flood the company."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up, and what did you reject?",
+          "followUps": [
+            "What if a ticket is scanned twice during all this?"
+          ],
+          "examples": {
+            "notYet": "Says nothing is lost.",
+            "good": "Says the pass may be late.",
+            "strong": "Says what can be half done, how it is found and repaired, and why they rejected a much larger pool."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you change a live door system safely?",
+          "followUps": [
+            "When do you not deploy?"
+          ],
+          "examples": {
+            "notYet": "Deploys it all at once.",
+            "good": "Tests under load and deploys between shows.",
+            "strong": "Ships the small urgent change first, tries the rest at one venue, watches waits and unsigned passes, and keeps a way back."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Gatepost runs ticket scanners at theatre doors. When doors opened, scans failed, although the database was doing very little: the service's few database connections were all held, partly while it waited for an outside company to sign each digital pass. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "There are 6 theatres, and the biggest scans 1,200 tickets in 10 minutes.",
+        "Signing takes 400 ms, and 5 seconds at worst.",
+        "The signing company is unreachable for some minutes about once a month.",
+        "The service may hold 10 database connections.",
+        "An usher scans again after about 3 seconds without an answer."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What is the promise to a venue, and what would you not promise?",
+          "followUps": [
+            "What does a failed scan cost?"
+          ],
+          "examples": {
+            "notYet": "Promises it will never fail.",
+            "good": "States how fast a scan answers at peak.",
+            "strong": "States a time and success rate at door-opening size, says what happens beyond it, and names the dependency they will not let into that promise."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the design and how each dependency may fail.",
+          "followUps": [
+            "What if the database is the thing that is down?"
+          ],
+          "examples": {
+            "notYet": "Draws only the happy path.",
+            "good": "Handles the signer being slow or down.",
+            "strong": "Gives each dependency a time limit and a behaviour, includes an offline way to admit at the door with its own risk of double use, and says who switches to it."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Where does your design break first as traffic grows?",
+          "followUps": [
+            "How would you see it coming?"
+          ],
+          "examples": {
+            "notYet": "Says it scales.",
+            "good": "Names connections or the signer's limit.",
+            "strong": "Names the first limit with rough arithmetic, the measure that shows the margin, and the next change before it is needed."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you trade away for availability at the door?",
+          "followUps": [
+            "Who decides that?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says some passes arrive late.",
+            "strong": "Puts the choice between a queue at the door and a rare wrong admission in front of the people who own the venue's risk, with a recommendation."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it before the biggest night of the year?",
+          "followUps": [
+            "What do you do if the test fails a week before?"
+          ],
+          "examples": {
+            "notYet": "Trusts the code review.",
+            "good": "Runs a load test at peak size.",
+            "strong": "Rehearses peak load with a slow and a dead signer, includes the manual fallback with real staff, and has a smaller plan ready if it fails."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Gatepost runs ticket scanners at theatre doors. When doors opened, scans failed, although the database was doing very little: the service's few database connections were all held, partly while it waited for an outside company to sign each digital pass. Redesign it, and tell me what you would ask of other teams who have the same shape of system.",
+      "numbers": [
+        "There are 6 theatres, and the biggest scans 1,200 tickets in 10 minutes.",
+        "Signing takes 400 ms, and 5 seconds at worst.",
+        "The signing company is unreachable for some minutes about once a month.",
+        "The service may hold 10 database connections.",
+        "An usher scans again after about 3 seconds without an answer."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What shape of problem is this, and where else do you expect it?",
+          "followUps": [
+            "How would you check?"
+          ],
+          "examples": {
+            "notYet": "Calls it a ticketing problem.",
+            "good": "Says other services call outside companies while holding resources.",
+            "strong": "Names it as a scarce resource held across a remote call, asks for the services that do that on busy paths, and ranks them by what failing costs."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you standardise for calls to outside companies?",
+          "followUps": [
+            "What do teams keep control of?"
+          ],
+          "examples": {
+            "notYet": "Mandates one library for everything.",
+            "good": "Requires time limits and no open transaction around the call.",
+            "strong": "Gives a few checkable rules and a paved way to follow them, and leaves each team its own limits and fallbacks."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What fails across the company when one vendor fails?",
+          "followUps": [
+            "Who coordinates?"
+          ],
+          "examples": {
+            "notYet": "Treats each team separately.",
+            "good": "Lists who depends on the vendor.",
+            "strong": "Keeps one view of who depends on whom, a tested behaviour for each, and one person who decides during an outage."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does this cost, and what is not worth doing?",
+          "followUps": [
+            "Leadership would rather buy a bigger database."
+          ],
+          "examples": {
+            "notYet": "Says reliability is priceless.",
+            "good": "Compares the cost with the outage.",
+            "strong": "Explains that hardware does not raise a limit set in the service, spends on the paths that stop trade, and names what is left as it is."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you get other teams to do it?",
+          "followUps": [
+            "What do you measure?"
+          ],
+          "examples": {
+            "notYet": "Sends the standard to everyone.",
+            "good": "Starts with one team and shares the result.",
+            "strong": "Picks the riskiest path with its owners, shows the before and after, makes the check automatic and tracks exceptions."
+          }
+        }
+      ]
+    }
+  },
   "story": {
     "saw": "Scans failed when the doors opened, while the database sat almost idle.",
     "found": "All 5 database connections were held by transactions that waited on a 0.4 second vendor call, and one check-in was a dozen transactions.",
