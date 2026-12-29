@@ -49,6 +49,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 | [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) | DevOps | 40 min |
 | [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) | Go | 45 min |
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) | Python | 45 min |
+| [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | DevOps | 25 min |
 
 ## Repository
 

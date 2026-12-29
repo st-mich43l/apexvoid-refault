@@ -48,6 +48,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A CI test that opens every page at three widths and fails on sideways scrolling,
   a console error, a serious accessibility problem or a control that the keyboard
   cannot reach.
+- Sixth lab, "Tills offline at midnight" (DevOps, entry level): every till refuses
+  head office at the same moment, with four checks and a reference fix.
 
 ### Changed
 
