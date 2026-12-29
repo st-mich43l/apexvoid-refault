@@ -63,6 +63,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   design review (all five labs, Mid to Staff), which runs nothing.
 - The last two interview rounds: systems questions (40, each with its documentation)
   and incident story, about a lab you have finished.
+- Sixth lab, "Tills offline at midnight" (DevOps, entry level): every till refuses
+  head office at the same moment, with four checks and a reference fix.
+- Seventh lab, "Up and down every minute" (Go, mid level): the whole shop goes
+  down about once a minute, with four checks and a reference fix.
+- Eighth lab, "Some lookups fail" (Go, mid level): some fare lookups start to
+  fail while every fare server is up, with four checks and a reference fix.
+- Ninth lab, "The rollback made it worse" (Python, senior level): a release fails
+  and the rollback fails harder, with four checks and a reference fix.
+- Tenth lab, "The address book went blank" (Go, senior level): two workers race
+  and a record ends up with no addresses, with four checks and a reference fix.
 
 ### Changed
 
