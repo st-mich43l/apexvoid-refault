@@ -50,6 +50,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   cannot reach.
 - Sixth lab, "Tills offline at midnight" (DevOps, entry level): every till refuses
   head office at the same moment, with four checks and a reference fix.
+- Seventh lab, "Up and down every minute" (Go, mid level): the whole shop goes
+  down about once a minute, with four checks and a reference fix.
 
 ### Changed
 
