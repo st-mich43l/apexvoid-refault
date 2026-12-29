@@ -441,7 +441,7 @@
           "examples": {
             "notYet": "Raises the pool and leaves the code alone.",
             "good": "Signs the pass with no transaction open and does the reads in one short transaction.",
-            "strong": "Does that and claims the ticket in the same statement that tests it, and explains why the old code was only safe by accident of the small pool."
+            "strong": "Does that and claims the ticket in the same statement that tests it, and says that the old code already let several doors admit one ticket, because it read and marked it in separate transactions."
           },
           "alsoAccept": [
             "Locking the row before marking it is as good as a conditional update."
