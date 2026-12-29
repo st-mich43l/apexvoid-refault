@@ -4,5 +4,6 @@
   "config-file-that-doubled": "f7803797228accef",
   "disk-that-filled-itself": "43339ba79e145d7b",
   "retries-that-made-it-worse": "e60a208e16376697",
-  "small-transactions-empty-pool": "bfd43ce8c882fb88"
+  "small-transactions-empty-pool": "bfd43ce8c882fb88",
+  "tills-offline-at-midnight": "a3c23efa4ad8eabc"
 }
