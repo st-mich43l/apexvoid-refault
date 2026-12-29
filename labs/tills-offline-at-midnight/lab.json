@@ -1,0 +1,155 @@
+{
+  "id": "tills-offline-at-midnight",
+  "title": "Tills offline at midnight",
+  "summary": "Since midnight every till shows offline. Head office is up, and nothing was deployed.",
+  "track": "devops",
+  "level": "Entry",
+  "minutes": 25,
+  "skills": [
+    "Reading a client's error",
+    "Inspecting a TLS connection",
+    "Changing a setup without weakening it",
+    "Monitoring that warns in time"
+  ],
+  "source": {
+    "name": "Mozilla, the Firefox add-on outage, May 2019",
+    "url": "https://hacks.mozilla.org/2019/05/technical-details-on-the-recent-firefox-add-on-outage/"
+  },
+  "shell": "ca",
+  "checks": [
+    {
+      "id": "tills-trade",
+      "title": "Every till reaches head office, and will still in a month",
+      "service": "ca",
+      "script": "01-tills-trade.sh"
+    },
+    {
+      "id": "still-strict",
+      "title": "A till still refuses a server it should not trust",
+      "service": "ca",
+      "script": "02-still-strict.sh"
+    },
+    {
+      "id": "after-renewal",
+      "title": "Tills keep working after the server certificates are renewed",
+      "service": "ca",
+      "script": "03-after-renewal.sh"
+    },
+    {
+      "id": "monitor",
+      "title": "The monitor raises an alert for any certificate that is close to expiry",
+      "service": "ca",
+      "script": "04-monitor.sh"
+    }
+  ],
+  "hints": [
+    "Read `refault logs tills`. The error says what is wrong, though not with which certificate. Then run `refault shell` and `ca` to see the shop's tool.",
+    "A till does not look at one certificate. Run `ca show /public/sales.chain.pem /public/root.pem` and read the end date of each.",
+    "Head office sends two certificates: its own, and the one that signed it. A new server certificate does not help if its signer is out of date. `ca` can sign that one again with the root.",
+    "After signing a new one, the file head office serves still holds the old one until you publish it. Put both steps in ca/renew.sh, and do not change what the tills trust.",
+    "In monitor/check_certs.sh, `openssl x509` reads only the first certificate in a file. Split each file and check every certificate in it."
+  ],
+  "questions": [
+    {
+      "id": "sent",
+      "stage": "evidence",
+      "prompt": "How many certificates does head office send a till when it connects?",
+      "type": "value",
+      "accept": [
+        "2",
+        "two"
+      ],
+      "explanation": "Its own, and the certificate that signed it. The till already holds the root. `ca show /public/sales.chain.pem` lists both."
+    },
+    {
+      "id": "expired-name",
+      "stage": "evidence",
+      "prompt": "What is the common name (CN) of the certificate that has expired?",
+      "type": "value",
+      "accept": [
+        "Marigold Issuing CA"
+      ],
+      "explanation": "The server certificates are good for months yet, and so is the root. The one between them ended at midnight."
+    },
+    {
+      "id": "reachable",
+      "stage": "evidence",
+      "prompt": "How many of head office's two services can a till reach at the moment?",
+      "type": "value",
+      "accept": [
+        "0",
+        "none",
+        "zero"
+      ],
+      "explanation": "Sales and prices have different server certificates, and both are refused at once. Whatever is wrong is something they share."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why can no till reach head office?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "server",
+          "text": "Head office's server certificates reached their end date.",
+          "feedback": "Run `ca show /public/sales.chain.pem` and read the dates of the first certificate."
+        },
+        {
+          "id": "shared-signer",
+          "text": "The certificate that signed both server certificates has expired.",
+          "correct": true
+        },
+        {
+          "id": "root",
+          "text": "The company root that the tills trust has expired.",
+          "feedback": "Run `ca show /public/root.pem` and read its end date."
+        },
+        {
+          "id": "clocks",
+          "text": "The clocks on the tills are wrong.",
+          "feedback": "Compare `date -u` inside a till with the dates in the certificates, and with the time in refault logs tills."
+        }
+      ],
+      "explanation": "Every server certificate is signed by one issuing certificate. A till checks the whole chain, so when the signer's time runs out, everything it signed is refused at the same moment."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which signal would have prevented this?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "tills-down",
+          "text": "Alert when a till cannot reach head office.",
+          "feedback": "Ask what the shops are doing by the time that alert can fire."
+        },
+        {
+          "id": "server-only",
+          "text": "Alert when a server's own certificate is close to expiry.",
+          "feedback": "Look at what the monitor was watching before today, and at the dates of each certificate it was given."
+        },
+        {
+          "id": "whole-chain",
+          "text": "Alert when any certificate in any chain is close to expiry.",
+          "correct": true
+        },
+        {
+          "id": "monthly",
+          "text": "Renew the server certificates every month.",
+          "feedback": "Sign a new server certificate with `ca server sales`, publish it, and watch the tills."
+        }
+      ],
+      "explanation": "A chain is only as long-lived as its shortest certificate. Watch all of them, far enough ahead that replacing one is routine."
+    }
+  ],
+  "solution": [
+    {
+      "file": "ca/renew.sh",
+      "why": "The certificate that expired is signed again by the root, with the same key, so the server certificates it already signed stay good, and no till has to change what it trusts. It is published into the files head office serves."
+    },
+    {
+      "file": "monitor/check_certs.sh",
+      "why": "The monitor read only the first certificate of each file, which was never the one that mattered. It now checks every certificate in every file."
+    }
+  ]
+}
