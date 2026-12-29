@@ -17,6 +17,7 @@ ip route show default | grep -q . || ip route add default dev eth0
 
 # The node manages the memory and CPU limits of its own pods. This changes only
 # the part of the cgroup tree that belongs to this container.
+echo "DIAG kernel=$(uname -r)"; grep -E "cgroup| /sys " /proc/mounts | sed "s/^/DIAG mount /"; sed "s/^/DIAG self /" /proc/self/cgroup
 mount -o remount,rw /sys/fs/cgroup
 
 # Load the images that came with this one.
