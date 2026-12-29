@@ -35,6 +35,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Third lab, "The disk that filled itself" (DevOps): a cleanup job that fills the
   server's 16 MB in-memory data disk until documents can no longer be saved, with
   four checks and a reference fix.
+- Fourth lab, "Stuck at the dock" (Go): a bike-share gateway that panics on a
+  generated file with every signal listed twice, with four checks and a reference fix.
 
 ### Changed
 
