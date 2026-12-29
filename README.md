@@ -46,7 +46,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 refault interview --level mid --round troubleshooting
 ```
 
-You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. All five rounds are written:
+In a troubleshooting or code change interview you get a lab you have not passed, against a clock, under a neutral name: its title stays hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. All five rounds are written:
 
 | `--round` | Labs | Levels |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ You get a lab you have not passed, against a clock, under a neutral name: its ti
 | `systems` | None: five questions, one each on Linux, networks, databases, containers and observability | `entry`, `mid`, `senior`, `staff` |
 | `incident-story` | One you have finished | `entry`, `mid`, `senior`, `staff` |
 
-Systems questions, design review and incident story run nothing and need no Docker. A systems question links the documentation behind it once you have answered. A design review it gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
+Systems questions, design review and incident story run nothing and need no Docker. A systems question links the documentation behind it once you have answered. A design review gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
 
 | Command | What it does |
 | --- | --- |
