@@ -8,19 +8,23 @@ Build one milestone per session. Tell the agent:
 
 > Read `docs/ROADMAP.md`. Build Milestone N only, then stop.
 
-| # | Milestone | Result | Release |
-|---|---|---|---|
-| 1 | Lab in the browser | `refault ui`: terminal, files, questions, checks and comparison on one screen | |
-| 2 | Three more labs | Five labs across DevOps, Python and Go | |
-| 3 | Easy install | Works without Go, on Linux, macOS and Windows | 0.2.0 |
-| | **Stop: 10 people try it** | See "Test with people" | |
-| 4 | Practice that lasts | Cold variants, learning paths, a kit for lab authors | 0.3.0 |
-| 5 | Accounts and progress | Optional GitHub sign-in, progress sync, public profile | 0.4.0 |
+| Order | # | Milestone | Result | Release |
+|---|---|---|---|---|
+| Done | 2 | Three more labs | Five labs across DevOps, Python and Go | |
+| 1 | 6 | Premium design | The website follows `docs/design/` | |
+| 2 | 1 | Lab in the browser | `refault ui`: terminal, files, questions, checks and comparison on one screen | |
+| 3 | 7 | Interview practice | Five kinds of round at four levels | |
+| 4 | 3 | Easy install | Works without Go, on Linux, macOS and Windows | 0.2.0 |
+| | | **Stop: 10 people try it** | See "Test with people" | |
+| 5 | 4 | Practice that lasts | Cold variants, learning paths, a kit for lab authors | 0.3.0 |
+| 6 | 5 | Accounts and progress | Optional GitHub sign-in, progress sync, public profile | 0.4.0 |
+
+Milestone numbers never change. Follow the order column.
 
 ## What exists today
 
 - `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/docker`: Compose. `internal/state`: `~/.refault/state.json`. `internal/diff`: file comparison. `internal/cli`: commands.
-- Two labs, each with questions, probes, checks and a reference fix.
+- Five labs, each with questions, probes, checks and a reference fix.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`.
 
 If this section and the code disagree, trust the code and say so.
@@ -58,6 +62,7 @@ If this section and the code disagree, trust the code and say so.
 ### Design
 
 - One Go binary with the built interface embedded. `go install` keeps working without Node: commit the built files, and add a CI step that rebuilds them and fails on any difference.
+- Follow `docs/design/`. `interview-room.html` shows the layout for a running lab.
 - Build it in `web/` as a second entry point that shares style and components with the public site. The public site must not contain it.
 - Move logic that both the command line and the interface need out of `internal/cli` into a shared package. Do not copy it.
 - Two processes can now change the state file. Add a lock and reload before each write, on all three systems.
@@ -202,6 +207,97 @@ Store the GitHub user id, username, lab id, result, dates and hint count. Never 
 
 - Tests cover sign-in, code approval, expiry, revoked tokens, one user trying to read another's data, export and deletion.
 - A restore from backup is shown working in CI.
+
+---
+
+## Milestone 6: premium design
+
+Bring the website to the standard in `docs/design/README.md`. Read that file and look at the pictures first.
+
+- Build shared tokens and a small set of components: button, link, ruled list, panel, command block, table and field. `refault ui` will use the same ones.
+- Rebuild the home page and the lab pages. Design the lab page yourself in the same language: brief on the left, actions on the right, spoilers closed.
+- Do not show "Interview practice" on the website until Milestone 7 is merged. Leave out the matching home page section and links until then.
+- Commands wrap or fit at every width. The page never shows a horizontal scrollbar.
+- **Titles must not give away the cause.** "Small transactions, empty pool" and its skills list do. Change the text learners see before they start, and keep the lab id. Check the other four labs for the same problem.
+- Add a page title, description and preview image for each lab, so that shared links look right.
+- Keep the spoiler test, the Content-Security-Policy and the self-hosted fonts.
+
+### Accept when
+
+- The PR has pictures of every page at 1360, 768 and 390 px, beside the reference.
+- An automated accessibility check reports no serious problems, and you have used every page by keyboard.
+- Lighthouse scores at least 95 for performance and accessibility on the home page and one lab page. Paste the report.
+
+---
+
+## Milestone 7: interview practice for every level
+
+A learner chooses a level and a round, works against a clock, and gets a report they can use to improve. Start only after Milestone 1. The screens are in `docs/design/`.
+
+### Levels
+
+| Level | Who | What changes |
+|---|---|---|
+| Entry | First role, up to about two years | Evidence first, clear explanation, asking for help at the right moment |
+| Mid | Owns services, joins on-call | Finds and fixes the cause, proves it, knows what the change could break |
+| Senior | Leads incidents | Limits damage first, explains trade-offs, finds why nobody was warned |
+| Staff | Sets direction across teams | Sees the pattern, chooses a standard and its cost, decides what not to fix |
+
+Years are a guide, not a rule. Say so in the interface.
+
+### Rounds
+
+| Round | Minutes | Material |
+|---|---|---|
+| Troubleshooting | 45 | A lab, with a clock and follow-up questions |
+| Code change | 45 | Read, change and prove code in a Python or Go lab |
+| Systems questions | 30 | Linux, networks, databases and containers |
+| Design review | 45 | Redesign a lab's system so that the outage cannot repeat |
+| Incident story | 30 | Turn a finished lab into a two-minute answer |
+
+The same outage serves every level. The questions, the required checks and the written examples change with the level.
+
+### Design decisions (fixed)
+
+- **Two kinds of result, never mixed.** Checks are measured. Spoken and written answers are rated by the learner, or by a friend, against written examples. No AI rating, no overall score, and no claim that somebody would be hired.
+- **Written examples, not numbers.** Each question has a short example of "Not yet", "Good" and "Strong" for each level, describing things a listener could observe.
+- Show the examples only after the learner has answered.
+- **Surprise by default.** Choose a lab the learner has not passed. Its title, id, folder, containers and prompt must not give away the cause, so use a neutral name everywhere during an interview.
+- An interview uses its own fresh workspace and Compose project. It never changes the learner's normal lab.
+- Hints are allowed and recorded, as in a real interview where a candidate may ask.
+- When time ends, offer to finish or to continue without the clock. Never delete work. Pausing is allowed and recorded.
+- Never say or suggest that a question comes from a named company.
+
+### Interviewer guide
+
+A friend can run the interview. `refault interview --guide` creates one printable page for the chosen round: how to begin, the follow-up questions in order, when to help, the written examples and a rating sheet. It is marked as containing answers.
+
+### Report
+
+As in `interview-report.html`: what the checks measured, the rating for each skill, what to do to reach the next step, and an outline for telling the lab as a story. Remind learners to say that it was a practice lab. Never help them present it as a real job. Save reports locally, list earlier ones, and export to Markdown.
+
+### Structure and commands
+
+- Put the rules in a new `internal/interview` package, with no printing. The clock survives a closed terminal or browser.
+- `refault interview --level mid --round troubleshooting`, plus `refault interview list` and `refault interview report`. `refault ui` offers the same through the screens.
+- Lab material goes in `labs/<id>/interview.json`. Other rounds go in `interviews/`. Validate both when they load: every question has follow-ups, and three written examples for each level it serves.
+
+### Content for the first version
+
+- Troubleshooting for all five labs, at all four levels. Entry requires a named subset of the checks. Mid and above require all of them. Senior and Staff add follow-up questions, not extra trick failures.
+- Code change for the Python and Go labs, at Entry, Mid and Senior.
+- Design review for all five labs, at Mid, Senior and Staff.
+- Systems questions: 40, with at least 8 for each level. Each has a reference to official documentation or a man page that supports the answer. Open every reference.
+- Incident story for all levels.
+
+Write the content in separate pull requests, one round at a time. The owner reviews every question before it is merged.
+
+### Accept when
+
+- `verify-lab` proves that each required set of checks fails on the broken system and passes with the reference fix.
+- Tests cover the clock, pausing, a restart in the middle, a surprise lab when every lab is passed, and hidden examples.
+- A test fails if a lab's real title, id or cause appears during a surprise interview.
+- A Playwright test completes one Mid troubleshooting interview, from setup to report.
 
 ---
 

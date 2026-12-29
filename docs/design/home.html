@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Refault home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#EDF1F2}
+a{color:#17242C}a:hover{color:#0E5C73}
+a:focus-visible,button:focus-visible{outline:3px solid #0E5C73;outline-offset:3px}
+</style>
+</helmet>
+<div style="background: #EDF1F2; color: #17242C; font-family: Archivo, sans-serif; font-size: 17px; line-height: 1.55">
+
+<header style="max-width: 1200px; margin: 0 auto; padding: 22px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center">
+<a href="Main.dc.html" style="font-size: 21px; font-weight: 650; font-stretch: 118%; letter-spacing: -0.01em; text-decoration: none; margin-right: auto">Refault</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 16px">
+<a href="#labs" style="text-decoration: none; padding: 10px 0">Labs</a>
+<a href="Setup.dc.html" style="text-decoration: none; padding: 10px 0">Interview practice</a>
+<a href="https://github.com/st-mich43l/apexvoid-refault" style="text-decoration: none; padding: 10px 0">GitHub</a>
+</nav>
+</header>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 72px 32px 0; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 32px 72px; align-items: flex-end">
+<h1 style="margin: 0; flex: 999 1 700px; min-width: 0; font-size: clamp(40px, 5.2vw, 68px); line-height: 1.02; font-weight: 560; font-stretch: 116%; letter-spacing: -0.035em"><span style="display: block">The log says completed.</span><span style="display: block">The file is empty.</span></h1>
+<div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 24px; align-items: flex-start">
+<p style="margin: 0; font-size: 19px; line-height: 1.5; color: #3F525C">Refault rebuilds real production outages as systems you run on your own machine. Find the cause, fix it, and be ready to explain it.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center">
+<a href="#labs" style="background: #17242C; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 3px">Choose a lab</a>
+<a href="Setup.dc.html" style="font-weight: 600; padding: 14px 0; text-underline-offset: 5px">Practise an interview</a>
+</div>
+</div>
+</div>
+
+<figure style="margin: 64px 0 0; background: #17242C; color: #DCE6E9; border-radius: 6px; padding: 32px clamp(20px, 3vw, 40px) 28px; box-shadow: 0 1px 0 #FFFFFF inset, 0 30px 60px -36px rgba(23,36,44,.55)">
+<svg role="img" aria-label="Two traces over ten minutes. The backup job reports completed six times, while the size of every file stays at 0 bytes." viewBox="0 0 1100 250" style="display: block; width: 100%; height: auto; font-family: 'Spline Sans Mono', monospace">
+<g stroke="#31454F" stroke-width="1">
+<path d="M170 24V214M356 24V214M542 24V214M728 24V214M914 24V214M1090 24V214"></path>
+</g>
+<text x="0" y="62" fill="#DCE6E9" font-size="15">Job says</text>
+<text x="0" y="174" fill="#DCE6E9" font-size="15">File size</text>
+<path d="M170 84h0V44h14V84H356V44h14V84H542V44h14V84H728V44h14V84H914V44h14V84H1090" fill="none" stroke="#8FB9C6" stroke-width="2"></path>
+<g fill="#8FB9C6" font-size="13">
+<text x="194" y="58">completed</text><text x="380" y="58">completed</text><text x="566" y="58">completed</text><text x="752" y="58">completed</text><text x="938" y="58">completed</text>
+</g>
+<path d="M170 192H1090" fill="none" stroke="#FFC72C" stroke-width="3"></path>
+<g fill="#FFC72C" font-size="13">
+<text x="194" y="180">0 bytes</text><text x="380" y="180">0 bytes</text><text x="566" y="180">0 bytes</text><text x="752" y="180">0 bytes</text><text x="938" y="180">0 bytes</text>
+</g>
+<g fill="#9FB1B9" font-size="13">
+<text x="170" y="240">01:00</text><text x="356" y="240">01:02</text><text x="542" y="240">01:04</text><text x="728" y="240">01:06</text><text x="914" y="240">01:08</text>
+</g>
+</svg>
+<figcaption style="margin-top: 20px; font-size: 15px; color: #B9C8CE">From the first lab, Backups that never ran.</figcaption>
+</figure>
+</section>
+
+<section id="labs" style="max-width: 1200px; margin: 0 auto; padding: 120px 32px 0; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: baseline; justify-content: space-between; padding-bottom: 28px">
+<h2 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 560; font-stretch: 114%; letter-spacing: -0.025em">Five outages to fix</h2>
+<p style="margin: 0; max-width: 420px; color: #3F525C">Each one follows a public post-mortem. You see what people noticed. The cause is yours to find.</p>
+</div>
+
+<div style="border-top: 1px solid #17242C">
+<sc-for list="{{ labs }}" as="lab" hint-placeholder-count="5">
+<a href="Setup.dc.html" style="display: flex; flex-wrap: wrap; gap: 6px 40px; align-items: baseline; padding: 26px 0; border-bottom: 1px solid #C3CED2; text-decoration: none">
+<span style="flex: 3 1 320px; font-size: 24px; line-height: 1.25; font-weight: 560; font-stretch: 108%; letter-spacing: -0.015em">{{ lab.title }}</span>
+<span style="flex: 4 1 360px; color: #3F525C">{{ lab.summary }}</span>
+<span style="flex: 0 0 74px">{{ lab.track }}</span>
+<span style="flex: 0 0 60px; color: #3F525C; font-variant-numeric: tabular-nums">{{ lab.time }}</span>
+</a>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 128px 32px 0; box-sizing: border-box">
+<div style="background: #FAFCFC; border-radius: 6px; padding: clamp(28px, 5vw, 64px); display: flex; flex-wrap: wrap; gap: 48px 72px; box-shadow: 0 30px 60px -48px rgba(23,36,44,.5)">
+<div style="flex: 1 1 340px; display: flex; flex-direction: column; gap: 20px; align-items: flex-start">
+<h2 style="margin: 0; font-size: 40px; line-height: 1.1; font-weight: 560; font-stretch: 114%; letter-spacing: -0.025em; text-wrap: balance">One outage, four interviews</h2>
+<p style="margin: 0; color: #3F525C">The same broken system asks different things of an entry-level engineer and a staff engineer. Practise at your level, then try the next one.</p>
+<a href="Setup.dc.html" style="background: #17242C; color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 3px">Set up an interview</a>
+</div>
+<ol style="flex: 2 1 480px; margin: 0; padding: 0; list-style: none">
+<li style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 0 0 20px"><strong style="flex: 0 0 96px; font-weight: 650">Entry</strong><span style="flex: 1 1 280px">Finds evidence before changing anything, and explains how they checked.</span></li>
+<li style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 0; border-top: 1px solid #C3CED2"><strong style="flex: 0 0 96px; font-weight: 650">Mid</strong><span style="flex: 1 1 280px">Fixes the cause, then proves the fix by replaying the failure.</span></li>
+<li style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 0; border-top: 1px solid #C3CED2"><strong style="flex: 0 0 96px; font-weight: 650">Senior</strong><span style="flex: 1 1 280px">Asks why nobody was warned, and builds the signal that was missing.</span></li>
+<li style="display: flex; flex-wrap: wrap; gap: 4px 32px; padding: 20px 0 0; border-top: 1px solid #C3CED2"><strong style="flex: 0 0 96px; font-weight: 650">Staff</strong><span style="flex: 1 1 280px">Finds which other systems share the weakness, and sets a standard teams will follow.</span></li>
+</ol>
+</div>
+</section>
+
+<section style="max-width: 1200px; margin: 0 auto; padding: 128px 32px 96px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 32px 72px">
+<div style="flex: 1 1 340px">
+<h2 style="margin: 0 0 16px; font-size: 40px; line-height: 1.1; font-weight: 560; font-stretch: 114%; letter-spacing: -0.025em">Runs on your machine</h2>
+<p style="margin: 0; color: #3F525C">You need Docker. Your files and answers stay with you.</p>
+</div>
+<div style="flex: 2 1 480px; min-width: 0; background: #17242C; color: #FFFFFF; border-radius: 6px; padding: 28px 32px; font-family: 'Spline Sans Mono', monospace; font-size: 16px; line-height: 2; overflow-wrap: anywhere">
+<div>refault start backups-that-never-ran</div>
+<div>refault ui</div>
+</div>
+</section>
+
+<footer style="max-width: 1200px; margin: 0 auto; padding: 32px; box-sizing: border-box; border-top: 1px solid #C3CED2; color: #4A5D67; font-size: 15px">Labs are inspired by public post-mortems and are not endorsed by the companies involved.</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":2640}}'>
+class Component extends DCLogic {
+renderVals() {
+return { labs: [
+{ title: 'Backups that never ran', summary: 'Every backup says completed. Prove you can restore one before tomorrow\u2019s migration.', track: 'DevOps', time: '40 min' },
+{ title: 'The disk that filled itself', summary: 'Saving fails because the disk is full. It was emptied last week, and it filled again.', track: 'DevOps', time: '40 min' },
+{ title: 'Small transactions, empty pool', summary: 'The database is barely working, yet ticket scans fail every time the doors open.', track: 'Python', time: '45 min' },
+{ title: 'The blip that would not end', summary: 'The counts service stalled for a few seconds. Long after it came back, pages still show no counts.', track: 'Python', time: '45 min' },
+{ title: 'Stuck at the dock', summary: 'Bike unlocks work for a few seconds, fail, then work again. Nothing was deployed.', track: 'Go', time: '45 min' }
+] };
+}
+}
+</script>
+</body>
+</html>
