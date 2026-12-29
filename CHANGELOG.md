@@ -56,6 +56,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   fail while every fare server is up, with four checks and a reference fix.
 - Ninth lab, "The rollback made it worse" (Python, senior level): a release fails
   and the rollback fails harder, with four checks and a reference fix.
+- Tenth lab, "The address book went blank" (Go, senior level): two workers race
+  and a record ends up with no addresses, with four checks and a reference fix.
 
 ### Changed
 

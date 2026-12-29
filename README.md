@@ -53,6 +53,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 | [Up and down every minute](labs/up-and-down-every-minute/BRIEF.md) | Go | 40 min |
 | [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | Go | 45 min |
 | [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | Python | 50 min |
+| [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | Go | 60 min |
 
 ## Repository
 
