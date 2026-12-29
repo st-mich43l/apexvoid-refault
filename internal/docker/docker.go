@@ -60,6 +60,11 @@ func (p Project) Destroy(ctx context.Context) error {
 	return p.stream(ctx, "down", "--volumes", "--remove-orphans")
 }
 
+// Remove destroys the project and the images that were built for it.
+func (p Project) Remove(ctx context.Context) error {
+	return p.stream(ctx, "down", "--volumes", "--remove-orphans", "--rmi", "local")
+}
+
 func (p Project) Status(ctx context.Context) error { return p.stream(ctx, "ps", "--all") }
 
 func (p Project) Logs(ctx context.Context, services ...string) error {

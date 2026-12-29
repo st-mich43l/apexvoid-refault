@@ -15,6 +15,7 @@ import (
 	refault "github.com/st-mich43l/apexvoid-refault"
 	"github.com/st-mich43l/apexvoid-refault/internal/diff"
 	"github.com/st-mich43l/apexvoid-refault/internal/docker"
+	"github.com/st-mich43l/apexvoid-refault/internal/interview"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 	"github.com/st-mich43l/apexvoid-refault/internal/practice"
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
@@ -37,6 +38,9 @@ Work on a lab
   check                Replay the failure and test your fix
   solution [--yes]     Compare your files with the reference fix
 
+Practise an interview
+  interview            Start one; "refault interview help" shows its commands
+
 Manage it
   status               Show your progress and the running containers
   stop                 Stop the lab and keep your work
@@ -52,6 +56,10 @@ type App struct {
 	labs   []*lab.Lab
 	state  *state.State
 	prefix string // Keeps verify-lab projects apart from the learner's.
+
+	reader *bufio.Reader            // One reader for the prompts of an interview.
+	clock  func() interview.Reading // Set by tests.
+	pick   func(n int) int          // Set by tests.
 }
 
 // ErrChecksFailed makes the process exit with 1 without printing an error.
@@ -89,6 +97,8 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.list()
 	case "start":
 		return a.start(ctx, rest)
+	case "interview": // Separate from the learner's labs and their progress.
+		return a.interview(ctx, rest)
 	case "verify-lab": // For CI: proves the broken state fails and the fix passes.
 		return a.verify(ctx, rest)
 	}
@@ -213,7 +223,10 @@ func (a *App) shell(ctx context.Context, l *lab.Lab, args []string) error {
 	if len(args) > 0 {
 		service = args[0]
 	}
-	err := a.project(l).Shell(ctx, service)
+	return shellError(a.project(l).Shell(ctx, service))
+}
+
+func shellError(err error) error {
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() != 1 {
 		return nil // The status of the learner's last command, not a refault error.
@@ -428,34 +441,46 @@ func (a *App) check(ctx context.Context, l *lab.Lab, _ []string) error {
 }
 
 func (a *App) runChecks(ctx context.Context, l *lab.Lab) (failed int, err error) {
-	p := a.project(l)
+	results, err := a.runCheckList(ctx, a.project(l), l, l.Checks)
+	for _, passed := range results {
+		if !passed {
+			failed++
+		}
+	}
+	return failed, err
+}
+
+// runCheckList applies the files in the project's folder and runs the checks,
+// reporting each one as it goes.
+func (a *App) runCheckList(ctx context.Context, p docker.Project, l *lab.Lab, checks []lab.Check) ([]bool, error) {
 	quiet := p
 	var log strings.Builder
 	quiet.Out = &log
 	fmt.Fprintln(a.Out, "Applying your changes and replaying the failure...")
 	if err := quiet.Up(ctx); err != nil {
-		return 0, fmt.Errorf("the lab did not start with your changes: %w\n%s", err, log.String())
+		return nil, fmt.Errorf("the lab did not start with your changes: %w\n%s", err, log.String())
 	}
-	for _, c := range l.Checks {
+	var results []bool
+	for _, c := range checks {
 		script, err := l.CheckScript(c)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 		passed, output, err := p.Exec(ctx, c.Service, script)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
+		results = append(results, passed)
 		if passed {
 			fmt.Fprintf(a.Out, "PASS  %s\n", c.Title)
 			continue
 		}
-		failed++
 		fmt.Fprintf(a.Out, "FAIL  %s\n", c.Title)
 		for _, line := range strings.Split(output, "\n") {
 			fmt.Fprintf(a.Out, "      %s\n", line)
 		}
 	}
-	return failed, nil
+	return results, nil
 }
 
 func (a *App) postmortem(l *lab.Lab) error {
