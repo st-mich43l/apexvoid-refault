@@ -1,0 +1,83 @@
+# A one-node Kubernetes cluster and a shell to work in it. Neither can reach the
+# internet. The node is not a privileged container, but it has wide permissions,
+# and it does not start without them.
+x-common: &common
+  build: ./node
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  cluster:
+    <<: *common
+    command:
+      - server
+      - --node-name=node
+      - --disable=traefik,servicelb,metrics-server,local-storage
+      - --disable-cloud-controller
+      - --disable-helm-controller
+      - --tls-san=cluster
+      - --write-kubeconfig=/shared/kubeconfig
+      - --write-kubeconfig-mode=0644
+      - --kubelet-arg=feature-gates=KubeletInUserNamespace=true
+      - --kube-proxy-arg=conntrack-max-per-core=0
+      - --kube-proxy-arg=conntrack-tcp-timeout-established=0s
+      - --kube-proxy-arg=conntrack-tcp-timeout-close-wait=0s
+    cap_add: [SYS_ADMIN, NET_ADMIN, SYS_RESOURCE, SYS_PTRACE]
+    security_opt: [seccomp=unconfined, apparmor=unconfined]
+    devices: ["/dev/null:/dev/kmsg"]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv4.conf.all.route_localnet: "1"
+    tmpfs: [/run, /var/run]
+    volumes:
+      - rancher:/var/lib/rancher/k3s
+      - kubelet:/var/lib/kubelet
+      - cni:/var/lib/cni
+      - logs:/var/log
+      - shared:/shared
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - kubectl -n kube-system get deploy coredns -o 'jsonpath={.status.readyReplicas}' | grep -qx 1
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    mem_limit: 1900m
+    memswap_limit: 1900m
+
+  # Where you work. kubectl is ready to use.
+  shell:
+    <<: *common
+    depends_on:
+      cluster:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        sed 's/127.0.0.1/cluster/' /shared/kubeconfig > /tmp/kubeconfig
+        kubectl apply -f /work
+        touch /tmp/ready
+        exec sleep infinity
+    environment:
+      KUBECONFIG: /tmp/kubeconfig
+    volumes:
+      - ./manifests:/work:ro
+      - shared:/shared:ro
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 1s
+      retries: 60
+    mem_limit: 100m
+    memswap_limit: 100m
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  rancher:
+  kubelet:
+  cni:
+  logs:
+  shared:

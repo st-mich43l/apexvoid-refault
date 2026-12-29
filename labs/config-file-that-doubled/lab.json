@@ -5,6 +5,7 @@
   "track": "go",
   "level": "Mid",
   "minutes": 45,
+  "memory": 100,
   "skills": ["Tracing an outage that comes and goes", "Reading a Go service's logs", "Changing a live Go service", "Health checks that tell on-call what is wrong"],
   "source": {
     "name": "Cloudflare outage, November 18, 2025",

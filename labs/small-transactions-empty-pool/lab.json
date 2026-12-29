@@ -5,6 +5,7 @@
   "track": "python",
   "level": "Mid",
   "minutes": 45,
+  "memory": 400,
   "skills": ["Debugging a Python API under load", "Investigating a live PostgreSQL", "Proving a fix under load", "Alerting before users notice"],
   "source": {
     "name": "incident.io, Battling database performance, April 2023",

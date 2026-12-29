@@ -45,6 +45,7 @@ const interviewUsage = `Interview practice
   refault interview report     Show a report: [number] [--markdown]
   refault interview delete     Delete one and everything in it: <number> [--yes]
   refault interview --guide    Write a page for a friend who interviews you
+  Add --yes to agree, without being asked, to a system that needs wide permissions.
 `
 
 var skillNames = map[string]string{
@@ -248,6 +249,7 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	levelFlag := flags.String("level", "", "")
 	roundFlag := flags.String("round", "", "")
 	guide := flags.Bool("guide", false, "")
+	yes := flags.Bool("yes", false, "")
 	if err := flags.Parse(args); err != nil || flags.NArg() > 0 {
 		return errors.New("usage: refault interview --level <level> --round <round>. `refault interview help` shows the rest")
 	}
@@ -314,6 +316,11 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	labID := ""
 	if l != nil {
 		labID = l.ID
+	}
+	if round.Runs {
+		if ok, err := a.consent(l, "This interview's system", *yes); !ok {
+			return err
+		}
 	}
 	number := interview.NextID(list)
 	// Clear away what an interrupted start may have left.
@@ -799,7 +806,10 @@ func (a *App) interviewFinish(ctx context.Context, v *visit, _ []string) error {
 	if err := v.store.Save(v.r); err != nil {
 		return err
 	}
-	if v.r.Runs() {
+	switch {
+	case v.r.Runs() && v.lab.Elevated:
+		_ = v.project(io.Discard).Destroy(ctx) // The work is kept in its files.
+	case v.r.Runs():
 		_ = v.project(io.Discard).Stop(ctx) // The work and the data are kept.
 	}
 	fmt.Fprintf(a.Out, "Interview %d is finished. `refault interview report` shows how it went.\n", v.r.ID)

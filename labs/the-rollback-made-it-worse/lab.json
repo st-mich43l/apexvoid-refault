@@ -5,6 +5,7 @@
   "track": "python",
   "level": "Senior",
   "minutes": 50,
+  "memory": 200,
   "skills": [
     "Restoring service before repairing the cause",
     "Checking what an API really returned",

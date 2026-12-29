@@ -5,6 +5,7 @@
   "track": "go",
   "level": "Senior",
   "minutes": 60,
+  "memory": 200,
   "skills": [
     "Reading the logs of several workers as one story",
     "Making a check and a write one step",

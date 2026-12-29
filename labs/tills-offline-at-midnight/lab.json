@@ -5,6 +5,7 @@
   "track": "devops",
   "level": "Entry",
   "minutes": 25,
+  "memory": 100,
   "skills": [
     "Reading a client's error",
     "Inspecting a TLS connection",

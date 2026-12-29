@@ -5,6 +5,7 @@
   "track": "go",
   "level": "Mid",
   "minutes": 40,
+  "memory": 200,
   "skills": [
     "Reading a Go crash report",
     "Following one message through a system",

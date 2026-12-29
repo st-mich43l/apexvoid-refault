@@ -33,6 +33,8 @@ type Answer struct {
 type State struct {
 	Active string               `json:"active,omitempty"`
 	Labs   map[string]*Progress `json:"labs"`
+	// Agreed holds the labs whose wide permissions the learner has accepted.
+	Agreed []string `json:"agreed,omitempty"`
 
 	home string
 }

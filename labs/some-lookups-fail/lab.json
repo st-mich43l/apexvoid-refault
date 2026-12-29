@@ -5,6 +5,7 @@
   "track": "go",
   "level": "Mid",
   "minutes": 45,
+  "memory": 200,
   "skills": [
     "Reading a caught panic",
     "Tracing a bad value back to where it was made",

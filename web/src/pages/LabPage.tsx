@@ -55,6 +55,8 @@ export function LabPage({ lab }: { lab: Lab }) {
               ["Track", trackName[lab.track]],
               ["Level", lab.level],
               ["Time", `About ${lab.minutes} minutes`],
+              ["Memory", `${lab.memory} MB`],
+              ...(lab.elevated ? [["Permissions", "Runs a container with wide permissions. refault asks before it starts."]] : []),
               ["You practise", <ul className="plain">{lab.skills.map((skill) => <li key={skill}>{skill}</li>)}</ul>],
             ]}
           />
