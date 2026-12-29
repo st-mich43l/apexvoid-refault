@@ -364,7 +364,7 @@
           "examples": {
             "notYet": "Starts drawing without asking anything.",
             "good": "Asks how much may be lost and how fast the shop must be back.",
-            "strong": "Asks that, sees that a dump every hour sits right at the limit of the loss the business accepts, and asks what else must survive, such as who can restore."
+            "strong": "Asks that, sees that hourly dumps would break the 1 hour limit, since a dump takes 25 minutes and the newest finished one can be 85 minutes old, and asks who has to be able to restore."
           }
         },
         {
@@ -444,7 +444,7 @@
           "examples": {
             "notYet": "Accepts every number without comment.",
             "good": "Checks the loss and recovery times against the dump and restore times.",
-            "strong": "Says that 50 minutes of restore leaves little of the 2 hours for finding out and deciding, names what else takes time, and takes the question back to whoever owns it."
+            "strong": "Says that a 50 minute restore leaves 70 minutes of the 2 hours to notice, decide and check, that the restore grows with the database, and takes that back to whoever owns the numbers."
           }
         },
         {
