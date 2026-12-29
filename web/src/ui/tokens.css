@@ -1,0 +1,28 @@
+/* The values from docs/design/README.md. The website and `refault ui` share them. */
+:root {
+  --porcelain: #edf1f2; /* page ground */
+  --paper: #fafcfc; /* one raised surface at a time */
+  --graphite: #17242c; /* text, main buttons, instrument panels */
+  --slate: #3f525c; /* secondary text */
+  --rule: #c3ced2; /* dividing lines on a light ground */
+  --signal: #ffc72c; /* only the one thing that needs attention */
+  --petrol: #0e5c73; /* link hover and focus on a light ground */
+  --control: #8a9ba3; /* borders of controls */
+
+  /* On graphite. */
+  --on-dark: #dce6e9;
+  --on-dark-muted: #b9c8ce;
+  --on-dark-rule: #3a4e58;
+  --on-dark-grid: #31454f;
+  --trace: #8fb9c6;
+
+  --sans: "Archivo Variable", system-ui, sans-serif;
+  --mono: "Commit Mono", ui-monospace, monospace;
+  --width: 1200px;
+  --gutter: 32px;
+  --radius-control: 3px;
+  --radius-panel: 6px;
+  --shadow: 0 30px 60px -44px rgba(23, 36, 44, 0.55);
+  --motion: 150ms;
+  color-scheme: light;
+}

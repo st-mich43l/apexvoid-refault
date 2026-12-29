@@ -5,7 +5,7 @@
   "track": "devops",
   "level": "Junior to mid",
   "minutes": 40,
-  "skills": ["PostgreSQL backup and restore", "Shell error handling", "Monitoring for missing data"],
+  "skills": ["PostgreSQL backup and restore", "Shell scripting", "Monitoring for missing data"],
   "source": {
     "name": "GitLab database outage, January 31, 2017",
     "url": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/"
