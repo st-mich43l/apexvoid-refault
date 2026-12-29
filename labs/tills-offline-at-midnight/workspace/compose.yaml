@@ -1,0 +1,69 @@
+# Every key is made inside the lab when it first starts, and is kept on the lab's
+# own volumes. Nothing touches the certificates your own machine trusts.
+x-common: &common
+  build: ./base
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:size=8m
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  ca:
+    <<: *common
+    command: ["sh", "/admin/run.sh"]
+    volumes:
+      - ./ca:/admin:ro
+      - ./tills:/tills:ro
+      - ./monitor:/monitor:ro
+      - vault:/vault
+      - keys:/keys
+      - public:/public
+    mem_limit: 150m
+    healthcheck:
+      test: ["CMD", "test", "-f", "/vault/ready"]
+      interval: 1s
+      retries: 60
+
+  head-office:
+    <<: *common
+    command: ["python", "-u", "/app/server.py"]
+    depends_on:
+      ca:
+        condition: service_healthy
+    volumes:
+      - ./head-office:/app:ro
+      - keys:/keys:ro
+      - public:/public:ro
+    mem_limit: 120m
+
+  tills:
+    <<: *common
+    command: ["python", "-u", "/app/till.py"]
+    depends_on:
+      head-office:
+        condition: service_started
+    volumes:
+      - ./tills:/app:ro
+      - public:/public:ro
+    mem_limit: 80m
+
+  monitor:
+    <<: *common
+    command: ["sh", "/app/run.sh"]
+    depends_on:
+      ca:
+        condition: service_healthy
+    environment:
+      WARN_DAYS: "30"
+    volumes:
+      - ./monitor:/app:ro
+      - public:/public:ro
+    mem_limit: 50m
+
+volumes:
+  vault:
+  keys:
+  public:

@@ -1,0 +1,48 @@
+x-common: &common
+  image: python:3.13.18-alpine3.25
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+services:
+  # Builds, routes and traffic. It is not ours.
+  platform:
+    <<: *common
+    command: ["python", "-u", "/app/platform.py"]
+    volumes:
+      - ./platform:/app:ro
+      - ./live:/live
+    mem_limit: 100m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/routes')"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  # Where the release tool runs. It waits for you: refault shell.
+  deploy:
+    <<: *common
+    command: ["sleep", "infinity"]
+    working_dir: /app
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    depends_on:
+      platform:
+        condition: service_healthy
+    volumes:
+      - ./deploy:/app:ro
+      - ./live:/live
+      - ./harness:/harness:ro
+    mem_limit: 150m
+
+  # Plays the people choosing seats.
+  visitors:
+    <<: *common
+    command: ["python", "-u", "/app/visitors.py"]
+    depends_on:
+      platform:
+        condition: service_healthy
+    volumes:
+      - ./visitors:/app:ro
+    mem_limit: 80m
