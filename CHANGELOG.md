@@ -57,9 +57,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   project and never touches your normal lab. `status`, `answer`, `next`, `check`,
   `shell`, `files`, `logs`, `hint`, `pause`, `resume`, `finish`, `list`, `report` and
   `delete`, and `--guide` for a friend who interviews you.
+- Interview material for the troubleshooting round: all five labs at Entry, Mid, Senior
+  and Staff. Entry requires fewer checks, and the interview says so.
 
 ### Changed
 
+- "Busy, scan again": the service now answers "busy, please scan again", so that a
+  surprise interview does not show the lab's title.
 - `refault check` no longer prints the post-mortem. It names the cause and the
   prevention, so it now comes with `refault solution`.
 - `refault reset` also clears answers, saved evidence and the recorded result.

@@ -253,75 +253,83 @@ func TestInterviewLeavesTheLearnersLabAlone(t *testing.T) {
 // Nothing shown or named during a surprise interview may give the lab away.
 func TestSurpriseSaysNothingAboutTheLab(t *testing.T) {
 	for i, l := range material(t) {
-		// Not the id: the test's temporary folder is named after the subtest.
-		t.Run(strconv.Itoa(i), func(t *testing.T) {
-			d := newDesk(t)
-			d.pick = i
-			d.must("", begin...)
-			d.must("", "status")
-			d.must("an answer\n.\n\n.\n\n.\n", "answer")
-			d.must("3\n", "next")
-			d.must("", "hint")
-			d.failChecks(true)
-			_, _ = d.run("", "check")
-			d.must("", "files")
-			d.must("", "pause")
-			d.must("", "resume")
-			d.must("", "--guide")
-			_, _ = d.run("", "report")
-			_, _ = d.run("", begin...)
-			d.must("", "list")
+		for _, level := range []string{"entry", "mid", "senior", "staff"} {
+			// Not the id: the test's temporary folder is named after the subtest.
+			t.Run(strconv.Itoa(i)+"-"+level, func(t *testing.T) {
+				d := newDesk(t)
+				d.pick = i
+				begin := []string{"--level", level, "--round", "troubleshooting"}
+				d.must("", begin...)
+				d.must("", "status")
+				// Every question, its follow-ups and its examples, and every hint.
+				for range interview.Skills {
+					d.must("an answer\n.\n\n.\n\n.\n", "answer")
+					d.must("3\n", "next")
+				}
+				for range l.Hints {
+					d.must("", "hint")
+				}
+				d.failChecks(true)
+				_, _ = d.run("", "check")
+				d.must("", "files")
+				d.must("", "pause")
+				d.must("", "resume")
+				d.must("", "--guide")
+				_, _ = d.run("", "report")
+				_, _ = d.run("", begin...)
+				d.must("", "list")
 
-			record, err := (interview.Store{Home: d.home}).Load(1)
-			if err != nil || record.Lab != l.ID {
-				t.Fatalf("the test did not get the lab it asked for: %v %v", record, err)
-			}
-			guide, err := os.ReadFile(filepath.Join(d.home, "interviews", "1", "interviewer-guide.html"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			calls, err := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
-			if err != nil {
-				t.Fatal(err)
-			}
-			everything := d.seen.String() + string(guide) + string(calls)
-			err = filepath.WalkDir(filepath.Join(d.home, "interviews"), func(name string, _ fs.DirEntry, err error) error {
-				everything += "\n" + strings.TrimPrefix(name, d.home)
-				return err
-			})
-			if err != nil {
-				t.Fatal(err)
-			}
-			flat := strings.ToLower(strings.Join(strings.Fields(everything), " "))
-			secrets := []string{l.Title, l.ID}
-			for _, q := range l.Questions {
-				for _, o := range q.Options {
-					if q.Stage == lab.StageCause && o.Correct {
-						secrets = append(secrets, strings.TrimRight(o.Text, "."))
-					}
+				record, err := (interview.Store{Home: d.home}).Load(1)
+				if err != nil || record.Lab != l.ID {
+					t.Fatalf("the test did not get the lab it asked for: %v %v", record, err)
 				}
-			}
-			for _, secret := range secrets {
-				if strings.Contains(flat, strings.ToLower(secret)) {
-					t.Errorf("%q (%s) appears during the interview", secret, l.ID)
+				guide, err := os.ReadFile(filepath.Join(d.home, "interviews", "1", "interviewer-guide.html"))
+				if err != nil {
+					t.Fatal(err)
 				}
-			}
-			// The same for what the lab's own files would show in its containers.
-			err = fs.WalkDir(refault.Labs, "labs/"+l.ID+"/workspace", func(name string, e fs.DirEntry, err error) error {
-				if err != nil || e.IsDir() {
+				calls, err := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
+				if err != nil {
+					t.Fatal(err)
+				}
+				everything := d.seen.String() + string(guide) + string(calls)
+				err = filepath.WalkDir(filepath.Join(d.home, "interviews"), func(name string, _ fs.DirEntry, err error) error {
+					everything += "\n" + strings.TrimPrefix(name, d.home)
 					return err
+				})
+				if err != nil {
+					t.Fatal(err)
 				}
-				text, err := fs.ReadFile(refault.Labs, name)
-				for _, secret := range secrets {
-					if strings.Contains(strings.ToLower(string(text)), strings.ToLower(secret)) {
-						t.Errorf("%s holds %q", name, secret)
+				flat := strings.ToLower(strings.Join(strings.Fields(everything), " "))
+				secrets := []string{l.Title, l.ID}
+				for _, q := range l.Questions {
+					for _, o := range q.Options {
+						if q.Stage == lab.StageCause && o.Correct {
+							secrets = append(secrets, strings.TrimRight(o.Text, "."))
+						}
 					}
 				}
-				return err
+				for _, secret := range secrets {
+					if strings.Contains(flat, strings.ToLower(secret)) {
+						t.Errorf("%q (%s) appears during the interview", secret, l.ID)
+					}
+				}
+				// The same for what the lab's own files would show in its containers.
+				err = fs.WalkDir(refault.Labs, "labs/"+l.ID+"/workspace", func(name string, e fs.DirEntry, err error) error {
+					if err != nil || e.IsDir() {
+						return err
+					}
+					text, err := fs.ReadFile(refault.Labs, name)
+					for _, secret := range secrets {
+						if strings.Contains(strings.ToLower(string(text)), strings.ToLower(secret)) {
+							t.Errorf("%s holds %q", name, secret)
+						}
+					}
+					return err
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
 			})
-			if err != nil {
-				t.Fatal(err)
-			}
-		})
+		}
 	}
 }

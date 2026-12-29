@@ -1,0 +1,329 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through one gateway service, which is yours. Since this morning unlocking works for a few seconds, then fails for a few seconds, over and over. Riders cannot get bikes out. Nothing has been deployed to the gateway, and someone is sure it is an attack. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "bad-files",
+        "good-files"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Accepts the attack story and looks for strange riders.",
+            "good": "Reads the gateway's log around a moment when unlocks stop.",
+            "strong": "Reads the last thing logged before each restart and compares its time with the riders' failures and with what else changed then."
+          },
+          "alsoAccept": [
+            "Watching the riders' log first to see the rhythm of the failures is just as good."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why does the gateway keep stopping? What did you see that tells you so?",
+          "followUps": [
+            "Why does it work again after a while?"
+          ],
+          "examples": {
+            "notYet": "Says it is overloaded, without showing anything.",
+            "good": "Shows the panic: the file has 240 signals and there is room for 200, and the publisher sometimes writes 240.",
+            "strong": "Adds that the good and bad files take turns every few seconds, which is why it comes and goes, and that a restart reads the same file again."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you check that it worked?",
+          "followUps": [
+            "Why not make the room bigger?"
+          ],
+          "examples": {
+            "notYet": "Raises the limit so that the big file fits.",
+            "good": "Makes the gateway turn a bad file down and keep the good rules it has, and watches riders through several new files.",
+            "strong": "Also looks inside the big file, sees that every signal is listed twice, so it is wrong and not merely large, and checks that good new files are still taken."
+          },
+          "alsoAccept": [
+            "Refusing the file for its duplicate names or for its count are both right; doing both is safest."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What could have told somebody what was wrong?",
+          "followUps": [
+            "The gateway now copes with a bad file. Who finds out?"
+          ],
+          "examples": {
+            "notYet": "Says riders will complain.",
+            "good": "Says to alert when the gateway keeps restarting, or when it refuses a file.",
+            "strong": "Says the gateway should report that the newest file is not the one in use, because after the fix nothing else would show it."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a colleague who has not seen it what happened and where things stand.",
+          "followUps": [
+            "They ask: was it an attack?"
+          ],
+          "examples": {
+            "notYet": "Says \"a bug, fixed\".",
+            "good": "Says riders could not unlock, a published file the gateway could not hold crashed it, and what changed.",
+            "strong": "Says plainly that nothing showed an attack, what did show the cause, and that the publisher still needs to hear about its file."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through one gateway service, which is yours. Since this morning unlocking works for a few seconds, then fails for a few seconds, over and over. Riders cannot get bikes out. Nothing has been deployed to the gateway, and someone is sure it is an attack.",
+      "checks": [
+        "bad-files",
+        "good-files",
+        "refusal-visible",
+        "restart"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "It comes and goes. How do you find out what changes between the good moments and the bad?",
+          "followUps": [
+            "What would tell an attack apart from something of your own?"
+          ],
+          "examples": {
+            "notYet": "Looks at traffic only, or restarts the gateway and waits.",
+            "good": "Puts the gateway's log beside the publisher's and the riders' and lines up the times.",
+            "strong": "Lines up the logs, reads the panic, then opens the published file during a bad spell and counts its names and its different names."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why does the gateway keep going down?",
+          "followUps": [
+            "Why does restarting not help?",
+            "Why does the whole process die, and not one request?"
+          ],
+          "examples": {
+            "notYet": "Says the publisher broke, and stops there.",
+            "good": "Says the gateway trusts the file, panics when it does not fit, and each new process reads the same file.",
+            "strong": "Adds that nothing recovers a panic in the reload loop, so it ends the whole process, that nothing keeps a last good copy, and that the publisher's fault is only the trigger."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change. How do you know it holds?",
+          "followUps": [
+            "What if the gateway restarts while the bad file is published?",
+            "What could your change break?"
+          ],
+          "examples": {
+            "notYet": "Catches the panic and carries on without saying what is in use.",
+            "good": "Checks the file before using it, returns an error, keeps the rules in use, and tests good and bad files.",
+            "strong": "Also keeps the last good file somewhere a restart can read it, written in one step, answers 503 when there has never been one, and names the risk of riding on old rules unnoticed."
+          },
+          "alsoAccept": [
+            "Recovering from the panic is acceptable only if the old rules stay in use and the refusal is reported."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would tell the person on call what is wrong, before riders do?",
+          "followUps": [
+            "Would a restart count have shown it here?"
+          ],
+          "examples": {
+            "notYet": "Proposes an alert on CPU or memory.",
+            "good": "Proposes a health answer that fails while the newest file is refused, and a log line naming the version.",
+            "strong": "Proposes that signal and knows the limits of the others: the process is restarted inside its container, so the container's restart count stays at zero, and the plain health check answers whenever the process is up."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "The operations lead believes it is an attack. Tell them what it is.",
+          "followUps": [
+            "They ask what you will say to the signals team."
+          ],
+          "examples": {
+            "notYet": "Says it is not an attack, with no evidence.",
+            "good": "Explains that a published file was too big and crashed the gateway, and that it now keeps the last good one.",
+            "strong": "Shows the evidence that rules out their theory, says what riders will see now, and describes what to ask the signals team without blaming them: the duplicates, the times, and a request to check before publishing."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through one gateway service, which is yours. Since this morning unlocking works for a few seconds, then fails for a few seconds, over and over. Riders cannot get bikes out. Nothing has been deployed to the gateway, and someone is sure it is an attack. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "bad-files",
+        "good-files",
+        "refusal-visible",
+        "restart"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Riders are stuck now. What do you do in the first ten minutes, before you have a fix?",
+          "followUps": [
+            "How do you undo it, and when?"
+          ],
+          "examples": {
+            "notYet": "Restarts the gateway again and again, or blocks traffic on the attack theory.",
+            "good": "Stops the bad file from reaching the gateway, or puts a known good file in its place.",
+            "strong": "Looks long enough to see the file is the trigger, then pins a known good copy where the gateway reads from or has the publisher paused by its owners, says that riders are now on frozen rules, and notes how to undo it."
+          },
+          "alsoAccept": [
+            "Asking the signals team to stop publishing is as good as pinning the file, if they do not wait long for an answer."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did one team's file stop every unlock, and why was nobody told what was wrong?",
+          "followUps": [
+            "Why did it look like an attack?"
+          ],
+          "examples": {
+            "notYet": "Puts it all on the database change.",
+            "good": "Says the gateway treated its own company's file as safe, and a failure to load it was fatal.",
+            "strong": "Separates the trigger from why it spread: an assumption that internal input is always valid, a fatal error where a refusal was possible, no kept copy, and a supervisor that hid the restarts. Says the recovering and failing made it look deliberate."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you trade away, and what did you decide against?",
+          "followUps": [
+            "How long may the gateway run on old rules?"
+          ],
+          "examples": {
+            "notYet": "Says keeping the last good file has no downside.",
+            "good": "Says riders are now scored on older signals while a file is refused, which is why it has to be visible.",
+            "strong": "Weighs serving old rules against refusing unlocks, says who owns that choice for a fraud check, sets how old is too old, and rejects a higher limit because the doubled file would be accepted and each rider's score doubles."
+          },
+          "alsoAccept": [
+            "Choosing to refuse unlocks after some age is defensible if the business owner agrees and they say so."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you alert on, at what threshold, and what false alarms would you accept?",
+          "followUps": [
+            "Who is paged: you or the signals team?"
+          ],
+          "examples": {
+            "notYet": "Alerts on every log error.",
+            "good": "Alerts when the newest file has been refused for longer than one publishing cycle or so.",
+            "strong": "Alerts on the age of the rules in use and on refusals that persist, warns the publisher's team as well as their own, and accepts missing a single bad file that the next good one replaces."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the incident summary for leadership.",
+          "followUps": [
+            "They ask whether it can happen again tomorrow."
+          ],
+          "examples": {
+            "notYet": "Writes a timeline of commands.",
+            "good": "States the effect on riders, the trigger, the fix and the follow-ups.",
+            "strong": "States the effect and how long it lasted as far as known, the cause as a chain without blaming a person, what is now protected, what is not, such as the publisher itself, and who owns each next step."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Orchard Bikes runs a city bike-share, and every unlock goes through one gateway service, which is yours. Since this morning unlocking works for a few seconds, then fails for a few seconds, over and over. Riders cannot get bikes out. Nothing has been deployed to the gateway, and someone is sure it is an attack. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "bad-files",
+        "good-files",
+        "refusal-visible",
+        "restart"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other places where one team's generated file can stop another's service?",
+          "followUps": [
+            "Which would you look at first?"
+          ],
+          "examples": {
+            "notYet": "Plans to search the code for panic.",
+            "good": "Lists the files and feeds that services load while running and asks what happens when each is wrong.",
+            "strong": "Lists what is pushed into running services, starting with those on the path of every request, and asks each owner to show what a bad one does, preferably by trying it."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond this gateway?",
+          "followUps": [
+            "How is this different from a bad deploy?"
+          ],
+          "examples": {
+            "notYet": "Calls it a missing check.",
+            "good": "Says configuration was trusted more than user input and went everywhere at once.",
+            "strong": "Says that data changes reach production without the care a code change gets: no checks, no gradual rollout, no quick way back. Notes that the producer and the consumer never agreed the limit."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for generated configuration, and what does it cost?",
+          "followUps": [
+            "Who checks: the team that publishes or the team that reads?"
+          ],
+          "examples": {
+            "notYet": "Makes one team approve every file.",
+            "good": "Requires readers to validate and keep the last good version.",
+            "strong": "Requires checks on both sides with a written limit, keeping the last good version and saying when it is in use, and gradual rollout for what can stop a main path. Says what that costs in speed for teams who publish often."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know that every consumer really keeps a last good version?",
+          "followUps": [
+            "What would you do about one that cannot?"
+          ],
+          "examples": {
+            "notYet": "Asks teams to tick a box.",
+            "good": "Has each team test with a broken file and report the result.",
+            "strong": "Makes feeding a bad file part of each service's tests or a scheduled exercise, shows which have not passed, and gives the exceptions an owner and a date."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask for the time to do this. What will you not fix?",
+          "followUps": [
+            "Another team says their files are never wrong."
+          ],
+          "examples": {
+            "notYet": "Argues that the outage speaks for itself.",
+            "good": "Explains the risk with this example and proposes an order of work.",
+            "strong": "Frames it as protecting the paths that stop the business, starts with those, leaves low-risk files alone with the reason, and answers the confident team with a test rather than an argument."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Unlocks worked for a few seconds, then failed for a few, with nothing deployed.",
+    "found": "A published file listed every signal twice, the gateway panicked because it had room for 200, and each restart read the same file.",
+    "changed": "Checked the file before use, kept the last good one across restarts, and reported when the newest had been refused.",
+    "next": "Alert when the rules in use fall behind, and check the file where it is produced too."
+  }
+}

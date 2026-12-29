@@ -46,7 +46,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 refault interview --level mid --round troubleshooting
 ```
 
-You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. So far only the Mid troubleshooting round of one lab is written, so with one lab to choose from the name hides less than it will later.
+You get a lab you have not passed, against a clock, under a neutral name: its title and cause stay hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. The troubleshooting round is written for the five labs below at all four levels (Entry, Mid, Senior and Staff). The other rounds are not written yet.
 
 | Command | What it does |
 | --- | --- |

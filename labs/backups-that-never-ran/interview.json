@@ -1,5 +1,91 @@
 {
   "troubleshooting": {
+    "entry": {
+      "opening": "Paperlane sells stationery online. Its orders are in one PostgreSQL database, and a small container backs it up on a schedule. Tomorrow morning the database moves to new hardware, and the last item on the checklist is yours: confirm that we can restore from backup. The backup log says \"completed\" on every run, and the container is marked healthy. Nobody has ever restored one of these backups. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "valid-backup",
+        "loud-failure"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Takes the \"completed\" line as proof, or starts changing files before looking at what a run produced.",
+            "good": "Looks in /backups at the files and their sizes, then reads the script that writes the log line.",
+            "strong": "Says what each look would settle: the size shows whether anything was written, the script shows what \"completed\" really depends on. Says before touching the data what they would ask about first."
+          },
+          "alsoAccept": [
+            "Starting from the script and then looking at the files is just as good."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, what is going wrong? What did you see that tells you so?",
+          "followUps": [
+            "Why does the log still say \"completed\"?"
+          ],
+          "examples": {
+            "notYet": "Guesses a reason, such as the password or the disk, without pointing at anything the system printed.",
+            "good": "Shows the error from pg_dump about the server's version and the empty file, and says that the script prints \"completed\" whatever pg_dump does.",
+            "strong": "Does that, and keeps what was seen apart from what is assumed, naming one thing they would still like to confirm."
+          },
+          "alsoAccept": [
+            "Finding the mismatch by running pg_dump by hand instead of reading the error file is just as good."
+          ]
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you check that it worked?",
+          "followUps": [
+            "What did your check not test?"
+          ],
+          "examples": {
+            "notYet": "Says it works because the log or the status looks right.",
+            "good": "Runs a backup, looks at the size of the new file, and makes a failed run exit with an error and leave no dump.",
+            "strong": "Tries a failure on purpose as well as a success, and says plainly that a file of the right size has not been shown to restore."
+          },
+          "alsoAccept": [
+            "Saying that they ran the interview's checks and reading what each one tried is a fair answer, if they can say what it proved."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What could have warned somebody earlier?",
+          "followUps": [
+            "Who would have seen the warning?"
+          ],
+          "examples": {
+            "notYet": "Says that somebody should read the logs more often.",
+            "good": "Says an alert when the newest backup is empty or too old.",
+            "strong": "Says an alert on the backup itself and not on what the job says about itself, and names who receives it."
+          },
+          "alsoAccept": [
+            "Restoring a backup by hand every so often is a good answer too, when they say how often."
+          ]
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a colleague who has not seen it what happened and where things stand.",
+          "followUps": [
+            "They ask: are we safe now?"
+          ],
+          "examples": {
+            "notYet": "Lists commands in the order they were run, or says \"fixed\" and stops.",
+            "good": "Says there was no usable backup, why, what has changed and what was tried.",
+            "strong": "Also says what they are not sure of yet and who they would ask to look at it."
+          }
+        }
+      ]
+    },
     "mid": {
       "opening": "Paperlane sells stationery online. Its orders are in one PostgreSQL database, and a small container backs it up on a schedule. Tomorrow morning the database moves to new hardware, and the last item on the checklist is yours: confirm that we can restore from backup. The backup log says \"completed\" on every run, and the container is marked healthy. Nobody has ever restored one of these backups.",
       "checks": [
@@ -91,6 +177,168 @@
           "alsoAccept": [
             "Advising a delay is as good as advising to go ahead, when the reason is stated."
           ]
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Paperlane sells stationery online. Its orders are in one PostgreSQL database, and a small container backs it up on a schedule. Tomorrow morning the database moves to new hardware, and the last item on the checklist is yours: confirm that we can restore from backup. The backup log says \"completed\" on every run, and the container is marked healthy. Nobody has ever restored one of these backups. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "valid-backup",
+        "loud-failure",
+        "restore",
+        "stale-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The move is tomorrow. Before you look for the cause, what do you do to protect the data?",
+          "followUps": [
+            "How do you know that what you just did protects it?"
+          ],
+          "examples": {
+            "notYet": "Starts debugging the backup job while there is still no copy of the data anywhere.",
+            "good": "Takes one dump by hand early, and checks that it is not empty before relying on it.",
+            "strong": "Takes a dump now with the database's own pg_dump, restores it into a scratch database and compares what is in it, then turns to the job. Says that until this is done the move must not start."
+          },
+          "alsoAccept": [
+            "Stopping the move first and then investigating is just as good, if they say what has to be true to restart it.",
+            "A volume or disk snapshot is a fair first copy if they say it still has to be tested."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why is there no usable backup, and why was nobody warned?",
+          "followUps": [
+            "Which of these faults would come back after a fix to only one of them?"
+          ],
+          "examples": {
+            "notYet": "Gives the version mismatch as the whole story.",
+            "good": "Separates the client that is older than the server, the script that hides the failure and the health check that always passes.",
+            "strong": "Separates them, and says which one caused today's failure and which two let it go unseen for any length of time. Says that nobody ever restoring a backup is why none of the three was noticed."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you trade away with your fix, and what did you decide against?",
+          "followUps": [
+            "What would have to change at the next database upgrade?"
+          ],
+          "examples": {
+            "notYet": "Says there is no downside.",
+            "good": "Names that the client must now be upgraded together with the server, and that a failed run now leaves no file at all.",
+            "strong": "Weighs a choice and says why: for example checking each dump by reading its contents list is cheap but reads only the list, and a restore proves it but costs time and space. Says what they would run on every backup and what on a schedule."
+          },
+          "alsoAccept": [
+            "Deciding to restore every single backup is defensible for a small database, when they say what it costs."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you alert on, at what threshold, and what false alarms would you accept?",
+          "followUps": [
+            "What does the person do when it fires at 3 in the morning?"
+          ],
+          "examples": {
+            "notYet": "Alerts on the job exiting with an error, and nothing else.",
+            "good": "Alerts on the age and readability of the newest backup, with a threshold tied to how often it runs.",
+            "strong": "Sets the age from how much data the business can afford to lose, expects one missed run without waking anybody if that allows, alerts when the signal itself stops arriving, and names the first step for whoever is woken."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the message to the person who owns the move, before you have finished.",
+          "followUps": [
+            "They say the move cannot slip. What do you tell them?"
+          ],
+          "examples": {
+            "notYet": "Waits until everything is fixed to say anything, or describes the debugging.",
+            "good": "Says that there is no working backup yet, what is being done and when they will hear again.",
+            "strong": "Leads with the decision and the risk: what would be lost if the move went wrong now, what will be true and by when, and what they would be accepting by going ahead early. Gives a time for the next message."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Paperlane sells stationery online. Its orders are in one PostgreSQL database, and a small container backs it up on a schedule. Tomorrow morning the database moves to new hardware, and the last item on the checklist is yours: confirm that we can restore from backup. The backup log says \"completed\" on every run, and the container is marked healthy. Nobody has ever restored one of these backups. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "valid-backup",
+        "loud-failure",
+        "restore",
+        "stale-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find out which other systems in the company are in the same state?",
+          "followUps": [
+            "Where would you not trust the answer you get back?"
+          ],
+          "examples": {
+            "notYet": "Plans to read every backup script personally, or assumes this one is an exception.",
+            "good": "Asks each team for the date of the last restore that was tried, and starts with the data that matters most.",
+            "strong": "Asks for evidence, not assurances: the last restore that worked, by whom and how long it took. Orders the systems by what losing them would cost, and treats \"never\" or \"not known\" as the finding."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond this one script?",
+          "followUps": [
+            "Where else would you expect the same thing?"
+          ],
+          "examples": {
+            "notYet": "Calls it a scripting mistake by whoever wrote it.",
+            "good": "Says that a job reported its own success and nothing checked the result.",
+            "strong": "Says that the thing relied on was never exercised, so it could be broken for any length of time, and names others like it: failover, certificate renewal, alerts that have never fired. Looks at how the work is arranged, not who erred."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for backups, and what does it cost the teams?",
+          "followUps": [
+            "How would a team with no time meet it?"
+          ],
+          "examples": {
+            "notYet": "Requires everyone to use this script.",
+            "good": "Requires every datastore to have an owner, an alert on backup age and a restore tried regularly.",
+            "strong": "Sets a small outcome-based standard, such as how much may be lost and how long recovery may take, proven by a restore on a schedule. States the cost in storage, compute and team time, offers a shared way to meet it, and allows a written exception with an owner."
+          },
+          "alsoAccept": [
+            "A platform service that does backups and restore tests for teams is a fine answer, if they say what the teams still own."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that the standard is still being met?",
+          "followUps": [
+            "What would you stop doing if nobody acted on the report?"
+          ],
+          "examples": {
+            "notYet": "Plans a yearly reminder or an audit by questionnaire.",
+            "good": "Publishes for each system the age of the last successful restore.",
+            "strong": "Has the evidence produced by the restore job itself, shows missing evidence as failing, reviews it where priorities are set, and says who is asked to act when it goes red."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask leadership for the time to do this. What will you leave unfixed?",
+          "followUps": [
+            "They give you a tenth of what you asked. What happens now?"
+          ],
+          "examples": {
+            "notYet": "Asks for everything to be fixed, on the strength of how bad it could have been.",
+            "good": "Explains what nearly happened, what it would cost to close, and which systems come first.",
+            "strong": "Puts it in terms of what the business could lose and for how long, asks for a defined amount of work with a first result in weeks, and names the systems whose risk they propose to accept, and who signs for that."
+          }
         }
       ]
     }
