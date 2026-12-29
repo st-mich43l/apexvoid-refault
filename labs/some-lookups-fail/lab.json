@@ -1,0 +1,162 @@
+{
+  "id": "some-lookups-fail",
+  "title": "Some lookups fail",
+  "summary": "Some fare lookups have started to fail. The fare servers are all up, and nothing was deployed.",
+  "track": "go",
+  "level": "Mid",
+  "minutes": 45,
+  "skills": [
+    "Reading a caught panic",
+    "Tracing a bad value back to where it was made",
+    "Measuring how long something took",
+    "Guarding a choice against bad input"
+  ],
+  "source": {
+    "name": "Cloudflare, How and why the leap second affected Cloudflare DNS, January 2017",
+    "url": "https://blog.cloudflare.com/how-and-why-the-leap-second-affected-cloudflare-dns/"
+  },
+  "shell": "lookup",
+  "checks": [
+    {
+      "id": "lookups",
+      "title": "Every route gets a fare through the same event that happened on the live machine",
+      "service": "lookup",
+      "script": "01-lookups.sh"
+    },
+    {
+      "id": "measured",
+      "title": "The times measured for the servers stay true, and quotes keep the machine's date",
+      "service": "lookup",
+      "script": "02-measured.sh"
+    },
+    {
+      "id": "saved",
+      "title": "The service recovers from whatever was saved before",
+      "service": "lookup",
+      "script": "03-saved.sh"
+    },
+    {
+      "id": "quicker",
+      "title": "Lookups still go to the quicker server",
+      "service": "lookup",
+      "script": "04-quicker.sh"
+    }
+  ],
+  "hints": [
+    "In `refault logs lookup`, read what the panic says, and the line of `average response` before and after the failures began. Which value could rand.Int63n not accept?",
+    "A number in that line cannot be true. Find where it is made: follow Choose back to Record, and Record back to ask.",
+    "Put `refault logs host` beside it and look at the times on each line. What happened just before the first failure?",
+    "ask subtracts two readings of the machine's time of day, sent as a number. Read what Go's time package says about monotonic clocks, and measure with something a change to the date cannot move.",
+    "Fix the measurement with time.Now and time.Since. Then make Choose safe for any saved value, and do not keep a measurement or a saved average that is not above zero."
+  ],
+  "questions": [
+    {
+      "id": "panic",
+      "stage": "evidence",
+      "prompt": "What does the panic in the lookup service's log say was wrong?",
+      "type": "value",
+      "accept": [
+        "invalid argument to Int63n",
+        "invalid argument to rand.Int63n",
+        "Int63n",
+        "rand.Int63n"
+      ],
+      "explanation": "invalid argument to Int63n: the function that picks a random number below n panics when n is not above zero."
+    },
+    {
+      "id": "server",
+      "stage": "evidence",
+      "prompt": "Which fare server has a measured time that cannot be true?",
+      "type": "value",
+      "probe": {
+        "service": "lookup",
+        "script": "negative.sh"
+      },
+      "explanation": "GET /servers, and the average response line in the log, show a north server taking less than no time."
+    },
+    {
+      "id": "event",
+      "stage": "evidence",
+      "prompt": "By how many seconds was the machine's time changed just before the failures began?",
+      "type": "value",
+      "accept": [
+        "1",
+        "-1",
+        "1.000",
+        "1s",
+        "1 second",
+        "one",
+        "one second"
+      ],
+      "explanation": "refault logs host says the clock was 1.000 s ahead and was set back. The times on the log lines jump backwards there."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do lookups still fail, although the machine's time is now right?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "fares",
+          "text": "The north fare servers answer with errors.",
+          "feedback": "Ask a north fare server yourself from the lookup service, and count which requests reach it at all."
+        },
+        {
+          "id": "stored",
+          "text": "A time measured while the clock moved was below zero, stayed in the saved average, and breaks every later choice.",
+          "correct": true
+        },
+        {
+          "id": "clock-wrong",
+          "text": "The machine's clock is still wrong.",
+          "feedback": "Read what the host's log says after the adjustment."
+        },
+        {
+          "id": "load",
+          "text": "There are more lookups than the north servers can take.",
+          "feedback": "Compare the number of lookups in the visitors' log before and after."
+        }
+      ],
+      "explanation": "A request was in flight when the time was set back one second, so its measured duration was below zero. The average kept it. Every lookup that weighs that server panics before asking it, so the average is never measured again."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "Which habit would have prevented this?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "restart",
+          "text": "Restart the service every night.",
+          "feedback": "Ask how long lookups would have failed, and what the restarted service reads when it starts."
+        },
+        {
+          "id": "monotonic",
+          "text": "Measure how long things take with a monotonic clock, and reject values that cannot be true where they are stored and used.",
+          "correct": true
+        },
+        {
+          "id": "no-sync",
+          "text": "Stop the machine from correcting its clock.",
+          "feedback": "Think about what else depends on the date being right."
+        },
+        {
+          "id": "recover",
+          "text": "Catch every panic in the request handler.",
+          "feedback": "Look at what already happens to this panic, and what the caller gets."
+        }
+      ],
+      "explanation": "The date can be changed at any moment, so it is the wrong tool for measuring a duration. A value that cannot be true should be stopped where it appears, not found later by whatever it breaks."
+    }
+  ],
+  "solution": [
+    {
+      "file": "app/main.go",
+      "why": "The duration is now measured with time.Now and time.Since, which use a monotonic clock. Nothing that happens to the machine's date can make it negative. quoted_at still shows the date, which is what it is for."
+    },
+    {
+      "file": "app/upstreams.go",
+      "why": "A saved average or a measurement that is not above zero is dropped, and the choice never passes such a number to rand.Int63n. The live service had already saved a bad average, so fixing only the measurement would leave it failing."
+    }
+  ]
+}

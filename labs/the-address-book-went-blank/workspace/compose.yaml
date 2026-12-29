@@ -1,0 +1,67 @@
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-applier: &applier
+  <<: *common
+  build: ./applier
+  image: refault-address-book-applier
+  depends_on:
+    store:
+      condition: service_healthy
+  mem_limit: 150m
+
+services:
+  # The record store. It is not ours.
+  store:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/store.py"]
+    volumes:
+      - ./store:/app:ro
+    mem_limit: 80m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8500/records')"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  applier-a:
+    <<: *applier
+    environment:
+      STORE_URL: http://store:8500
+      WORKER: a
+
+  applier-b:
+    <<: *applier
+    environment:
+      STORE_URL: http://store:8500
+      WORKER: b
+
+  # Works out new plans.
+  planner:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/planner.py"]
+    depends_on:
+      store:
+        condition: service_healthy
+    volumes:
+      - ./planner:/app:ro
+    mem_limit: 60m
+
+  # Plays the programs that need the addresses.
+  clients:
+    <<: *common
+    image: python:3.13.18-alpine3.25
+    command: ["python", "-u", "/app/clients.py"]
+    depends_on:
+      applier-a:
+        condition: service_started
+      applier-b:
+        condition: service_started
+    volumes:
+      - ./clients:/app:ro
+    mem_limit: 60m

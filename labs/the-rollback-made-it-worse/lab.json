@@ -1,0 +1,162 @@
+{
+  "id": "the-rollback-made-it-worse",
+  "title": "The rollback made it worse",
+  "summary": "A release was going out when some seat requests began to fail. The team rolled it back, and now every one fails.",
+  "track": "python",
+  "level": "Senior",
+  "minutes": 50,
+  "skills": [
+    "Restoring service before repairing the cause",
+    "Checking what an API really returned",
+    "Verifying a release before it takes traffic",
+    "Designing a rollback that needs little"
+  ],
+  "source": {
+    "name": "Cloudflare incident on October 30, 2023",
+    "url": "https://blog.cloudflare.com/cloudflare-incident-on-october-30-2023"
+  },
+  "shell": "deploy",
+  "checks": [
+    {
+      "id": "live",
+      "title": "Live requests are answered by the build that served them before the release",
+      "service": "deploy",
+      "script": "01-live.sh"
+    },
+    {
+      "id": "verified",
+      "title": "No build is given traffic before it has shown it can serve it",
+      "service": "deploy",
+      "script": "02-verified.sh"
+    },
+    {
+      "id": "rollback",
+      "title": "A rollback needs nothing that may be broken at the time",
+      "service": "deploy",
+      "script": "03-rollback.sh"
+    },
+    {
+      "id": "steps",
+      "title": "A good release still goes out in steps and reaches everything",
+      "service": "deploy",
+      "script": "04-steps.sh"
+    }
+  ],
+  "hints": [
+    "Get the shop working first. live/deploy.log says which build had all the traffic before this release, and live/routes.json can be edited by hand.",
+    "Run `refault shell`, then `python deploy.py builds`, and compare it with what GET /builds on the platform returns for each build. Which builds does the tool think it may choose from?",
+    "Read registry.py against platform.py: what does the platform do with the parameter the tool sends?",
+    "Fixing the filter is not enough: a list can be wrong again. GET /builds/<id>/ping asks the build itself.",
+    "Record the routes before a rollout moves any traffic, and have rollback put that record back without asking for the list."
+  ],
+  "questions": [
+    {
+      "id": "serving",
+      "stage": "evidence",
+      "prompt": "Which build has had all the traffic since the rollback? Give its id.",
+      "type": "value",
+      "accept": [
+        "5e2d",
+        "build 5e2d"
+      ],
+      "explanation": "live/routes.json and `deploy.py status` both show 5e2d at 100%."
+    },
+    {
+      "id": "environment",
+      "stage": "evidence",
+      "prompt": "For which environment was that build made?",
+      "type": "value",
+      "accept": [
+        "staging",
+        "stage"
+      ],
+      "explanation": "GET /builds shows 5e2d as a staging build. It has no access to the production seat store, so it answers 401."
+    },
+    {
+      "id": "parameter",
+      "stage": "evidence",
+      "prompt": "Which query parameter does the platform read to filter the builds by environment? Give its name.",
+      "type": "value",
+      "accept": [
+        "environment",
+        "?environment",
+        "environment=",
+        "environment=production",
+        "?environment=production"
+      ],
+      "explanation": "platform.py reads `environment`. The tool sends `env`, which is ignored without an error, so every build comes back."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why did the rollback make things worse?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "old-broken",
+          "text": "The release before v42 had a bug of its own.",
+          "feedback": "Find in the deploy log which build of v41 had the traffic before, and which one the rollback chose."
+        },
+        {
+          "id": "same-lookup",
+          "text": "It found its target with the same lookup as the rollout, which also returns staging builds and picks the first.",
+          "correct": true
+        },
+        {
+          "id": "too-fast",
+          "text": "It moved all the traffic at once, faster than the builds could start.",
+          "feedback": "Read what the failing requests get back. Ask whether a slow start would say that."
+        },
+        {
+          "id": "routes",
+          "text": "The platform stopped reading the routes file.",
+          "feedback": "Change the file and watch refault logs platform."
+        }
+      ],
+      "explanation": "Both commands asked for production builds with a parameter the platform ignores, and took the first build of the version. Staging builds are made first. The rollout sent 10% to one and the rollback sent everything to another."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What should a rollback be allowed to depend on?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "as-rollout",
+          "text": "The same lookup as a rollout, so that there is only one path to maintain.",
+          "feedback": "Think about what else is wrong on the day a rollback is needed."
+        },
+        {
+          "id": "record",
+          "text": "As little as possible: a record of what was serving, taken before traffic moved, and a way to set the routes.",
+          "correct": true
+        },
+        {
+          "id": "newest",
+          "text": "The newest build that passes its ping.",
+          "feedback": "Ask whether answering a ping shows that a build is the one to go back to."
+        },
+        {
+          "id": "person",
+          "text": "A person choosing the build by hand every time.",
+          "feedback": "Time how long that takes while every request fails, and ask what that person reads to choose."
+        }
+      ],
+      "explanation": "A rollback runs when something is already wrong. A record of what was working needs no search and no healthy list. The price is that it only knows the last rollout, which is why the manual route still matters."
+    }
+  ],
+  "solution": [
+    {
+      "file": "live/routes.json",
+      "why": "Service comes back first, by hand, to the build the log shows was serving before this release. This needs no tool at all."
+    },
+    {
+      "file": "deploy/registry.py",
+      "why": "The filter parameter is spelled correctly, the answer is checked, and a build is only chosen if it answers its own ping. The list may be wrong again; the build cannot pretend to reach the seat store."
+    },
+    {
+      "file": "deploy/deploy.py",
+      "why": "A rollout records the routes before it moves any traffic. A rollback puts that record back, so it works when the list is down or wrong, and after a rollout that stopped halfway."
+    }
+  ]
+}
