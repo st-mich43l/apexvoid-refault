@@ -48,6 +48,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A CI test that opens every page at three widths and fails on sideways scrolling,
   a console error, a serious accessibility problem or a control that the keyboard
   cannot reach.
+- Interview practice, the engine and the first material: `internal/interview` holds the
+  rules for levels, rounds, the clock, hidden examples, ratings and reports, and
+  `interview.json` holds a lab's questions. The first is the Mid troubleshooting round
+  for "Backups that never ran". The commands and the screens are not part of this change.
 
 ### Changed
 
