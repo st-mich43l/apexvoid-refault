@@ -1,0 +1,330 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Hollin Lettings keeps scanned tenancy documents on one small server, and its letting offices save them all day. This morning they report that saving fails with \"no space left on device\". The same thing happened last week. Someone emptied some space, saving worked again, and everyone moved on. The server answers its health check. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "room-to-work",
+        "disk-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would you want to know before you delete anything?"
+          ],
+          "examples": {
+            "notYet": "Deletes something that looks big or old, or restarts the server, before looking.",
+            "good": "Checks how full the data disk is and which files take the space.",
+            "strong": "Finds the one large file, then asks what writes it and who reads it before touching it."
+          },
+          "alsoAccept": [
+            "Reading the offices' log first to confirm the error is fine."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why did the disk fill up? What did you see that tells you so?",
+          "followUps": [
+            "Why did emptying it last week not last?"
+          ],
+          "examples": {
+            "notYet": "Says that there are too many documents, without comparing their size with the disk's.",
+            "good": "Shows that one journal holds almost all the space and the documents very little, and that the cleanup job writes it.",
+            "strong": "Adds that the job fails on the same block every run and starts over, so the same lines are written again and again."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you check that it worked?",
+          "followUps": [
+            "What did you keep, and why?"
+          ],
+          "examples": {
+            "notYet": "Deletes the journal and says it is fixed because saving works.",
+            "good": "Frees space without losing what billing needs, and checks that a document saves and reads back.",
+            "strong": "Also says that the space will fill again unless the job changes, and hands that on clearly with what they saw."
+          },
+          "alsoAccept": [
+            "Making the journal smaller by keeping one line for each block is better than copying it elsewhere, and both keep the records."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What could have warned somebody before saving failed?",
+          "followUps": [
+            "Why did the health check not?"
+          ],
+          "examples": {
+            "notYet": "Says that the offices will report it.",
+            "good": "Says an alert when free space falls below a set level.",
+            "strong": "Says that, with a level that leaves time to act, and that a health check that only asks whether the service answers cannot see the disk."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a colleague who has not seen it what happened and where things stand.",
+          "followUps": [
+            "They ask: will it fill up again?"
+          ],
+          "examples": {
+            "notYet": "Says \"the disk was full, I cleared it\".",
+            "good": "Says what filled it, what was removed or kept, and what was tested.",
+            "strong": "Says honestly whether it will fill again and roughly why, and who needs to look at the cleanup job."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Hollin Lettings keeps scanned tenancy documents on one small server, and its letting offices save them all day. This morning they report that saving fails with \"no space left on device\". The same thing happened last week. Someone emptied some space, saving worked again, and everyone moved on. The server answers its health check.",
+      "checks": [
+        "room-to-work",
+        "stays-small",
+        "every-block-recorded",
+        "disk-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Before you free any space: how do you find out what is filling the disk, and whether it is safe to remove?",
+          "followUps": [
+            "What would you read to learn who depends on that file?"
+          ],
+          "examples": {
+            "notYet": "Removes the largest file at once, or looks only at the documents.",
+            "good": "Uses df and du, looks into the large file, and reads the job's log.",
+            "strong": "Finds the journal, counts its lines against its different blocks, reads a whole run of the job, and notes that billing reads the journal, so it cannot simply go."
+          },
+          "alsoAccept": [
+            "Watching the file grow between two looks is a good way to find the writer."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why does the disk fill again after it is emptied?",
+          "followUps": [
+            "What happens to the blocks after the one that fails?"
+          ],
+          "examples": {
+            "notYet": "Says the job logs too much.",
+            "good": "Says the provider refuses one block, the run stops there and the next one starts from the top.",
+            "strong": "Explains the whole loop: one refused block ends the run, the lines for the earlier blocks are still appended on the way out, the scheduler starts again from the beginning, and the blocks after it are never freed at all."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change to the job. How do you know it works?",
+          "followUps": [
+            "The disk is already full. Can your fix run at all?"
+          ],
+          "examples": {
+            "notYet": "Changes only how often the job runs, or how big the disk is.",
+            "good": "Skips blocks already recorded, carries on past a failure, and runs it several times to see that nothing grows.",
+            "strong": "Does that, handles the full disk without needing room for a second copy, keeps the refused block for a later try, and tests that no record is lost or invented."
+          },
+          "alsoAccept": [
+            "Writing the trimmed journal through memory or another disk are both fine, when they say what happens if it stops half way."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have told you about this last week? Be specific.",
+          "followUps": [
+            "What else would have been worth a signal?"
+          ],
+          "examples": {
+            "notYet": "Says to monitor the server.",
+            "good": "Alerts when free space on the data disk falls below a set share.",
+            "strong": "Alerts on free space early enough to act, and also on the cleanup job failing run after run, which was visible long before the disk was full."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "The offices cannot save. Tell their manager what you found and what happens next.",
+          "followUps": [
+            "They ask whether any document was lost."
+          ],
+          "examples": {
+            "notYet": "Explains shell scripts.",
+            "good": "Says when saving works again, that saved documents can still be read, and that the cause is fixed.",
+            "strong": "Leads with what they need: whether they can save now, what was checked about earlier documents, what to do about saves that failed, and what will warn us next time."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Hollin Lettings keeps scanned tenancy documents on one small server, and its letting offices save them all day. This morning they report that saving fails with \"no space left on device\". The same thing happened last week. Someone emptied some space, saving worked again, and everyone moved on. The server answers its health check. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "room-to-work",
+        "stays-small",
+        "every-block-recorded",
+        "disk-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Offices cannot save right now. What do you do in the first ten minutes, and what do you not do?",
+          "followUps": [
+            "How would you put back what you removed?"
+          ],
+          "examples": {
+            "notYet": "Deletes the biggest file to get the offices going, without asking what it is.",
+            "good": "Frees enough space in a way that keeps the billing records, and stops the job from filling it again while looking.",
+            "strong": "Stops the cleanup job first, so the space stays free. Keeps a copy of the journal off the data disk before changing it, frees space, confirms a save works, and only then studies the cause."
+          },
+          "alsoAccept": [
+            "Trimming the journal to one line for each block without stopping the job is acceptable if they say it will race with the job."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did this happen twice, and why was nobody warned either time?",
+          "followUps": [
+            "What did last week's fix leave in place?"
+          ],
+          "examples": {
+            "notYet": "Says whoever cleared it last week did it wrong.",
+            "good": "Explains the restart loop and that nothing watched the disk.",
+            "strong": "Explains the loop, that clearing space treated the symptom and was never followed up, and that both the health check and the disk monitor reported fine on a full disk."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you trade away with your fix, and what did you decide against?",
+          "followUps": [
+            "What happens if the job is killed while it rewrites the journal?"
+          ],
+          "examples": {
+            "notYet": "Says there is no risk.",
+            "good": "Says why a bigger disk or deleting the journal would only postpone it.",
+            "strong": "Names the real risk in rewriting in place: the file is emptied before it is written again, so a stop at that moment loses records. Says when that is acceptable, or how they would avoid it with space somewhere else."
+          },
+          "alsoAccept": [
+            "Moving the journal to a database or another disk is a reasonable design if they say what billing must change."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you alert on, at what threshold, and what false alarms would you accept?",
+          "followUps": [
+            "What does the person who is paged do first?"
+          ],
+          "examples": {
+            "notYet": "Alerts when the disk is full.",
+            "good": "Alerts on free space below a share, and on repeated job failures.",
+            "strong": "Sets the level from how fast the disk can fill against how long it takes to respond, alerts on the job failing several runs in a row and not on one, and writes the first safe step with the warning never to delete the journal."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the update to the letting offices and to billing.",
+          "followUps": [
+            "Billing asks whether past charges are wrong."
+          ],
+          "examples": {
+            "notYet": "Sends one technical message to everyone.",
+            "good": "Tells the offices when they can save and tells billing that the journal was changed.",
+            "strong": "Gives each what they need: the offices, what to do about failed saves; billing, that blocks after the refused one were never freed, what the journal now holds, and what is not yet known about charges."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Hollin Lettings keeps scanned tenancy documents on one small server, and its letting offices save them all day. This morning they report that saving fails with \"no space left on device\". The same thing happened last week. Someone emptied some space, saving worked again, and everyone moved on. The server answers its health check. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "room-to-work",
+        "stays-small",
+        "every-block-recorded",
+        "disk-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other jobs in the company that could do the same?",
+          "followUps": [
+            "What would you ask their owners?"
+          ],
+          "examples": {
+            "notYet": "Searches only for scripts that look like this one.",
+            "good": "Asks which scheduled jobs retry, what they write and which disks have no alert.",
+            "strong": "Looks for jobs that restart from the beginning, jobs that write more each time they fail and disks without an owner or alert, and starts where stopping would hurt most."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond this script?",
+          "followUps": [
+            "Why is a permanent error so dangerous to a retry?"
+          ],
+          "examples": {
+            "notYet": "Calls it a bug in one cleanup job.",
+            "good": "Says that the job was not safe to run twice and nothing limited what it wrote.",
+            "strong": "Says that one item that always fails turned a retry into a loop, that work already done was done again, and that the only fix last time was to clear the effect. Ties it to how faults are followed up."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for scheduled jobs, and what does it cost?",
+          "followUps": [
+            "Which jobs would you exempt?"
+          ],
+          "examples": {
+            "notYet": "Asks everyone to add more logging.",
+            "good": "Requires jobs to be safe to run again, to set failing items aside and to alert when they keep failing.",
+            "strong": "Sets those few rules with a shared way to meet them, asks for them first on jobs that touch money or shared disks, prices the work, and lets a harmless job be excused in writing."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know that shared disks and jobs are being watched everywhere?",
+          "followUps": [
+            "Who is responsible for a disk that two teams write to?"
+          ],
+          "examples": {
+            "notYet": "Trusts that each team has alerts.",
+            "good": "Requires an owner and a free space alert for every data disk, listed in one place.",
+            "strong": "Makes the alert part of how a disk is created, gives each shared disk one owner, and proves the alerts by filling a test disk now and then."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask for the time to fix this properly. What will you leave unfixed?",
+          "followUps": [
+            "It has only happened twice. Why now?"
+          ],
+          "examples": {
+            "notYet": "Asks to rewrite the cleanup system.",
+            "good": "Explains the two outages and a plan in steps.",
+            "strong": "Says what each outage cost and what a third would, asks for a small first piece with a date, and names what stays as it is, such as the small disk, with the reason and who accepts it."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Saving documents failed with no space left, for the second time, while the health check stayed green.",
+    "found": "A cleanup job stopped on one block the provider refused, started again from the top and appended the same records until the journal filled the disk.",
+    "changed": "Kept one record for each block, skipped finished work, carried on past the refused block, and made the disk monitor read the free space.",
+    "next": "Alert on free space and on a job that fails run after run."
+  }
+}

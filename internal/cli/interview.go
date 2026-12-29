@@ -371,6 +371,9 @@ func (a *App) printTask(v *visit) error {
 	for _, c := range v.requiredChecks() {
 		fmt.Fprintf(a.Out, "  - %s\n", c.Title)
 	}
+	if len(v.set.Checks) < len(v.lab.Checks) {
+		fmt.Fprintln(a.Out, "At this level only these count. The rest of what is above is for higher levels.")
+	}
 	return nil
 }
 

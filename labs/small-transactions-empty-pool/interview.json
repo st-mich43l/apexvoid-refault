@@ -1,0 +1,338 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors. Every scan makes one call to a check-in service, which you look after. When the doors open, scanners start turning people away and asking them to try again, and the queue reaches the pavement. Ten minutes later all is well. The database dashboard shows a server doing very little, and someone has suggested a bigger one. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "door-rush"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Agrees that the database is too small, or starts editing code before reading a log.",
+            "good": "Reads the service's log during a wave of scans and finds the error and what ran out.",
+            "strong": "Reads one whole error and says what it means: all of a small number of database connections were in use and a request gave up waiting. Then asks what was holding them."
+          },
+          "alsoAccept": [
+            "Looking at the database's activity view first is just as good, if they connect it with the failing scans."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why are scans turned away? What did you see that tells you so?",
+          "followUps": [
+            "Why is the database so quiet while this happens?"
+          ],
+          "examples": {
+            "notYet": "Says the database is slow, without showing a slow query or a busy server.",
+            "good": "Says the service has only 5 connections, they were all taken, and requests gave up after waiting a second.",
+            "strong": "Adds that the connections were held and not working: they show as idle in transaction while the service waits for something else."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you check that it worked?",
+          "followUps": [
+            "Why not simply allow more connections?"
+          ],
+          "examples": {
+            "notYet": "Raises a number until the errors stop for a moment.",
+            "good": "Stops holding a connection while waiting for the vendor, and runs the rush again to see that nobody is turned away.",
+            "strong": "Does that, says why more connections would only move the limit, and looks at whether the answer a scanner gets is still complete."
+          },
+          "alsoAccept": [
+            "Raising the pool a little as well is fine, if the service stays within the 10 connections it is allowed."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What could have warned somebody before the ushers did?",
+          "followUps": [
+            "Why did the existing health check stay quiet?"
+          ],
+          "examples": {
+            "notYet": "Says to watch the database's CPU.",
+            "good": "Says to alert when the connections are all in use or requests have to wait for one.",
+            "strong": "Says that, and why CPU, slow queries and a health check that only answers \"ok\" would all have stayed quiet."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a colleague who has not seen it what happened and where things stand.",
+          "followUps": [
+            "They ask: will it happen again at tonight's show?"
+          ],
+          "examples": {
+            "notYet": "Tells the story of the commands run, without saying what ushers saw or what changed.",
+            "good": "Says who was affected, what ran out, what changed and what was tried.",
+            "strong": "Also says how large a rush was tried, what was not tried, and what they would watch tonight."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors. Every scan makes one call to a check-in service, which you look after. When the doors open, scanners start turning people away and asking them to try again, and the queue reaches the pavement. Ten minutes later all is well. The database dashboard shows a server doing very little, and someone has suggested a bigger one.",
+      "checks": [
+        "correct-data",
+        "door-rush",
+        "database-work",
+        "pool-signal"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The dashboard says the database is idle. How do you find out what is really running out?",
+          "followUps": [
+            "What would you look at while a wave of scans is arriving?"
+          ],
+          "examples": {
+            "notYet": "Trusts the dashboard and looks only at the service's CPU and memory, or accepts the bigger database.",
+            "good": "Reads the errors in the service log, then looks at pg_stat_activity during a wave to see what the connections are doing.",
+            "strong": "Goes from the symptom inward: the pool error names the limit, then pg_stat_activity during a wave shows connections idle in transaction, so the question becomes what the code waits for between BEGIN and COMMIT."
+          },
+          "alsoAccept": [
+            "Timing the parts of one request is a good second route to the same place."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why do requests run out of connections while the database does so little?",
+          "followUps": [
+            "What else uses connection time here, besides the longest wait?"
+          ],
+          "examples": {
+            "notYet": "Says the pool is too small, and stops there.",
+            "good": "Says that a transaction stays open across the slow call to the vendor, so the connection is held while nothing runs.",
+            "strong": "Names both: a connection held across the 0.4 second vendor call, and a check-in split into many transactions and dozens of statements. Explains that what matters is how long a connection is held times how often."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change. How do you know it is right and not just quieter?",
+          "followUps": [
+            "What could your change break?"
+          ],
+          "examples": {
+            "notYet": "Shows only that the rush no longer fails.",
+            "good": "Moves the signing outside the transaction, reduces the round trips, and checks both the rush and the data returned.",
+            "strong": "Also sees that a ticket can be admitted by two doors at once, claims it with a single conditional update, and tests that on purpose. Says that the old code already did this, so a rush that passes does not show it."
+          },
+          "alsoAccept": [
+            "Locking the ticket row before marking it is as good as a conditional update, when the signing stays outside."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have told you about this before a show?",
+          "followUps": [
+            "How would that signal answer when every connection is busy?"
+          ],
+          "examples": {
+            "notYet": "Proposes an alert on database CPU or on slow queries.",
+            "good": "Proposes an alert on the pool being full or on the time spent waiting for a connection.",
+            "strong": "Proposes pool use or wait time, served in a way that needs no database connection itself, plus a rush test before changes that touch the check-in."
+          },
+          "alsoAccept": [
+            "An alert on the rate of 503 answers is useful as well, but says later and less."
+          ]
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "The venue manager calls before the evening show. What do you tell them?",
+          "followUps": [
+            "They ask whether they should print paper lists."
+          ],
+          "examples": {
+            "notYet": "Explains connection pools.",
+            "good": "Says that the fault is found and fixed, how it was tried, and what to do if scans fail anyway.",
+            "strong": "Says in their terms what was tried, for example a rush of 200 scans at 40 at once, what was not, and gives a plain answer on the fallback with the reason."
+          },
+          "alsoAccept": [
+            "Advising a paper list for one more evening is a sound answer when the reason is stated."
+          ]
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors. Every scan makes one call to a check-in service, which you look after. When the doors open, scanners start turning people away and asking them to try again, and the queue reaches the pavement. Ten minutes later all is well. The database dashboard shows a server doing very little, and someone has suggested a bigger one. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "correct-data",
+        "door-rush",
+        "database-work",
+        "pool-signal"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Doors are open and scans are failing now. What do you do in the first ten minutes?",
+          "followUps": [
+            "What would make your first step unsafe?"
+          ],
+          "examples": {
+            "notYet": "Starts reading the code while the queue grows, or restarts things without saying why.",
+            "good": "Gets the venue a fallback for letting people in, and tries a small, reversible change while watching the errors.",
+            "strong": "Protects the doors first, with a manual fallback. Considers a few more connections within the service's share of 10, knowing from the arithmetic that it only raises the ceiling, and that it does nothing about two doors admitting one ticket, which the old code already does. Writes down what was changed."
+          },
+          "alsoAccept": [
+            "Refusing to change anything live and relying on the fallback is a fair choice, if they say why."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did this happen, and why did nothing warn anyone?",
+          "followUps": [
+            "Why would no single slow request or query have led you there?"
+          ],
+          "examples": {
+            "notYet": "Blames the vendor for being slow.",
+            "good": "Explains the connections held across the vendor call and the many small transactions, and that CPU and the health check stayed normal.",
+            "strong": "Explains both, and that the measure that mattered, connection time used against what exists, was on no dashboard. Says that each piece of code was reasonable alone and the limit was only visible when they were added up."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you trade away, and what did you decide against?",
+          "followUps": [
+            "What happens if the vendor fails after the ticket is marked used?"
+          ],
+          "examples": {
+            "notYet": "Says the change has no cost.",
+            "good": "Says that a pass is now recorded before it is signed, so one can be left without a signature.",
+            "strong": "Names that new state, and the one the change did not mend: the ticket is already used, so scanning it again says \"already used\". Says how the door and the records are put right, and why a much bigger pool was rejected."
+          },
+          "alsoAccept": [
+            "Signing before the database work starts is another design, with its own cost if they name it."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you alert on, at what threshold, and what false alarms would you accept?",
+          "followUps": [
+            "Who is paged, and what do they do first?"
+          ],
+          "examples": {
+            "notYet": "Alerts on any 503.",
+            "good": "Alerts when the pool stays full or waits grow, for long enough to avoid a single spike.",
+            "strong": "Alerts on time waiting for a connection, sets the threshold well below the point where scans give up, and ties urgency to show times. Adds a limit on how long a session may sit idle in a transaction, and says what it would break."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the message to the venue while the show is still going on.",
+          "followUps": [
+            "What do you send the next morning?"
+          ],
+          "examples": {
+            "notYet": "Sends technical detail, or nothing until the cause is known.",
+            "good": "Says what ushers should do now, what is being done and when the next message comes.",
+            "strong": "Separates what to do at the door from what is known, promises nothing untested, and the next morning says what happened, what changed, what was tried and what remains."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Gatepost runs the ticket scanners at theatre doors. Every scan makes one call to a check-in service, which you look after. When the doors open, scanners start turning people away and asking them to try again, and the queue reaches the pavement. Ten minutes later all is well. The database dashboard shows a server doing very little, and someone has suggested a bigger one. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "correct-data",
+        "door-rush",
+        "database-work",
+        "pool-signal"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find out which other services are close to the same failure?",
+          "followUps": [
+            "What if teams do not measure it today?"
+          ],
+          "examples": {
+            "notYet": "Plans to read everyone's code.",
+            "good": "Asks for pool size, use and wait time for each service that shares the database.",
+            "strong": "Looks first at what is shared, asks for connection wait and time in transaction from each service, and ranks by traffic peaks and by what failing costs. Treats \"not measured\" as a finding to fix cheaply in one place."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond one endpoint?",
+          "followUps": [
+            "Why is it easy to write code like this?"
+          ],
+          "examples": {
+            "notYet": "Says developers should be more careful with transactions.",
+            "good": "Says that a scarce shared resource was held while waiting on something slow.",
+            "strong": "Names that pattern and why the codebase invites it: helpers that each open their own transaction look safe and hide the cost. Connects it to other held resources, such as threads and workers, across remote calls."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set across teams, and what does it cost?",
+          "followUps": [
+            "When would you allow an exception?"
+          ],
+          "examples": {
+            "notYet": "Bans transactions that are longer than some number, with no way to check it.",
+            "good": "Says no network calls inside a transaction, pool metrics for every service, and a load test for the busy paths.",
+            "strong": "Chooses a few checkable rules, gives them a shared library or template so that following them is the easy way, states the cost in work and in weaker all-or-nothing guarantees, and says who may grant an exception and for how long."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you require of every service that uses the database, and how would you know it is true?",
+          "followUps": [
+            "What protects the others when one service misbehaves?"
+          ],
+          "examples": {
+            "notYet": "Asks teams to promise they have alerts.",
+            "good": "Requires a connection limit and pool metrics, checked on a dashboard.",
+            "strong": "Sets a connection limit for each service at the database as well as in its code, requires wait time to be exported, and tests the alert by filling a pool on purpose."
+          },
+          "alsoAccept": [
+            "A connection pooler in front of the database is a fair part of the answer, if they say what it does not fix."
+          ]
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Leadership asks whether a bigger database would have been cheaper. Answer, and say what you will not fix.",
+          "followUps": [
+            "They want a date. What do you commit to?"
+          ],
+          "examples": {
+            "notYet": "Says no without reasons, or agrees to buy it to close the question.",
+            "good": "Explains that the server was idle and the limit was in the service, and lists the work worth doing.",
+            "strong": "Answers in cost and risk: more hardware would not have raised the service's own limit, so shows of this size would still fail. Commits to the few services that matter first, names what is left alone and why that is acceptable."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Scans failed when the doors opened, while the database sat almost idle.",
+    "found": "All 5 database connections were held by transactions that waited on a 0.4 second vendor call, and one check-in was a dozen transactions.",
+    "changed": "Signed the pass with no connection held, made a check-in one short transaction, and claimed the ticket with a single update so that two doors cannot both admit it.",
+    "next": "Alert when requests wait for a connection, and run a door rush before changes to the check-in."
+  }
+}

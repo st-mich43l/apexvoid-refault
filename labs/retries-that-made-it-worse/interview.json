@@ -1,0 +1,332 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Linden Reads is an app for readers. Every book page shows how many people have that book on their shelf, and the number comes from a counts service that another team runs. Your service makes the pages. This afternoon the counts service failed over its database and answered nobody for a few seconds. Its team says it was back within ten seconds and has been healthy since. Yet book pages still load slowly and show no counts. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Takes it that the other team's service is still broken and waits for them.",
+            "good": "Reads the logs of both services and compares what one sends with what the other answers.",
+            "strong": "Follows one page through the pages log, then compares it with the counts log, and asks why a healthy service receives so much."
+          },
+          "alsoAccept": [
+            "Timing one page load first to see how slow it is makes a good start."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why are the counts still missing? What did you see that tells you so?",
+          "followUps": [
+            "The counts service is healthy. How can it still not answer in time?"
+          ],
+          "examples": {
+            "notYet": "Says the counts service is down.",
+            "good": "Shows that each page calls up to 10 times and that counts receives far more than it answers.",
+            "strong": "Adds that answers arrive after the page has given up, so the work is done for nobody while new calls keep arriving."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you check that it worked?",
+          "followUps": [
+            "Why not wait longer for each answer?"
+          ],
+          "examples": {
+            "notYet": "Makes the wait much longer so that calls succeed.",
+            "good": "Waits less and calls fewer times, then checks that pages answer quickly and counts come back.",
+            "strong": "Says what a reader gets in each case, keeps one more try for a single lost call, and notices that the tries still come with no pause between them."
+          },
+          "alsoAccept": [
+            "Three tries or two are both fine, if a single failed call does not lose the count."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What could have shown somebody the problem?",
+          "followUps": [
+            "The counts service said it was healthy. Was that wrong?"
+          ],
+          "examples": {
+            "notYet": "Says the other team should have told us.",
+            "good": "Says to alert when many pages have no count.",
+            "strong": "Says to alert on calls far outnumbering page views, and that the other service's own health could be fine all along."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a colleague who has not seen it what happened and where things stand.",
+          "followUps": [
+            "They ask: was it the other team's fault?"
+          ],
+          "examples": {
+            "notYet": "Says \"counts went down\".",
+            "good": "Says a short failover started it, our repeated calls kept it going, and what changed.",
+            "strong": "Says which part was the trigger and which was ours, without blame, and what has and has not been tried."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Linden Reads is an app for readers. Every book page shows how many people have that book on their shelf, and the number comes from a counts service that another team runs. Your service makes the pages. This afternoon the counts service failed over its database and answered nobody for a few seconds. Its team says it was back within ten seconds and has been healthy since. Yet book pages still load slowly and show no counts.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "spaced-out",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Counts has been healthy for a while. How do you find out why pages still get nothing from it?",
+          "followUps": [
+            "Which two numbers would you compare?"
+          ],
+          "examples": {
+            "notYet": "Checks the counts health address, sees it is fine and looks no further.",
+            "good": "Compares calls received by counts with page views, and reads the client code.",
+            "strong": "Compares calls in with calls answered and with answers that came too late, set against page views, and sees that the load is our own."
+          },
+          "alsoAccept": [
+            "Following one book's calls through the pages log is an equally good route."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why do the pages not recover when counts is healthy again?",
+          "followUps": [
+            "Why does a call that was given up on still matter?"
+          ],
+          "examples": {
+            "notYet": "Says the failover lasted longer than the team says.",
+            "good": "Says each page retries up to 10 times at once, more than counts can answer, so its queue never empties.",
+            "strong": "Puts numbers on it: about 8 views a second became 80 calls a second against room for 50, given-up calls stay queued and are still worked, so every answer is too late and is asked for again."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change. How do you know pages will recover next time?",
+          "followUps": [
+            "Why is the wait between tries random?",
+            "What could your change break?"
+          ],
+          "examples": {
+            "notYet": "Changes one number and shows that pages look fine now that the queue is empty.",
+            "good": "Shortens the wait for an answer, limits the tries, adds a growing pause, and replays a stall.",
+            "strong": "Also explains each value from what a reader can bear and what counts can take, adds randomness so that failures do not return together, replays the stall and watches recovery, and says some counts will be missing that a longer wait would have got."
+          },
+          "alsoAccept": [
+            "A circuit breaker is as good an answer, if they say how it decides to try again."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have pointed you at this? Be specific.",
+          "followUps": [
+            "Why would the other team's dashboard not have?"
+          ],
+          "examples": {
+            "notYet": "Proposes an alert on the other service being down or busy.",
+            "good": "Proposes an alert on calls per page view, or on pages without a count.",
+            "strong": "Proposes the ratio of calls to page views, which is near one when healthy, with the share of pages without a count to show what readers see."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "The counts team says they have been fine for an hour. Tell them what you found.",
+          "followUps": [
+            "What do you ask of them?"
+          ],
+          "examples": {
+            "notYet": "Insists their service must be broken.",
+            "good": "Explains that our retries flooded them after the failover, and what we changed.",
+            "strong": "Says it with their own numbers, owns our part, and asks for one specific thing, such as dropping work whose caller has gone, without making our fix depend on it."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Linden Reads is an app for readers. Every book page shows how many people have that book on their shelf, and the number comes from a counts service that another team runs. Your service makes the pages. This afternoon the counts service failed over its database and answered nobody for a few seconds. Its team says it was back within ten seconds and has been healthy since. Yet book pages still load slowly and show no counts. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "spaced-out",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "It is still going on. What can you do in the next ten minutes, in your own service, to end it?",
+          "followUps": [
+            "Why would that work, and why might it not last?"
+          ],
+          "examples": {
+            "notYet": "Waits for the other team, or asks them for more capacity.",
+            "good": "Stops or sharply reduces the calls from pages, showing pages without counts for a while.",
+            "strong": "Takes our load off: turns the call off or restarts pages so that the piled-up retries are dropped, watches counts drain, and says that the next short stall starts it again until the client changes."
+          },
+          "alsoAccept": [
+            "Serving pages with no count on purpose is as good as a restart, and keeps pages quick."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did a failover of seconds become an outage, and why did it not end by itself?",
+          "followUps": [
+            "Which of these would you have found in a code review?"
+          ],
+          "examples": {
+            "notYet": "Blames the failover.",
+            "good": "Explains retries without pause or limit enough, and calls that are worked after being given up.",
+            "strong": "Explains the loop that sustains itself: demand above capacity only because of the retries, a queue that makes every answer late, and nothing that sheds load. Says why the trigger being gone changes nothing."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you trade away, and what did you decide against?",
+          "followUps": [
+            "How did you choose the wait for one answer?"
+          ],
+          "examples": {
+            "notYet": "Says fewer retries has no cost.",
+            "good": "Says some pages now lack a count that another try might have got.",
+            "strong": "Sets the wait and the tries from a time budget for the page and from how the other service behaves when healthy, accepts missing counts to keep pages quick, and rejects a longer wait and relying on more workers at the other team."
+          },
+          "alsoAccept": [
+            "Caching the last known count is a good addition, if they say how stale it may be."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you alert on, at what threshold, and what false alarms would you accept?",
+          "followUps": [
+            "Whose pager rings first?"
+          ],
+          "examples": {
+            "notYet": "Alerts on any failed call.",
+            "good": "Alerts when calls per view or pages without a count rise and stay up.",
+            "strong": "Alerts on the ratio staying well above one for some minutes, so that a real failover of seconds stays quiet, pages the team that makes the calls, and has a switch ready to turn the calls off."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the update while counts are still missing from pages.",
+          "followUps": [
+            "What do you write when it is over?"
+          ],
+          "examples": {
+            "notYet": "Says nothing until it is fixed, or blames the counts team.",
+            "good": "Says what readers see, that pages otherwise work, what is being done and when the next update comes.",
+            "strong": "Leads with the reader's view and the next step, states cause only as far as it is known, and afterwards names the trigger and the amplifier separately with an owner for each follow-up."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Linden Reads is an app for readers. Every book page shows how many people have that book on their shelf, and the number comes from a counts service that another team runs. Your service makes the pages. This afternoon the counts service failed over its database and answered nobody for a few seconds. Its team says it was back within ten seconds and has been healthy since. Yet book pages still load slowly and show no counts. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "answers-quickly",
+        "gentle",
+        "spaced-out",
+        "recovers"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other callers in the company that would do the same to a service they depend on?",
+          "followUps": [
+            "What if their code looks careful?"
+          ],
+          "examples": {
+            "notYet": "Plans to read all the client code.",
+            "good": "Asks each team for its timeouts and retry counts, and looks at the busiest dependencies first.",
+            "strong": "Looks where several layers each retry, since the tries multiply, asks for timeout, tries, pause and what happens at the end, and tries a stall against the important paths to see rather than trust."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond one client?",
+          "followUps": [
+            "Why do sensible people write ten retries?"
+          ],
+          "examples": {
+            "notYet": "Says retries are bad.",
+            "good": "Says that retries add load exactly when a service can least take it.",
+            "strong": "Says that a choice that helps one request harms everyone when all make it, that the cost falls on another team so nobody sees it, and that there was no agreement between caller and service on what to do when slow."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set between teams, and what does it cost?",
+          "followUps": [
+            "Who enforces it: the caller's library or the service?"
+          ],
+          "examples": {
+            "notYet": "Tells every team to retry three times.",
+            "good": "Requires timeouts, a limit on tries with a growing random pause, and a fallback.",
+            "strong": "Puts it into a shared client with a retry budget, asks services to shed work they cannot do in time, states the cost in failed requests that might have succeeded and in teams moving to the client, and allows exceptions with a reason."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you want visible for every dependency, and how would you know the fallbacks work?",
+          "followUps": [
+            "How often would you try them?"
+          ],
+          "examples": {
+            "notYet": "Asks for more dashboards.",
+            "good": "Requires calls, errors and time for each dependency.",
+            "strong": "Requires calls per request for each dependency, so amplification shows, and rehearses a slow dependency on a schedule, with the result tracked and owned."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask for the time to do this across teams. What will you leave alone?",
+          "followUps": [
+            "The counts team wants to add workers and call it done."
+          ],
+          "examples": {
+            "notYet": "Accepts the extra workers, or rejects them without saying why.",
+            "good": "Explains why capacity alone only moves the point where it happens, and proposes the client changes.",
+            "strong": "Welcomes more headroom as a different, partial protection, asks for the caller work on the paths that matter most, names the low-traffic callers to be left, and says what risk remains and who holds it."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "A database failover of a few seconds, then book pages without counts long after it was over.",
+    "found": "Each page view called the counts service up to 10 times with no pause, 80 calls a second against room for 50, so every answer came too late and was asked for again.",
+    "changed": "Gave up sooner, tried at most three times, with growing random pauses.",
+    "next": "Alert when calls far outnumber page views, and rehearse a slow dependency."
+  }
+}

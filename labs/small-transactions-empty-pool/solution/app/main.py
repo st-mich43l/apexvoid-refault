@@ -22,7 +22,7 @@ class CheckIn(BaseModel):
 @app.exception_handler(PoolTimeout)
 def busy(request, error):
     log.error("%s %s: %s", request.method, request.url.path, error)
-    return JSONResponse({"detail": "busy, scan again"}, status_code=503)
+    return JSONResponse({"detail": "busy, please scan again"}, status_code=503)
 
 
 @app.get("/health")
