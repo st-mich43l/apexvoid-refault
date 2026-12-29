@@ -210,12 +210,12 @@
           "skill": "fix",
           "prompt": "What did you trade away, and what did you decide against?",
           "followUps": [
-            "What happens now if the vendor fails after the ticket is marked used?"
+            "What happens if the vendor fails after the ticket is marked used?"
           ],
           "examples": {
             "notYet": "Says the change has no cost.",
-            "good": "Says that the check-in is no longer written in one step: a pass can exist without its signature.",
-            "strong": "Names the new half-done states, says how each is found and repaired, and why they accept that instead of holding a connection. Says why a bigger database or a much bigger pool was rejected."
+            "good": "Says that a pass is now recorded before it is signed, so one can be left without a signature.",
+            "strong": "Names that new state, and the one the change did not mend: the ticket is already used, so scanning it again says \"already used\". Says how the door and the records are put right, and why a much bigger pool was rejected."
           },
           "alsoAccept": [
             "Signing before the database work starts is another design, with its own cost if they name it."
