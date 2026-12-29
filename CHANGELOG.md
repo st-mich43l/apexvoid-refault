@@ -54,6 +54,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   down about once a minute, with four checks and a reference fix.
 - Eighth lab, "Some lookups fail" (Go, mid level): some fare lookups start to
   fail while every fare server is up, with four checks and a reference fix.
+- Ninth lab, "The rollback made it worse" (Python, senior level): a release fails
+  and the rollback fails harder, with four checks and a reference fix.
 
 ### Changed
 
