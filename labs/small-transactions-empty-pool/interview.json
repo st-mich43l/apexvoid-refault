@@ -127,7 +127,7 @@
           "examples": {
             "notYet": "Shows only that the rush no longer fails.",
             "good": "Moves the signing outside the transaction, reduces the round trips, and checks both the rush and the data returned.",
-            "strong": "Also sees that a ticket can be admitted by two doors at once, claims it with a single conditional update, and tests that on purpose. Says that fewer failures can expose this, because requests now overlap inside the database."
+            "strong": "Also sees that a ticket can be admitted by two doors at once, claims it with a single conditional update, and tests that on purpose. Says that the old code already did this, so a rush that passes does not show it."
           },
           "alsoAccept": [
             "Locking the ticket row before marking it is as good as a conditional update, when the signing stays outside."
@@ -186,7 +186,7 @@
           "examples": {
             "notYet": "Starts reading the code while the queue grows, or restarts things without saying why.",
             "good": "Gets the venue a fallback for letting people in, and tries a small, reversible change while watching the errors.",
-            "strong": "Protects the doors first, with a manual fallback. Considers a few more connections within the service's share of 10, knowing from the arithmetic that it only raises the ceiling, and that with more scans getting through, two doors may admit one ticket. Writes down what was changed."
+            "strong": "Protects the doors first, with a manual fallback. Considers a few more connections within the service's share of 10, knowing from the arithmetic that it only raises the ceiling, and that it does nothing about two doors admitting one ticket, which the old code already does. Writes down what was changed."
           },
           "alsoAccept": [
             "Refusing to change anything live and relying on the fallback is a fair choice, if they say why."
