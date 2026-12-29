@@ -78,16 +78,20 @@ function Home() {
             </li>
           ))}
         </ul>
-        <h3 className="next">Planned</h3>
-        <ul className="planned">
-          {planned.map((lab) => (
-            <li key={lab.title}>
-              <strong>{lab.title}</strong>
-              <span>{lab.summary}</span>
-              <span>{lab.track}</span>
-            </li>
-          ))}
-        </ul>
+        {planned.length > 0 && (
+          <>
+            <h3 className="next">Planned</h3>
+            <ul className="planned">
+              {planned.map((lab) => (
+                <li key={lab.title}>
+                  <strong>{lab.title}</strong>
+                  <span>{lab.summary}</span>
+                  <span>{lab.track}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
     </>
   );
