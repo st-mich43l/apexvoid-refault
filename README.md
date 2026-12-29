@@ -51,6 +51,7 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) | Python | 45 min |
 | [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | DevOps | 25 min |
 | [Up and down every minute](labs/up-and-down-every-minute/BRIEF.md) | Go | 40 min |
+| [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | Go | 45 min |
 
 ## Repository
 
