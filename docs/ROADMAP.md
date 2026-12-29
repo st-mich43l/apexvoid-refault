@@ -19,7 +19,7 @@ Build one milestone per session. Tell the agent:
 | 5 | 4 | Practice that lasts | Cold variants, learning paths, a kit for lab authors | 0.3.0 |
 | 6 | 5 | Accounts and progress | Optional GitHub sign-in, progress sync, public profile | 0.4.0 |
 
-Milestone numbers never change. Follow the order column.
+Milestone numbers never change. Follow the order column. Milestone 7 is the exception: its engine, commands and content are built first, and only its screens wait for Milestone 1.
 
 ## What exists today
 
@@ -232,7 +232,9 @@ Bring the website to the standard in `docs/design/README.md`. Read that file and
 
 ## Milestone 7: interview practice for every level
 
-A learner chooses a level and a round, works against a clock, and gets a report they can use to improve. Start only after Milestone 1. The screens are in `docs/design/`.
+A learner chooses a level and a round, works against a clock, and gets a report they can use to improve. The screens are in `docs/design/`.
+
+Build it in two parts. The engine, the commands and the content come first and do not need Milestone 1. The screens come later, after Milestone 1. Do not work on either part while Milestone 1 is being built: both change `internal/`.
 
 ### Levels
 
@@ -297,7 +299,7 @@ Write the content in separate pull requests, one round at a time. The owner revi
 - `verify-lab` proves that each required set of checks fails on the broken system and passes with the reference fix.
 - Tests cover the clock, pausing, a restart in the middle, a surprise lab when every lab is passed, and hidden examples.
 - A test fails if a lab's real title, id or cause appears during a surprise interview.
-- A Playwright test completes one Mid troubleshooting interview, from setup to report.
+- With the screens: a Playwright test completes one Mid troubleshooting interview, from setup to report.
 
 ---
 

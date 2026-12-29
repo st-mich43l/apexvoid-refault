@@ -1,0 +1,104 @@
+{
+  "troubleshooting": {
+    "mid": {
+      "opening": "Paperlane sells stationery online. Its orders are in one PostgreSQL database, and a small container backs it up on a schedule. Tomorrow morning the database moves to new hardware, and the last item on the checklist is yours: confirm that we can restore from backup. The backup log says \"completed\" on every run, and the container is marked healthy. Nobody has ever restored one of these backups.",
+      "checks": [
+        "valid-backup",
+        "loud-failure",
+        "restore",
+        "stale-alert"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Before you change anything: how would you find out whether these backups can be restored?",
+          "followUps": [
+            "What would you expect to see if they cannot?",
+            "The log says \"completed\". How much does that tell you?"
+          ],
+          "examples": {
+            "notYet": "Relies on the \"completed\" line or the healthy status, or starts editing the script without looking at what is in /backups.",
+            "good": "Looks at the files and their sizes, finds them empty, and reads the script to see what writes that line and where errors go.",
+            "strong": "Says that only a restore into a separate database proves it, and plans for that from the start, after the quick looks: sizes, then the script and its error file. Says that neither the log line nor the health check tests a backup."
+          },
+          "alsoAccept": [
+            "Running restore.sh on the newest file first is just as good. On an empty file it fails at once."
+          ]
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why is there no usable backup, and why did nobody notice?",
+          "followUps": [
+            "Which single change would make the dumps work again, and what would still be wrong?"
+          ],
+          "examples": {
+            "notYet": "Names one thing as the whole story, or guesses a cause without quoting anything the system printed.",
+            "good": "Shows that pg_dump is older than the server, from the error file or by comparing versions, and that the script reports success whatever happens because its last command is an echo.",
+            "strong": "Separates three faults: the client is older than the server; the script hides the failure, with errors sent to a file and an empty dump left behind; the health check always passes. Says that fixing only the version leaves the next failure just as quiet."
+          },
+          "alsoAccept": [
+            "The three faults in any order."
+          ]
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change to the backup. How do you know it works?",
+          "followUps": [
+            "What happens if a backup is interrupted halfway?",
+            "What could your change break?"
+          ],
+          "examples": {
+            "notYet": "Changes the image so that the files are no longer empty, and stops when the log looks right.",
+            "good": "Makes the script stop when pg_dump fails, writes to a temporary name that is renamed after success, and restores into another database to compare what is there.",
+            "strong": "Does that, and also tests a failure on purpose, such as a database that cannot be reached. Names a risk: the client must now be kept in step with the server at every upgrade, and anything that expected a .dump file every run gets none after a failure. Knows that pg_restore --list reads only the table of contents, so it is not a restore."
+          },
+          "alsoAccept": [
+            "Using pg_dump's --file option or a shell redirect are both fine when the exit status is checked."
+          ]
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have told you about this weeks ago? Be specific.",
+          "followUps": [
+            "Why not simply alert when the job fails?",
+            "Who gets the alert, and what do they do first?"
+          ],
+          "examples": {
+            "notYet": "Says to watch the logs or to add monitoring, without saying what is measured.",
+            "good": "Alerts when the newest backup is older than a set age or is empty, with a check that does not depend on the job reporting its own failure.",
+            "strong": "Alerts when there is no recent backup that can be read, sets the age from how much data the business can lose, schedules a real restore, and names who is told and their first step. Knows that reading the table of contents would miss a file that was cut off later."
+          },
+          "alsoAccept": [
+            "An alert that fires when an expected \"good backup\" signal stops arriving."
+          ]
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "It is 17:00 and the move is tomorrow morning. Tell the person who owns it what you found.",
+          "followUps": [
+            "They ask: can we still go ahead tomorrow?"
+          ],
+          "examples": {
+            "notYet": "Tells the debugging in the order it happened, or says it is fixed, without saying what was at risk.",
+            "good": "Says that there was no backup that could be restored, what is fixed now, how that was shown, and what is left to do.",
+            "strong": "Leads with what they need to decide: whether a backup that has been restored and checked exists now. Says what was not true until today, that how long it has been so is not yet known, what has and has not been tested, and what has to happen before the move."
+          },
+          "alsoAccept": [
+            "Advising a delay is as good as advising to go ahead, when the reason is stated."
+          ]
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "The backup log said \"completed\" and the container was healthy, but the newest dump file was empty.",
+    "found": "pg_dump 15 refused to dump a version 17 server, the script hid the error, and the health check tested nothing.",
+    "changed": "Matched the client's version, made the script fail loudly and name only finished dumps .dump, and wrote a check for a recent backup that can be read.",
+    "next": "Restore a backup on a schedule, and alert when no good backup is new enough."
+  }
+}
