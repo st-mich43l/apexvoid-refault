@@ -59,6 +59,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   `delete`, and `--guide` for a friend who interviews you.
 - Interview material for the troubleshooting round: all five labs at Entry, Mid, Senior
   and Staff. Entry requires fewer checks, and the interview says so.
+- Two more interview rounds: code change (the Python and Go labs, Entry to Senior) and
+  design review (all five labs, Mid to Staff), which runs nothing.
 
 ### Changed
 
