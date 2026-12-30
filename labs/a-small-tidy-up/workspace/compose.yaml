@@ -1,0 +1,77 @@
+# The library's database server, a shell to work in, and a second server on
+# which the checks rehearse your change. None of them can reach the internet.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "1m", max-file: "2" }
+
+x-server: &server
+  environment:
+    POSTGRES_PASSWORD: lab
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+    interval: 1s
+    retries: 60
+
+services:
+  # The library's server.
+  db:
+    <<: *server
+    image: postgres:17-alpine
+    logging: *logging
+    networks: [live]
+    volumes:
+      - db:/var/lib/postgresql/data
+    mem_limit: 200m
+
+  # Where you work. `tofu plan` is ready to use.
+  ops:
+    build: { context: ., dockerfile: ops/Dockerfile }
+    command: ["sh", "/opt/start.sh"]
+    init: true
+    logging: *logging
+    depends_on:
+      db:
+        condition: service_healthy
+    working_dir: /work/infra
+    environment:
+      TF_DATA_DIR: /data/live
+      TF_VAR_db_host: db
+      PGPASSWORD: lab
+    networks: [live]
+    volumes:
+      - ./infra:/work/infra:ro
+      - state:/state
+      - data:/data
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 1s
+      retries: 90
+    mem_limit: 300m
+
+  # A server of its own, cut off from the library's, where the checks apply
+  # your files to a copy.
+  rehearsal:
+    <<: *server
+    build: { context: ., dockerfile: ops/Dockerfile }
+    logging: *logging
+    # So that the library is set up before anything is asked of the lab.
+    depends_on:
+      ops:
+        condition: service_healthy
+    networks: [rehearsal]
+    volumes:
+      - ./infra:/work/infra:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    mem_limit: 400m
+
+networks:
+  live:
+    internal: true
+  rehearsal:
+    internal: true
+
+volumes:
+  db:
+  state:
+  data:

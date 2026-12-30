@@ -1,0 +1,159 @@
+{
+  "id": "a-small-tidy-up",
+  "title": "A small tidy-up",
+  "summary": "A colleague asks you to approve an infrastructure change. It only renames things.",
+  "track": "devops",
+  "level": "Mid",
+  "minutes": 40,
+  "memory": 900,
+  "skills": [
+    "Reading a plan before approving it",
+    "Knowing how a tool recognises what it manages",
+    "Changing names without changing things",
+    "Writing a guard for an automated step"
+  ],
+  "source": {
+    "name": "Known failure, described in the Terraform documentation",
+    "url": "https://developer.hashicorp.com/terraform/language/modules/develop/refactoring"
+  },
+  "shell": "ops",
+  "checks": [
+    {
+      "id": "plan",
+      "title": "The change can be applied to what runs today, under its new names",
+      "service": "rehearsal",
+      "script": "01-plan.sh"
+    },
+    {
+      "id": "applied",
+      "title": "After the change every loan is on record, in the same database",
+      "service": "rehearsal",
+      "script": "02-applied.sh"
+    },
+    {
+      "id": "adds",
+      "title": "A change that only adds still goes through apply.sh",
+      "service": "rehearsal",
+      "script": "03-adds.sh"
+    },
+    {
+      "id": "stopped",
+      "title": "apply.sh stops a later change that would cost stored data",
+      "service": "rehearsal",
+      "script": "04-stopped.sh"
+    }
+  ],
+  "hints": [
+    "Do not approve a change from its description. Run `tofu plan` in `refault shell` and read all of it, not only the last line.",
+    "Compare the addresses the plan names with what `tofu state list` shows today.",
+    "OpenTofu knows each object by its address in the state. Look up how a configuration can say that an address has changed.",
+    "A command that edits one state file fixes one copy of the system. What makes this safe has to be written in the files.",
+    "`tofu show -json PLANFILE` lists what a plan will do to each resource, and a script can refuse it. Ask also whether a setting inside a resource block survives a change that removes the block."
+  ],
+  "questions": [
+    {
+      "id": "destroyed",
+      "stage": "evidence",
+      "prompt": "Plan the proposed change. How many resources does the plan say it will destroy?",
+      "type": "value",
+      "accept": [
+        "2",
+        "two"
+      ],
+      "explanation": "The last line reads: 2 to add, 0 to change, 2 to destroy."
+    },
+    {
+      "id": "address",
+      "stage": "evidence",
+      "prompt": "Under which address does the state hold the database today?",
+      "type": "value",
+      "accept": [
+        "postgresql_database.library"
+      ],
+      "explanation": "`tofu state list` shows it. The proposed files call it module.records.postgresql_database.loans."
+    },
+    {
+      "id": "loans",
+      "stage": "evidence",
+      "prompt": "How many loans are on record in the library database now?",
+      "type": "value",
+      "probe": {
+        "service": "ops",
+        "script": "loans.sh"
+      },
+      "explanation": "Nothing in the OpenTofu files mentions them. They are inside the database that the plan destroys."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why would a change that only renames things destroy the database?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "settings",
+          "text": "The new files give the database different settings, and it cannot be changed in place.",
+          "feedback": "Compare the name and owner of the database in ops/today with those in the module."
+        },
+        {
+          "id": "address",
+          "text": "Each object is known by its address. New addresses with nothing to connect them to the old ones mean: remove the old, make new.",
+          "correct": true
+        },
+        {
+          "id": "drift",
+          "text": "The state no longer matches the server, so OpenTofu wants to start again.",
+          "feedback": "Plan the files in ops/today against the same state and see how much there is to do."
+        },
+        {
+          "id": "module",
+          "text": "A database cannot be managed from inside a module.",
+          "feedback": "Look at what the plan wants to create, and where."
+        }
+      ],
+      "explanation": "A resource's address is its identity to OpenTofu. A moved block says that an old address and a new one are the same object."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would stop this from reaching a server, whoever writes the next change?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "flag",
+          "text": "prevent_destroy on every resource, and nothing else.",
+          "feedback": "Think about where that setting is written, and what happens to it when a change removes the block."
+        },
+        {
+          "id": "backup",
+          "text": "A backup every night.",
+          "feedback": "Count what is written between the last backup and the moment of the change."
+        },
+        {
+          "id": "two",
+          "text": "Two people approving every change.",
+          "feedback": "Ask what the second person would read, and what the first one read."
+        },
+        {
+          "id": "gate",
+          "text": "The apply step reads each plan and refuses one that would destroy stored data.",
+          "correct": true
+        }
+      ],
+      "explanation": "The plan says exactly what will happen, in a form a script can read. A guard in the apply step does not depend on the block that a change may remove."
+    }
+  ],
+  "solution": [
+    {
+      "file": "infra/main.tf",
+      "why": "Two moved blocks say that the old addresses and the new ones are the same role and the same database. They are part of the change, so every state the files are applied to gets the same treatment."
+    },
+    {
+      "file": "infra/modules/records/main.tf",
+      "why": "prevent_destroy refuses a plan that would replace this database, for as long as the block exists."
+    },
+    {
+      "file": "infra/apply.sh",
+      "why": "The apply step reads the plan and refuses to destroy a database. This still works when a block has been renamed or removed, which is when prevent_destroy no longer does."
+    }
+  ]
+}
