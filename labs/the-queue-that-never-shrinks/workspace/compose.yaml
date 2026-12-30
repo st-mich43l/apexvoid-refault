@@ -1,0 +1,81 @@
+# A one-node Kafka, the shop that takes orders, the sender of confirmations, a
+# mail service, and a place where the checks try your sender out.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "1m", max-file: "2" }
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    logging: *logging
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/localhost/9092"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+    mem_limit: 700m
+
+  # The mail service. Not yours.
+  mail:
+    build: ./shop
+    init: true
+    logging: *logging
+    command: ["python", "mail.py"]
+    mem_limit: 80m
+
+  # The shop taking orders.
+  orders:
+    build: ./shop
+    init: true
+    logging: *logging
+    command: ["python", "orders.py"]
+    depends_on:
+      kafka:
+        condition: service_healthy
+    mem_limit: 80m
+
+  # Sends the confirmations. Yours to repair.
+  sender:
+    build: ./sender
+    init: true
+    logging: *logging
+    command: ["python", "sender.py"]
+    restart: unless-stopped
+    deploy:
+      replicas: 2
+    depends_on:
+      kafka:
+        condition: service_healthy
+      orders:
+        condition: service_started
+      mail:
+        condition: service_started
+    mem_limit: 100m
+
+  # Where the checks run your sender, on topics of their own.
+  checker:
+    build: ./shop
+    init: true
+    logging: *logging
+    command: ["sleep", "infinity"]
+    volumes:
+      - ./sender:/app/sender:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+    mem_limit: 250m
+
+networks:
+  default:
+    internal: true
