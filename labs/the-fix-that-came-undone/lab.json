@@ -1,0 +1,164 @@
+{
+  "id": "the-fix-that-came-undone",
+  "title": "The fix that came undone",
+  "summary": "An engineer fixed production at night. In the morning the fault was back, and nobody had touched anything.",
+  "track": "devops",
+  "level": "Mid",
+  "minutes": 45,
+  "memory": 2000,
+  "elevated": true,
+  "skills": [
+    "Finding out who changed production",
+    "Making a fix that lasts",
+    "Reading what a delivery tool recorded",
+    "Designing a way to act when the usual one is too slow"
+  ],
+  "source": {
+    "name": "Known failure, described in the Argo CD documentation",
+    "url": "https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/"
+  },
+  "shell": "shell",
+  "checks": [
+    {
+      "id": "rebuilt",
+      "title": "Rebuilt from the repository alone, the shop takes payments",
+      "service": "shell",
+      "script": "01-rebuilt.sh"
+    },
+    {
+      "id": "in-charge",
+      "title": "Outside an emergency, the repository stays in charge",
+      "service": "shell",
+      "script": "02-in-charge.sh"
+    },
+    {
+      "id": "emergency",
+      "title": "In an emergency, a change made by hand stays until it is over",
+      "service": "shell",
+      "script": "03-emergency.sh"
+    },
+    {
+      "id": "caught-up",
+      "title": "An emergency is over only when the repository has the change",
+      "service": "shell",
+      "script": "04-caught-up.sh"
+    }
+  ],
+  "hints": [
+    "Compare the address the shop uses now with the one in night.log: `kubectl get deployment shop -o yaml`.",
+    "Argo CD records what it did: `kubectl -n argocd get application shop -o yaml`, under status.operationState and status.history.",
+    "Look at what gitops/shop.yaml says the address is, and ask who reads that file.",
+    "Read about automated sync and self-healing in the Argo CD documentation: what happens to a change made only in the cluster?",
+    "For the emergency route: the Application's sync policy has a switch for automated sync, and its status says whether the cluster and the repository agree."
+  ],
+  "questions": [
+    {
+      "id": "answer",
+      "stage": "evidence",
+      "prompt": "What status does the payment provider answer the shop with? The shop logs it.",
+      "type": "value",
+      "accept": [
+        "410",
+        "410 gone",
+        "gone"
+      ],
+      "explanation": "`kubectl logs deployment/shop` shows 410 Gone, with the new address in the message."
+    },
+    {
+      "id": "path",
+      "stage": "evidence",
+      "prompt": "Which path of the payment provider does the shop call now?",
+      "type": "value",
+      "accept": [
+        "/v1/charge",
+        "v1/charge",
+        "/v1",
+        "v1"
+      ],
+      "explanation": "The Deployment says /v1/charge again, although night.log records that it was set to /v2/charge."
+    },
+    {
+      "id": "who",
+      "stage": "evidence",
+      "prompt": "Who started the last change that Argo CD made to the shop: a person, or Argo CD by itself?",
+      "type": "value",
+      "probe": {
+        "service": "shell",
+        "script": "who.sh"
+      },
+      "explanation": "status.operationState.operation.initiatedBy says automated: true. No person asked for it."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why was the fault back in the morning?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "release",
+          "text": "Someone released the old version of the shop again during the night.",
+          "feedback": "Read status.history of the Application, and compare the times and revisions."
+        },
+        {
+          "id": "sync",
+          "text": "The fix was made in the cluster and not in Git, so Argo CD put the cluster back to what Git says.",
+          "correct": true
+        },
+        {
+          "id": "restart",
+          "text": "The shop's pods restarted and lost the setting they had been given.",
+          "feedback": "Setting an environment variable changes the Deployment, not only a running copy. Read what the Deployment says now."
+        },
+        {
+          "id": "provider",
+          "text": "The provider changed its address a second time.",
+          "feedback": "Compare the address in the error message with the one in night.log."
+        }
+      ],
+      "explanation": "With automated sync and self-healing, the repository is what runs. A change made beside it is drift, and drift is corrected within seconds."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What should the team do about the next fix that cannot wait?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "off",
+          "text": "Turn automated sync off, so that hand-made fixes stay.",
+          "feedback": "Think about the next change made by hand that nobody meant to make."
+        },
+        {
+          "id": "route",
+          "text": "An emergency route that pauses automation on purpose, and cannot end until Git holds the change.",
+          "correct": true
+        },
+        {
+          "id": "access",
+          "text": "Take away everyone's access to the cluster.",
+          "feedback": "Think about the night when Git or the pipeline is what is broken."
+        },
+        {
+          "id": "alert",
+          "text": "An alert when pods restart.",
+          "feedback": "Ask whether anything about that night would have set it off."
+        }
+      ],
+      "explanation": "Automation that corrects drift is worth keeping. What was missing is a deliberate way to step outside it, and a way back that forgets nothing."
+    }
+  ],
+  "solution": [
+    {
+      "file": "team/gitops/shop.yaml",
+      "why": "The fix is in the repository, so it is what Argo CD applies, today and after any rebuild."
+    },
+    {
+      "file": "team/emergency.sh",
+      "why": "Start pauses automated sync, which is the switch Argo CD gives for this. End asks Argo CD whether cluster and repository agree, and refuses while they do not, so that turning automation back on cannot silently undo the night's work."
+    },
+    {
+      "file": "team/RUNBOOK.md",
+      "why": "Says when to use the route and that it must be closed. A paused automation that nobody remembers is its own fault."
+    }
+  ]
+}

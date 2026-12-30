@@ -1,0 +1,7 @@
+Notes from the on-call engineer
+
+01:50  Alert: nobody can buy tickets. Shop logs: 410 Gone from the payment provider.
+02:05  Provider retired /v1/charge. The new address is /v2/charge.
+02:14  kubectl set env deployment/shop PAYMENT_URL=http://payments.provider:8080/v2/charge
+02:16  Tickets are selling again. Going back to bed.
+07:30  Nobody can buy tickets. Same 410. The address is the old one again. I changed nothing.

@@ -1,0 +1,56 @@
+# What the lab needs beside Argo CD: the Git server, and the payment provider.
+# Neither is yours to change.
+apiVersion: v1
+kind: Namespace
+metadata: { name: git }
+---
+apiVersion: v1
+kind: Namespace
+metadata: { name: provider }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: git, namespace: git }
+spec:
+  selector: { matchLabels: { app: git } }
+  template:
+    metadata: { labels: { app: git } }
+    spec:
+      containers:
+        - name: git
+          image: refault.local/git:1
+          imagePullPolicy: Never
+          securityContext: { runAsUser: 0 }
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              [ -d /repos/shop.git ] || git init -q --bare -b main /repos/shop.git
+              exec git daemon --reuseaddr --base-path=/repos --export-all /repos
+          readinessProbe: { tcpSocket: { port: 9418 }, periodSeconds: 2 }
+          resources: { limits: { memory: 96Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: git, namespace: git }
+spec: { selector: { app: git }, ports: [{ port: 9418 }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: payments, namespace: provider }
+spec:
+  selector: { matchLabels: { app: payments } }
+  template:
+    metadata: { labels: { app: payments } }
+    spec:
+      containers:
+        - name: payments
+          image: refault.local/shop:1
+          imagePullPolicy: Never
+          command: ["/shop", "provider"]
+          readinessProbe: { tcpSocket: { port: 8080 }, periodSeconds: 2 }
+          resources: { limits: { memory: 64Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: payments, namespace: provider }
+spec: { selector: { app: payments }, ports: [{ port: 8080 }] }

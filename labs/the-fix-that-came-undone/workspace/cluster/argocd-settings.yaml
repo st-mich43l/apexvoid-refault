@@ -1,0 +1,12 @@
+# So that a change made by hand is put back within seconds, also the fifth time.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+  namespace: argocd
+  labels: { app.kubernetes.io/part-of: argocd }
+data:
+  controller.self.heal.timeout.seconds: "2"
+  controller.self.heal.backoff.timeout.seconds: "2"
+  controller.self.heal.backoff.factor: "1"
+  controller.self.heal.backoff.cap.seconds: "2"
