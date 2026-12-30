@@ -1,0 +1,44 @@
+---
+- name: Deploy the timetable service
+  hosts: timetable
+  gather_facts: false
+
+  tasks:
+    - name: Set the port
+      ansible.builtin.lineinfile:
+        path: /etc/timetable/timetable.conf
+        regexp: '^port\s*='
+        line: port = 8000
+      notify: Restart the service
+
+    # Every earlier deployment left a line behind. These are the only lines
+    # with that stamp, so taking them out is safe to repeat.
+    - name: Remove the lines earlier deployments left
+      ansible.builtin.lineinfile:
+        path: /etc/timetable/timetable.conf
+        regexp: '^feed = .*# set '
+        state: absent
+      notify: Restart the service
+
+    # The pattern matches the line this task writes, so it is replaced in
+    # place, and nothing in the line changes unless the address does.
+    - name: Point the service at the tide tables
+      ansible.builtin.lineinfile:
+        path: /etc/timetable/timetable.conf
+        regexp: '^feed\s*='
+        line: "feed = {{ tides_url }}"
+        insertafter: '^\[feeds\]'
+      notify: Restart the service
+
+    - name: Apply what changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Make sure the service is running
+      ansible.builtin.command: timetablectl start
+      register: start
+      changed_when: "'started' in start.stdout"
+
+  handlers:
+    - name: Restart the service
+      ansible.builtin.command: timetablectl restart
+      changed_when: true

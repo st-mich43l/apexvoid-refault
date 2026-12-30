@@ -1,0 +1,76 @@
+#!/usr/local/bin/python3
+"""Starts and stops the timetable service:  timetablectl restart|start|stop
+
+A start that does not answer within ten seconds has failed.
+"""
+
+import os
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+
+PID = "/run/timetable.pid"
+LOG = "/var/log/timetable.log"
+LIMIT = 10
+
+
+def running():
+    try:
+        pid = int(open(PID).read())
+        os.kill(pid, 0)
+        with open(f"/proc/{pid}/cmdline") as cmdline:
+            return pid if "timetable.py" in cmdline.read() else None
+    except (OSError, ValueError):
+        return None
+
+
+def stop():
+    pid = running()
+    if pid:
+        os.kill(pid, signal.SIGKILL)
+        while running() == pid:
+            time.sleep(0.05)
+
+
+def answers():
+    try:
+        urllib.request.urlopen("http://127.0.0.1:8000/", timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
+def start():
+    if running() and answers():
+        print("already running")
+        return
+    stop()
+    with open(LOG, "a") as log:
+        process = subprocess.Popen(
+            [sys.executable, "/box/timetable.py"], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True
+        )
+    with open(PID, "w") as pid:
+        pid.write(str(process.pid))
+    until = time.monotonic() + LIMIT
+    while time.monotonic() < until:
+        if answers():
+            print("started")
+            return
+        time.sleep(0.2)
+    stop()
+    last = open(LOG).read().strip().splitlines()[-1:]
+    sys.exit(f"the timetable service did not answer within {LIMIT} seconds and was stopped. Last log line: {''.join(last)}")
+
+
+command = sys.argv[1] if len(sys.argv) > 1 else ""
+if command == "stop":
+    stop()
+elif command == "restart":
+    stop()
+    start()
+elif command == "start":
+    start()
+else:
+    sys.exit("usage: timetablectl restart|start|stop")

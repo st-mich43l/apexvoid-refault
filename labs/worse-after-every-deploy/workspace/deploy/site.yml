@@ -1,0 +1,33 @@
+---
+- name: Deploy the timetable service
+  hosts: timetable
+  gather_facts: false
+
+  tasks:
+    - name: Set the port
+      ansible.builtin.lineinfile:
+        path: /etc/timetable/timetable.conf
+        regexp: '^port\s*='
+        line: port = 8000
+      notify: Restart the service
+
+    - name: Point the service at the tide tables
+      ansible.builtin.lineinfile:
+        path: /etc/timetable/timetable.conf
+        regexp: '^feed: '
+        line: "feed = {{ tides_url }}  # set {{ now(fmt='%Y-%m-%d %H:%M:%S') }}"
+        insertafter: '^\[feeds\]'
+      notify: Restart the service
+
+    - name: Apply what changed
+      ansible.builtin.meta: flush_handlers
+
+    - name: Make sure the service is running
+      ansible.builtin.command: timetablectl start
+      register: start
+      changed_when: "'started' in start.stdout"
+
+  handlers:
+    - name: Restart the service
+      ansible.builtin.command: timetablectl restart
+      changed_when: true
