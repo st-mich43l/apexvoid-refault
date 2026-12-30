@@ -57,7 +57,13 @@ services:
     command:
       - |
         sed 's/127.0.0.1/cluster/' /shared/kubeconfig > /tmp/kubeconfig
-        /opt/refault/start-shop.sh && touch /tmp/ready
+        # One refused call while the cluster is settling must not leave the lab
+        # half built. The setup can safely be run again.
+        until /opt/refault/start-shop.sh; do
+          echo "Setting up the cluster did not finish. Trying again." >&2
+          sleep 5
+        done
+        touch /tmp/ready
         exec sleep infinity
     working_dir: /work
     environment:
@@ -68,7 +74,7 @@ services:
     healthcheck:
       test: ["CMD", "test", "-f", "/tmp/ready"]
       interval: 2s
-      retries: 180
+      retries: 300
     mem_limit: 150m
     memswap_limit: 150m
 
