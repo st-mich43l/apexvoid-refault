@@ -90,6 +90,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Sixteenth lab, "Slower with every deploy" (Ansible, entry level): each morning's
   deployment takes longer until the service will not start, with four checks and a
   reference fix.
+- Seventeenth lab, "Cut off in mid-sentence" (SIP with Kamailio and SIPp, senior level): calls
+  through one phone company connect and then end by themselves, with four checks and a
+  reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
