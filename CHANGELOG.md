@@ -84,6 +84,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- CI verifies the labs in three jobs at once, so that its time limit still holds as
+  labs are added.
 - "Busy, scan again": the service now answers "busy, please scan again", so that a
   surprise interview does not show the lab's title.
 - `refault check` no longer prints the post-mortem. It names the cause and the
