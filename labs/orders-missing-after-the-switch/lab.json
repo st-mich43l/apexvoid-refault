@@ -1,0 +1,131 @@
+{
+  "id": "orders-missing-after-the-switch",
+  "title": "Orders missing after the switch",
+  "summary": "The database switched to its standby by itself, as designed. A few customers now hold receipts for orders that do not exist.",
+  "track": "devops",
+  "level": "Senior",
+  "minutes": 60,
+  "memory": 300,
+  "skills": [
+    "Comparing two databases that should hold the same",
+    "Reconciling without losing or doubling anything",
+    "Choosing what to give up when two sites cannot talk",
+    "Making an automatic switch finish its job"
+  ],
+  "source": {
+    "name": "GitHub's post-incident analysis of 21 October 2018",
+    "url": "https://github.blog/news-insights/company-news/oct21-post-incident-analysis/"
+  },
+  "shell": "desk",
+  "checks": [
+    { "id": "received", "title": "Every receipt is for an order that is in the shop's database, once", "service": "desk", "script": "01-received.sh" },
+    { "id": "one-place", "title": "Both shop servers store their orders in one database, and the other takes none", "service": "desk", "script": "02-one-place.sh" },
+    { "id": "nothing-lost", "title": "At the next break of the link, no receipt is given for an order that goes missing", "service": "desk", "script": "03-nothing-lost.sh" },
+    { "id": "both-back", "title": "When that break is over, customers at both sites order into the same database", "service": "desk", "script": "04-both-back.sh" }
+  ],
+  "hints": [
+    "Take a recent receipt from `/receipts/receipts.jsonl` and look for its reference with `psql -h db-east` and with `psql -h db-west`.",
+    "Ask each database `SELECT pg_is_in_recovery();`, and ask each shop server which database it uses. Then read `refault logs failover` to the last line.",
+    "Before you copy anything, stop the old database taking orders. Compare by reference, not by order number.",
+    "`synchronous_standby_names` decides whether a commit waits until the copy has it. The copy calls itself `db_west`.",
+    "The switch is not over until both shop servers have been told and the old database refuses writes. Let the service keep trying until both are true."
+  ],
+  "questions": [
+    {
+      "id": "shop-east",
+      "stage": "evidence",
+      "prompt": "Which database does the East shop server write its orders to now?",
+      "type": "value",
+      "accept": ["db-east", "db east", "east"],
+      "explanation": "Its log names the database with every order, and `GET /status` says the same."
+    },
+    {
+      "id": "west-recovery",
+      "stage": "evidence",
+      "prompt": "Ask db-west `SELECT pg_is_in_recovery();`. What does it answer?",
+      "type": "value",
+      "accept": ["f", "false", "no"],
+      "explanation": "False: db-west is no longer a copy. It takes writes of its own."
+    },
+    {
+      "id": "east-recovery",
+      "stage": "evidence",
+      "prompt": "Ask db-east the same. What does it answer?",
+      "type": "value",
+      "accept": ["f", "false", "no"],
+      "explanation": "False as well: nothing has made db-east anything other than a main database."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why can the shop not find orders that customers have receipts for?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "early",
+          "text": "The shop servers print a receipt before the order is stored.",
+          "feedback": "Look for the reference in both databases."
+        },
+        {
+          "id": "promotion",
+          "text": "db-west threw away orders when it was promoted.",
+          "feedback": "Ask whether db-west ever had them."
+        },
+        {
+          "id": "split",
+          "text": "Orders that had not been copied stayed on db-east when db-west was promoted, and the East shop, never told, went on storing orders there.",
+          "correct": true
+        },
+        {
+          "id": "numbers",
+          "text": "Two orders with the same number overwrote each other.",
+          "feedback": "Each database keeps its own. Can a row in one overwrite a row in the other?"
+        }
+      ],
+      "explanation": "Both databases act as the main one, and each holds orders the other does not. The shop reads from the one it switched to."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have prevented this?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "faster",
+          "text": "A failover service that switches faster.",
+          "feedback": "Ask what would still have happened in the seconds before it did."
+        },
+        {
+          "id": "confirm",
+          "text": "Confirming an order only when both sites have it, and a switch that is not finished until every writer has followed and the old database refuses writes.",
+          "correct": true
+        },
+        {
+          "id": "nightly",
+          "text": "A nightly comparison of the two databases.",
+          "feedback": "It would find the difference. What have the customers been told by then?"
+        },
+        {
+          "id": "manual",
+          "text": "A longer wait before switching.",
+          "feedback": "Ask what a break a little longer than the wait would do."
+        }
+      ],
+      "explanation": "The first keeps a receipt from being given for something only one site has. The second ends the time in which two databases take writes."
+    }
+  ],
+  "solution": [
+    {
+      "file": "repair/repair.py",
+      "why": "It stops the old database taking orders first, then moves both shop servers, then copies by reference what only the old database has, giving each a new order number."
+    },
+    {
+      "file": "db/east.conf",
+      "why": "A commit on db-east now waits for the copy. While the sites cannot hear each other the East shop gets no confirmation and gives no receipt."
+    },
+    {
+      "file": "failover/agent.py",
+      "why": "After promoting, the service keeps going until every shop server uses the new database and the old one refuses writes, however long the link stays down."
+    }
+  ]
+}

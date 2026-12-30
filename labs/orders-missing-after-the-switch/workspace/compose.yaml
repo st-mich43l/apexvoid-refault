@@ -1,0 +1,62 @@
+# Marlow Market: two sites, East and West, each with a shop server and a
+# database server. None of it can reach the internet.
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-db: &db
+  <<: *common
+  build: ./db
+  volumes: ["cluster:/cluster"]
+  mem_limit: 200m
+
+x-box: &box
+  <<: *common
+  build: { context: ., dockerfile: box/Dockerfile }
+
+services:
+  db-east: { <<: *db, command: ["sh", "/shop/run.sh", "db-east"] }
+  db-west: { <<: *db, command: ["sh", "/shop/run.sh", "db-west"] }
+
+  # The link between the two sites: everything that crosses it goes through here.
+  wan:
+    <<: *box
+    command: ["python", "-u", "/box/wan.py"]
+    mem_limit: 60m
+
+  shop-east:
+    <<: *box
+    command: ["python", "-u", "/box/shop.py", "east"]
+    volumes: ["receipts:/receipts"]
+    mem_limit: 80m
+  shop-west:
+    <<: *box
+    command: ["python", "-u", "/box/shop.py", "west"]
+    volumes: ["receipts:/receipts"]
+    mem_limit: 80m
+
+  # Switches to the other database when the main one is lost. Yours to repair.
+  failover:
+    <<: *common
+    build: ./failover
+    volumes: ["cluster:/cluster"]
+    mem_limit: 80m
+
+  # Your place to work. It also plays the customers.
+  desk:
+    <<: *box
+    command: ["python", "-u", "/box/customers.py"]
+    depends_on: [db-east, db-west, wan, shop-east, shop-west, failover]
+    working_dir: /repair
+    volumes: ["cluster:/cluster", "receipts:/receipts"]
+    mem_limit: 150m
+
+volumes:
+  cluster:
+  receipts:
+
+networks:
+  default:
+    internal: true
