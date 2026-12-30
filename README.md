@@ -94,6 +94,7 @@ What the checks measure and how you rate your own answers are never added into o
 | [Down at every sale](labs/down-at-every-sale/BRIEF.md) | DevOps, Kubernetes | 45 min |
 | [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) | DevOps, OpenTofu (Terraform) | 40 min |
 | [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) | DevOps, Argo CD | 45 min |
+| [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | DevOps, Kafka and Python | 45 min |
 
 ## Repository
 

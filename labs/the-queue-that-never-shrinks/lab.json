@@ -1,0 +1,127 @@
+{
+  "id": "the-queue-that-never-shrinks",
+  "title": "The queue that never shrinks",
+  "summary": "Customers get the same order confirmation several times, while others have waited hours for their first.",
+  "track": "devops",
+  "level": "Mid",
+  "minutes": 45,
+  "memory": 1300,
+  "skills": [
+    "Reading a consumer group",
+    "Following one message from the queue to the customer",
+    "Making repeated work harmless",
+    "Testing what happens when a process dies half way"
+  ],
+  "source": {
+    "name": "Known failure, described in the Apache Kafka documentation",
+    "url": "https://kafka.apache.org/documentation/#consumerconfigs_max.poll.interval.ms"
+  },
+  "shell": "kafka",
+  "checks": [
+    { "id": "once", "title": "Every order is confirmed, once", "service": "checker", "script": "01-once.sh" },
+    { "id": "steady", "title": "On a slow mail day, progress never stands still", "service": "checker", "script": "02-steady.sh" },
+    { "id": "killed", "title": "A sender killed part of the way loses nothing and repeats nothing", "service": "checker", "script": "03-killed.sh" },
+    { "id": "joined", "title": "A second sender joining part of the way sends nothing twice", "service": "checker", "script": "04-joined.sh" }
+  ],
+  "hints": [
+    "Start with `refault logs sender`, then `GET /stats` on the mail service. Set what the sender says it did against what customers received.",
+    "In `refault shell`, `/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group confirmations` shows how far the group has recorded its work.",
+    "Work out how long one batch takes, and compare that with every time limit in settings.py.",
+    "A sender can stop between sending and recording, whatever the order of your lines. Read sender/MAIL.md for what the mail service offers.",
+    "Keep each batch small enough to finish and record well inside the limit, and give every request a key that is the same each time the order is sent."
+  ],
+  "questions": [
+    {
+      "id": "recorded",
+      "stage": "evidence",
+      "prompt": "How many orders has the confirmations group recorded as done on the orders topic?",
+      "type": "value",
+      "accept": ["0", "none", "zero"],
+      "explanation": "The CURRENT-OFFSET column of kafka-consumer-groups.sh shows a dash for every partition: nothing has been recorded."
+    },
+    {
+      "id": "batch",
+      "stage": "evidence",
+      "prompt": "How many orders does a sender take from the queue at a time, at most?",
+      "type": "value",
+      "accept": ["500"],
+      "explanation": "BATCH_SIZE in sender/settings.py."
+    },
+    {
+      "id": "each",
+      "stage": "evidence",
+      "prompt": "How long does the mail service take over one confirmation, in milliseconds?",
+      "type": "value",
+      "accept": ["50", "50ms", "50 ms"],
+      "explanation": "GET /stats on the mail service, or its log."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do some customers get a confirmation again and again while others get none?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "mail",
+          "text": "The mail service is too slow, so orders pile up behind it.",
+          "feedback": "Work out how many confirmations two senders can send in an hour at this speed, and compare with how fast orders arrive."
+        },
+        {
+          "id": "few",
+          "text": "There are too few senders for the number of orders.",
+          "feedback": "Read what each sender says at the end of a batch, and ask what another one would do with the same code."
+        },
+        {
+          "id": "twice",
+          "text": "The mail service sends each request more than once.",
+          "feedback": "Read sender.py and the sender's log, and count how often it is asked to send the same orders."
+        },
+        {
+          "id": "batch",
+          "text": "A batch takes longer than a consumer may go without asking for more. The group gives its work away before it is recorded, and it is done again.",
+          "correct": true
+        }
+      ],
+      "explanation": "500 confirmations at 50 ms take 25 seconds, and the limit is 10. The sender is taken out of the group, its commit fails, and whoever has the partitions next starts from the same place."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have shown this in minutes, before customers wrote in?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "running",
+          "text": "An alert when a sender process is not running.",
+          "feedback": "Look at how long the senders have been up."
+        },
+        {
+          "id": "more",
+          "text": "Running three times as many senders as are needed.",
+          "feedback": "Ask what each of them would record."
+        },
+        {
+          "id": "limit",
+          "text": "A very long time limit for every consumer.",
+          "feedback": "Ask how long a sender that really hangs would then keep its work from the others."
+        },
+        {
+          "id": "progress",
+          "text": "An alert when the group's recorded position stops moving while orders keep arriving.",
+          "correct": true
+        }
+      ],
+      "explanation": "Processes were up and mail was going out. Only the recorded position showed that no work was being finished."
+    }
+  ],
+  "solution": [
+    {
+      "file": "sender/settings.py",
+      "why": "A batch of 20 takes one second on a normal day and four on a slow one, inside the 10 second limit, so it is recorded before anyone else is given the same orders."
+    },
+    {
+      "file": "sender/sender.py",
+      "why": "The order number is the Idempotency-Key. A sender can always die between sending and recording, and the mail service then ignores the repeat."
+    }
+  ]
+}
