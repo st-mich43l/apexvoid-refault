@@ -262,6 +262,9 @@ func TestSurpriseSaysNothingAboutTheLab(t *testing.T) {
 					d := newDesk(t)
 					d.pick = i
 					begin := []string{"--level", level, "--round", round.ID}
+					if l.Elevated {
+						begin = append(begin, "--yes") // Agreed to, as a learner would be asked.
+					}
 					d.must("", begin...)
 					d.must("", "status")
 					// Every question, its follow-ups and its examples, and every hint.

@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Bramblecote Seeds sells vegetable seeds online, from a small Kubernetes cluster it shares with other teams. Version 2 of the shop was released this morning and announced to customers. Hours later, customers still get version 1. Nothing is down, and nobody was alerted. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "arrived",
+        "announced"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Runs the release again, or deletes pods to see if that helps.",
+            "good": "Asks the cluster what it is running: the Deployment, its pods and their restarts.",
+            "strong": "Confirms what customers get first, then compares old and new pods, and reads why a new container last stopped before touching anything."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why do customers still get version 1? What did you see that tells you so?",
+          "followUps": [
+            "If the new version is broken, why is the site still up?"
+          ],
+          "examples": {
+            "notYet": "Says the release did not run.",
+            "good": "Says the new containers keep being stopped before they are ready, and points to the reason the cluster recorded.",
+            "strong": "Adds that they are stopped for using more memory than allowed, and that the rollout keeps old copies serving, which is why nothing looked broken."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and what did you check before you called it fixed?",
+          "followUps": [
+            "What would have happened if you had removed the limit?"
+          ],
+          "examples": {
+            "notYet": "Says the pods are running now.",
+            "good": "Raised what the container may use, within the platform rules, and saw customers get version 2.",
+            "strong": "Chose the number from what the version really uses, set the request too, and checked from the customer's side rather than from the cluster's."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have told somebody this morning?",
+          "followUps": [
+            "Who should receive it?"
+          ],
+          "examples": {
+            "notYet": "Says someone should look at the dashboard.",
+            "good": "Makes the release step wait for the rollout and fail when it does not finish.",
+            "strong": "Also has the cluster mark the rollout as stuck after a deadline, so a release made by hand is heard of too."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the person who announced the release what happened.",
+          "followUps": [
+            "They ask when customers will have it. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Uses only Kubernetes words.",
+            "good": "Says the new version could not start, the old one stayed up, and when the new one will be there.",
+            "strong": "Says what customers saw and did not lose, what was announced too early, and what will stop an announcement from going out before customers can get it."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Bramblecote Seeds sells vegetable seeds online, from a small Kubernetes cluster it shares with other teams. Version 2 of the shop was released this morning and announced to customers. Hours later, customers still get version 1. Nothing is down, and nobody was alerted.",
+      "checks": [
+        "arrived",
+        "ceiling",
+        "announced",
+        "reported"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Walk me through how you narrow down where the release stopped.",
+          "followUps": [
+            "What tells you the rollout is stuck rather than slow?"
+          ],
+          "examples": {
+            "notYet": "Reads application logs only and finds nothing.",
+            "good": "Checks rollout status, the two ReplicaSets and the new pods' last state.",
+            "strong": "Follows the path from announcement to customer, and uses events and last state to say at which step it stopped and since when."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did the release not arrive, and why did nobody notice?",
+          "followUps": [
+            "Which part behaved exactly as designed?"
+          ],
+          "examples": {
+            "notYet": "Blames the release script for not running.",
+            "good": "The new pods exceed their memory limit and never become ready, so old pods keep serving.",
+            "strong": "Separates the two faults: the allowance was version 1's, and the release step announced when files were accepted, not when customers were served."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and what did you rule out?",
+          "followUps": [
+            "How did you pick the limit and the request?"
+          ],
+          "examples": {
+            "notYet": "Doubles numbers until it starts.",
+            "good": "Raised the limit under the ceiling and made the release step wait for the rollout.",
+            "strong": "Measured what start-up needs, set the request to normal use, kept the ceiling, and rejected removing the limit or forcing traffic to unready pods."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How will you hear about the next stuck release?",
+          "followUps": [
+            "What must still be true for customers while it is stuck?"
+          ],
+          "examples": {
+            "notYet": "Alerts on the site being down.",
+            "good": "Uses the progress deadline and alerts on a failed rollout.",
+            "strong": "Covers both routes, the release step and the cluster itself, keeps customers served while stuck, and names who acts and how to roll back."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain it to the platform team, who own the rules you worked inside.",
+          "followUps": [
+            "What would you ask them to change?"
+          ],
+          "examples": {
+            "notYet": "Asks them to remove limits.",
+            "good": "Says what the version needs and that it fits within their ceiling.",
+            "strong": "Brings the measurement, asks whether the ceiling still fits coming versions, and offers that teams must show memory use before a release."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Bramblecote Seeds sells vegetable seeds online, from a small Kubernetes cluster it shares with other teams. Version 2 of the shop was released this morning and announced to customers. Hours later, customers still get version 1. Nothing is down, and nobody was alerted. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "arrived",
+        "ceiling",
+        "announced",
+        "reported"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "You have ten minutes before support is flooded. What do you establish first?",
+          "followUps": [
+            "What would make you withdraw the announcement?"
+          ],
+          "examples": {
+            "notYet": "Starts changing manifests at once.",
+            "good": "Confirms what customers see, then finds why new pods fail.",
+            "strong": "Settles impact first, decides what to tell customers and support, and only then diagnoses, keeping the old version serving throughout."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why could this stay broken for hours without any alarm?",
+          "followUps": [
+            "Which signals were green, and why were they right?"
+          ],
+          "examples": {
+            "notYet": "Says monitoring was missing.",
+            "good": "Says availability stayed fine because old pods served, and nothing watched the rollout.",
+            "strong": "Explains that keeping the old version up and hiding a failed release are the same behaviour, and that success was measured at the wrong point."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your change against the simplest alternative.",
+          "followUps": [
+            "What would you do if the ceiling were too low for the new version?"
+          ],
+          "examples": {
+            "notYet": "Says the alternative is fine too.",
+            "good": "Argues for a measured limit and a release step that waits.",
+            "strong": "Compares raising the limit with holding less in memory, says which is the short and which the long answer, and what each needs from whom."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you require of every release after this?",
+          "followUps": [
+            "Where would that rule get in the way?"
+          ],
+          "examples": {
+            "notYet": "Requires manual checks after every release.",
+            "good": "Requires releases to wait for the rollout and report failure.",
+            "strong": "Requires success to mean customers have it, built into the shared release step, with a stated exception path and a check that the alarm really fires."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the short review afterwards. How do you open it?",
+          "followUps": [
+            "Someone says the person who released should have checked. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Names who forgot to check.",
+            "good": "Sets out the timeline and the gap between accepted and served.",
+            "strong": "Frames it as a system that announced without evidence, asks what made that easy, and leaves with owners for two concrete changes."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Bramblecote Seeds sells vegetable seeds online, from a small Kubernetes cluster it shares with other teams. Version 2 of the shop was released this morning and announced to customers. Hours later, customers still get version 1. Nothing is down, and nobody was alerted. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "arrived",
+        "ceiling",
+        "announced",
+        "reported"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other releases that claim success too early?",
+          "followUps": [
+            "Where would you not trust the answer you get back?"
+          ],
+          "examples": {
+            "notYet": "Reads every release script personally.",
+            "good": "Asks each team what their release step waits for.",
+            "strong": "Tries a release that cannot work against each pipeline, or asks for evidence that one failed loudly, and starts with what customers depend on most."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond this one shop?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "Calls it a wrong memory number.",
+            "good": "Says an action was treated as done when it was only accepted.",
+            "strong": "Names the pattern across releases, migrations and jobs: success measured at the sender, and protective behaviour that hides the failure from those who could act."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for releases, and what does it cost teams?",
+          "followUps": [
+            "How would a team with no time meet it?"
+          ],
+          "examples": {
+            "notYet": "Requires everyone to use this script.",
+            "good": "Requires releases to wait for readiness and mark stuck rollouts.",
+            "strong": "Sets an outcome standard, that success means users are served and failure is reported within a stated time, offers a shared step that does it, and allows written exceptions with owners."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it still holds?",
+          "followUps": [
+            "What would you stop doing if nobody acted on the report?"
+          ],
+          "examples": {
+            "notYet": "Plans a yearly audit by questionnaire.",
+            "good": "Tracks releases that failed silently.",
+            "strong": "Has pipelines prove it regularly with a release that must fail, shows missing proof as failing, and reviews it where priorities are set."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask leadership for the time to do this. What will you leave unfixed?",
+          "followUps": [
+            "They give you a tenth. What happens now?"
+          ],
+          "examples": {
+            "notYet": "Asks for everything because it could have been worse.",
+            "good": "Explains the cost of a release nobody received and what closing the gap needs.",
+            "strong": "States it as announcements the business cannot trust, asks for a defined first result in weeks, and names the pipelines whose risk they propose to accept and who signs."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Bramblecote Seeds runs its shop on a shared Kubernetes cluster. A new version needed more memory than its containers were allowed, so it never became ready while the old version kept serving, and the release step announced it anyway. Redesign the way releases reach customers so that this cannot repeat, and tell me what you give up.",
+      "numbers": [
+        "About 12 releases a week across all teams.",
+        "A release is expected to reach customers within 15 minutes.",
+        "The cluster has spare room for one extra copy of the shop.",
+        "Twenty teams share the cluster.",
+        "Marketing announces within an hour of a release."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What does “released” have to mean here, and who needs to know?",
+          "followUps": [
+            "What is out of scope?"
+          ],
+          "examples": {
+            "notYet": "Takes it to mean the command succeeded.",
+            "good": "Says customers get the new version and failure is reported.",
+            "strong": "Defines it as served to customers, names who is told on success and failure, and within what time."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through the path from a merged change to a customer.",
+          "followUps": [
+            "Where can it stop without anyone knowing?"
+          ],
+          "examples": {
+            "notYet": "Draws build and deploy only.",
+            "good": "Adds a readiness gate and a wait before announcing.",
+            "strong": "Puts a check at each step, the announcement last, and makes the same path serve hand-made releases."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What can still make a release fail quietly?",
+          "followUps": [
+            "How would you test for it?"
+          ],
+          "examples": {
+            "notYet": "Says nothing can now.",
+            "good": "Names a version that passes readiness but serves errors.",
+            "strong": "Lists what readiness does not see, such as memory that grows later, and checks real responses before and after announcing."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does your design cost?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says releases take longer.",
+            "strong": "Weighs slower releases and spare capacity for a surge against hours of unnoticed failure, and says who accepts which."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you introduce it without stopping releases?",
+          "followUps": [
+            "What is the first step?"
+          ],
+          "examples": {
+            "notYet": "Switches everything at once.",
+            "good": "Adds the wait to one service first.",
+            "strong": "Starts by reporting only, proves a bad release is caught, then blocks announcements, with a documented way to override."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Bramblecote Seeds runs its shop on a shared Kubernetes cluster. A new version needed more memory than its containers were allowed, so it never became ready while the old version kept serving, and the release step announced it anyway. Redesign the way releases reach customers so that this cannot repeat, and tell me what you give up.",
+      "numbers": [
+        "About 12 releases a week across all teams.",
+        "A release is expected to reach customers within 15 minutes.",
+        "The cluster has spare room for one extra copy of the shop.",
+        "Twenty teams share the cluster.",
+        "Marketing announces within an hour of a release."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which promises does a release system make, and which did this one break?",
+          "followUps": [
+            "Which would you drop first?"
+          ],
+          "examples": {
+            "notYet": "Lists tools.",
+            "good": "Says announce only what is served, keep serving, report failure.",
+            "strong": "Ranks them, says which this design broke, and states each as something that can be checked automatically."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign the release so this cannot repeat, for twenty teams.",
+          "followUps": [
+            "What do teams have to change?"
+          ],
+          "examples": {
+            "notYet": "Writes a checklist.",
+            "good": "Offers a shared release step that waits and reports.",
+            "strong": "Makes the safe behaviour the default in a shared step, measures resources before production, and keeps an escape route that is recorded."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Where does your design still depend on people remembering?",
+          "followUps": [
+            "How would you remove that?"
+          ],
+          "examples": {
+            "notYet": "Says people will follow the document.",
+            "good": "Names resource numbers chosen by hand.",
+            "strong": "Finds each such point, such as sizes, deadlines and alerts, and either derives it from measurement or checks it in the pipeline."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare automatic rollback with stopping and telling someone.",
+          "followUps": [
+            "When would you choose each?"
+          ],
+          "examples": {
+            "notYet": "Says rollback is always better.",
+            "good": "Says rollback is fast but not safe after data changes.",
+            "strong": "Chooses by what the release changes, notes that here the old version was already serving, and states what a person must decide."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you roll this out and know it works?",
+          "followUps": [
+            "What would make you stop?"
+          ],
+          "examples": {
+            "notYet": "Waits for the next incident.",
+            "good": "Pilots with willing teams and watches failed releases.",
+            "strong": "Sets a measure before starting, proves it with deliberate bad releases, and names what would make them change course."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Bramblecote Seeds runs its shop on a shared Kubernetes cluster. A new version needed more memory than its containers were allowed, so it never became ready while the old version kept serving, and the release step announced it anyway. Redesign the way releases reach customers so that this cannot repeat, and tell me what you give up.",
+      "numbers": [
+        "About 12 releases a week across all teams.",
+        "A release is expected to reach customers within 15 minutes.",
+        "The cluster has spare room for one extra copy of the shop.",
+        "Twenty teams share the cluster.",
+        "Marketing announces within an hour of a release."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Across the company, where does success get declared too early?",
+          "followUps": [
+            "What would you not include?"
+          ],
+          "examples": {
+            "notYet": "Looks only at Kubernetes.",
+            "good": "Includes jobs and migrations too.",
+            "strong": "Frames it as a property of any automated change, sets a boundary by impact, and says what stays with teams."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What platform would you build, and what would you refuse to build?",
+          "followUps": [
+            "Who runs it?"
+          ],
+          "examples": {
+            "notYet": "Builds one pipeline for everything.",
+            "good": "Builds shared gates and reporting.",
+            "strong": "Builds the smallest shared parts that teams cannot easily get wrong, names an owner and a budget, and refuses what hides failure."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How can your platform itself fail teams?",
+          "followUps": [
+            "What do they do then?"
+          ],
+          "examples": {
+            "notYet": "Says it will be reliable.",
+            "good": "Says a broken gate blocks releases.",
+            "strong": "Designs for the gate being wrong or down, with a recorded override, and measures how often it is used."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does the standard cost, and what does it buy?",
+          "followUps": [
+            "Who pays?"
+          ],
+          "examples": {
+            "notYet": "Says it is free once built.",
+            "good": "Says time against fewer silent failures.",
+            "strong": "Gives the cost in team time and capacity, ties it to announced-but-missing releases, and says which teams it is not worth it for."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get fifty teams to adopt it.",
+          "followUps": [
+            "A team refuses. What then?"
+          ],
+          "examples": {
+            "notYet": "Mandates it by a date.",
+            "good": "Makes it the default for new services.",
+            "strong": "Earns it with defaults and help, shows adoption and failures openly, and has an agreed way to record a refusal and revisit it."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "A release was announced, and hours later customers still had the old version, with nothing down.",
+    "found": "The new containers were stopped again and again for using more memory than allowed, so old copies kept serving, and the release step had announced without waiting.",
+    "changed": "Raised the allowance within the platform's rules, made the release wait for the rollout, and had the cluster report a stuck one.",
+    "next": "Measure memory before releasing, and reduce what the calendar holds."
+  }
+}

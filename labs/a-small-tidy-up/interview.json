@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Quarry Lane Library keeps its lending records in PostgreSQL and sets the database up with OpenTofu, which reads and plans the way Terraform does. A colleague asks you to approve a change and says it only renames things. Decide whether it is safe to apply, and if it is not, make it safe while keeping the new names. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "plan",
+        "applied"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Before you approve anything, what do you look at?",
+          "followUps": [
+            "What would make you stop and ask your colleague?"
+          ],
+          "examples": {
+            "notYet": "Reads the description of the change and approves it.",
+            "good": "Runs a plan and reads what it will add, change and destroy.",
+            "strong": "Reads the plan line by line, matches each destroy and create to something real, and asks what is stored in it."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, what would this change really do? What did you see that tells you so?",
+          "followUps": [
+            "The names are the only thing edited. Why is that not harmless?"
+          ],
+          "examples": {
+            "notYet": "Says it renames things.",
+            "good": "Says the plan destroys the old database and makes a new one.",
+            "strong": "Adds that the tool knows each object by its address, so a new address with no link to the old one means remove and make new."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you know it was safe?",
+          "followUps": [
+            "Would restoring a backup afterwards have been as good?"
+          ],
+          "examples": {
+            "notYet": "Says the apply succeeded.",
+            "good": "Told the tool the old and new addresses are the same, and the plan destroys nothing.",
+            "strong": "Checked the plan showed no destroy, applied to a copy, counted the loans, and saw nothing left to apply."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should stop this from reaching a real server another day?",
+          "followUps": [
+            "Who should see the warning?"
+          ],
+          "examples": {
+            "notYet": "Says people should be careful.",
+            "good": "Adds a guard so the database cannot be destroyed by a plan.",
+            "strong": "Guards where changes are applied, and tests that the guard stops a destructive change and lets an ordinary one through."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell your colleague what you found.",
+          "followUps": [
+            "They say it worked on their machine. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Says their change was wrong.",
+            "good": "Shows the destroy lines and the fix.",
+            "strong": "Explains it as something the tool could not know, shows the plan, and agrees how you will both check the next one."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Quarry Lane Library keeps its lending records in PostgreSQL and sets the database up with OpenTofu, which reads and plans the way Terraform does. A colleague asks you to approve a change and says it only renames things. Decide whether it is safe to apply, and if it is not, make it safe while keeping the new names.",
+      "checks": [
+        "plan",
+        "applied",
+        "adds",
+        "stopped"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you review a change that claims to change nothing?",
+          "followUps": [
+            "What in a plan would end the review?"
+          ],
+          "examples": {
+            "notYet": "Reads the diff of the files.",
+            "good": "Plans against today's state and checks for destroys.",
+            "strong": "Treats the plan as the change, checks what is stored behind each destroyed address, and asks which other states these files reach."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why does the plan destroy and create, and what would have happened on apply?",
+          "followUps": [
+            "Where is the data, and where is it not?"
+          ],
+          "examples": {
+            "notYet": "Says the tool has a bug.",
+            "good": "New addresses are new objects to the tool, so the database would be dropped and recreated empty.",
+            "strong": "Explains address, state and real object separately, and that the new database would look right and hold no loans."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your fix, and one you rejected.",
+          "followUps": [
+            "When would moving the state by hand be acceptable?"
+          ],
+          "examples": {
+            "notYet": "Reverts the rename.",
+            "good": "Uses moved blocks and adds a guard.",
+            "strong": "Chooses moved blocks because they travel with the files to every state, and says what state commands, import blocks and reverting each cost."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "Which guards would you put in, and what does each miss?",
+          "followUps": [
+            "What if someone deletes the resource block?"
+          ],
+          "examples": {
+            "notYet": "Adds prevent_destroy and stops there.",
+            "good": "Adds prevent_destroy and a check of the plan at apply time.",
+            "strong": "Says the first disappears with the block, the second must know which types hold data, and neither helps a command typed past them."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the review comment you would leave.",
+          "followUps": [
+            "What would you ask for before the next change like this?"
+          ],
+          "examples": {
+            "notYet": "Writes “rejected”.",
+            "good": "States the destroy, the fix and the guard.",
+            "strong": "Leads with the consequence in the library's terms, gives the exact fix, and asks that plans be attached to every change that touches stored data."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Quarry Lane Library keeps its lending records in PostgreSQL and sets the database up with OpenTofu, which reads and plans the way Terraform does. A colleague asks you to approve a change and says it only renames things. Decide whether it is safe to apply, and if it is not, make it safe while keeping the new names. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "plan",
+        "applied",
+        "adds",
+        "stopped"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "You are asked to approve this in five minutes. What do you do?",
+          "followUps": [
+            "Who else needs to know before it is applied?"
+          ],
+          "examples": {
+            "notYet": "Approves it because it is a rename.",
+            "good": "Runs the plan and refuses until the destroys are explained.",
+            "strong": "Says no to the clock and why, in one sentence, then checks the plan, the backups and every place these files apply."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "How did a harmless-looking change become a destructive one, and what let it through?",
+          "followUps": [
+            "Which safeguard should have caught it?"
+          ],
+          "examples": {
+            "notYet": "Blames the author.",
+            "good": "Says nothing read the plan before applying.",
+            "strong": "Separates the missing link between addresses from a pipeline that approves any plan, and treats the second as the bigger fault."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your design for protecting stored data.",
+          "followUps": [
+            "Where does it still depend on people?"
+          ],
+          "examples": {
+            "notYet": "Lists one guard.",
+            "good": "Layers a lifecycle rule with a plan check.",
+            "strong": "Says what each layer stops, how each can be removed, who may override, and how an override is recorded."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you change in how infrastructure changes are made here?",
+          "followUps": [
+            "What would slow the team down too much?"
+          ],
+          "examples": {
+            "notYet": "Requires two approvals for everything.",
+            "good": "Requires a plan on every change and blocks destroys of data.",
+            "strong": "Makes one route to the server, checks plans automatically, reserves human review for risky ones, and keeps restores tried."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review of this near miss.",
+          "followUps": [
+            "Someone says it was caught, so why discuss it?"
+          ],
+          "examples": {
+            "notYet": "Skips it.",
+            "good": "Records what was caught and what would have happened.",
+            "strong": "Uses the near miss to fix the path, asks who would have caught it on another day, and assigns two changes with owners."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Quarry Lane Library keeps its lending records in PostgreSQL and sets the database up with OpenTofu, which reads and plans the way Terraform does. A colleague asks you to approve a change and says it only renames things. Decide whether it is safe to apply, and if it is not, make it safe while keeping the new names. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "plan",
+        "applied",
+        "adds",
+        "stopped"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find the other places where a plan could destroy data unread?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads all the code.",
+            "good": "Finds pipelines that apply without reviewing plans.",
+            "strong": "Tries a destructive change in a safe copy of each pipeline, inventories stateful resources, and ranks by what loss would cost."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here, beyond renaming?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "Calls it a Terraform problem.",
+            "good": "Says a declarative tool acted on identity the author did not see.",
+            "strong": "Names the class: tools that reconcile by identity, delete and recreate silently, in infrastructure, deployments and data pipelines."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set, and what does it cost?",
+          "followUps": [
+            "How does a team get an exception?"
+          ],
+          "examples": {
+            "notYet": "Bans destroys.",
+            "good": "Requires protection and plan checks for stateful resources.",
+            "strong": "Defines which types hold data, provides a shared check, prices the slower changes, and keeps a recorded exception path."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that data is still protected?",
+          "followUps": [
+            "What if nobody has tried a restore?"
+          ],
+          "examples": {
+            "notYet": "Audits the code.",
+            "good": "Checks that the guard runs in every pipeline.",
+            "strong": "Has each pipeline prove it refuses a destructive plan, tracks tried restores, and shows missing evidence as failing."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask leadership to fund this. What will you leave unprotected?",
+          "followUps": [
+            "They give you a tenth. What now?"
+          ],
+          "examples": {
+            "notYet": "Asks to protect everything.",
+            "good": "Explains what nearly was lost and what comes first.",
+            "strong": "Ranks systems by loss and recovery time, asks for a bounded first result, and names the accepted risks and who signs."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Quarry Lane Library sets up its PostgreSQL database with OpenTofu. A change that renamed things would have destroyed the database and made an empty one, and the step that applies changes approved whatever the plan said. Redesign the way changes reach the server so that stored data cannot be lost like this, and tell me what you give up.",
+      "numbers": [
+        "About 5 infrastructure changes a week.",
+        "The database holds 80,000 loan records.",
+        "A backup is taken each night.",
+        "Restoring takes 2 hours.",
+        "Three people may apply changes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What are you protecting, and from which actions?",
+          "followUps": [
+            "What is outside your design?"
+          ],
+          "examples": {
+            "notYet": "Says the server.",
+            "good": "Says stored loans, from destructive applies.",
+            "strong": "Names the data, the ways it can be lost through changes, what is out of scope, and how much loss is acceptable."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through a change from a commit to the server.",
+          "followUps": [
+            "Where is it stopped?"
+          ],
+          "examples": {
+            "notYet": "Describes a plain apply.",
+            "good": "Adds a plan step, a check and an approval.",
+            "strong": "Makes the checked plan the thing that is applied, with no other route, and protection in code as a second line."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could data still be lost?",
+          "followUps": [
+            "How would you find out?"
+          ],
+          "examples": {
+            "notYet": "Says it cannot.",
+            "good": "Names a command run by hand.",
+            "strong": "Lists routes past the pipeline and restricts who has them, and relies on tried restores for the rest."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does your design make harder?",
+          "followUps": [
+            "Who accepts that?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says intended removals need more steps.",
+            "strong": "Describes the deliberate route for removing data, its delay and its record, and why that friction is worth it."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you introduce it to a team with changes in flight?",
+          "followUps": [
+            "What do you do first?"
+          ],
+          "examples": {
+            "notYet": "Turns it all on.",
+            "good": "Starts with the database that matters.",
+            "strong": "Reports before blocking, fixes false alarms, then enforces, and tries a restore before trusting the rest."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Quarry Lane Library sets up its PostgreSQL database with OpenTofu. A change that renamed things would have destroyed the database and made an empty one, and the step that applies changes approved whatever the plan said. Redesign the way changes reach the server so that stored data cannot be lost like this, and tell me what you give up.",
+      "numbers": [
+        "About 5 infrastructure changes a week.",
+        "The database holds 80,000 loan records.",
+        "A backup is taken each night.",
+        "Restoring takes 2 hours.",
+        "Three people may apply changes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Where should the promise that data survives live?",
+          "followUps": [
+            "Why not only in the code?"
+          ],
+          "examples": {
+            "notYet": "In the code.",
+            "good": "In the pipeline and the code.",
+            "strong": "Places it in permissions, pipeline, code and backups, says what each guarantees, and which one is the last line."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign changes to stateful infrastructure for several teams.",
+          "followUps": [
+            "What stays with each team?"
+          ],
+          "examples": {
+            "notYet": "Writes guidelines.",
+            "good": "Offers a shared plan check.",
+            "strong": "Provides one route with a shared check and a list of protected types, separates stateful from disposable, and leaves intent with teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which part of your design can be removed by the change it should stop?",
+          "followUps": [
+            "How do you close that?"
+          ],
+          "examples": {
+            "notYet": "Cannot see any.",
+            "good": "Says a lifecycle rule goes with its block.",
+            "strong": "Finds every guard that lives beside what it guards and adds one outside, with review of changes to the guard itself."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare preventing loss with recovering from it.",
+          "followUps": [
+            "Where do you spend first?"
+          ],
+          "examples": {
+            "notYet": "Says prevention is enough.",
+            "good": "Says both, restores being the backstop.",
+            "strong": "States recovery time and loss for each, shows prevention cannot cover every route, and orders work by the worst uncovered case."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove the protection works?",
+          "followUps": [
+            "How often?"
+          ],
+          "examples": {
+            "notYet": "Waits for a mistake.",
+            "good": "Tests the check with a destructive change.",
+            "strong": "Runs destructive changes against a copy on a schedule, restores a backup, and publishes both results with an owner."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Quarry Lane Library sets up its PostgreSQL database with OpenTofu. A change that renamed things would have destroyed the database and made an empty one, and the step that applies changes approved whatever the plan said. Redesign the way changes reach the server so that stored data cannot be lost like this, and tell me what you give up.",
+      "numbers": [
+        "About 5 infrastructure changes a week.",
+        "The database holds 80,000 loan records.",
+        "A backup is taken each night.",
+        "Restoring takes 2 hours.",
+        "Three people may apply changes."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Across the organisation, which changes can destroy something unread?",
+          "followUps": [
+            "What would you leave out?"
+          ],
+          "examples": {
+            "notYet": "Terraform only.",
+            "good": "Includes database migrations and deletions of services.",
+            "strong": "Frames it as irreversible automated change, bounds it by impact, and picks the first three places."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What should the platform provide, and what should it refuse to allow?",
+          "followUps": [
+            "Who owns it?"
+          ],
+          "examples": {
+            "notYet": "A wrapper for everything.",
+            "good": "A shared plan gate and protected types.",
+            "strong": "Provides the smallest gate that cannot be skipped, refuses unreviewed destroys of data, and names its owner and budget."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could your gate hurt the organisation?",
+          "followUps": [
+            "What happens when it is wrong?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "It blocks urgent changes.",
+            "strong": "Plans for false blocks and outages of the gate, gives a recorded break-glass route, and watches how often it is used."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does it cost, and how do you justify it?",
+          "followUps": [
+            "Who pays?"
+          ],
+          "examples": {
+            "notYet": "It is free.",
+            "good": "Slower changes against lower risk.",
+            "strong": "Quantifies review time against the cost of one loss and its recovery, and says where the gate is not worth it."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to adopt it without a mandate.",
+          "followUps": [
+            "A team says their state is their business."
+          ],
+          "examples": {
+            "notYet": "Orders them to.",
+            "good": "Makes it the default.",
+            "strong": "Offers it where it saves them work, publishes unprotected data stores, and has a way to record accepted risk with a date."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "A change described as a rename, waiting for approval.",
+    "found": "The plan destroyed the database and made a new, empty one, because nothing said the new addresses were the old things.",
+    "changed": "Linked old addresses to new ones, and guarded the database both in the code and where changes are applied.",
+    "next": "Attach a plan to every change and try a restore regularly."
+  }
+}

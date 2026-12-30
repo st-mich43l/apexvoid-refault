@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Saltmarsh Ferries shows departure times and tide tables from three servers, and an Ansible deployment brings them up to date every morning. Each week the deployment has taken a little longer than the week before. This morning the service would not start on two of the three servers, and passengers there see nothing. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "starts",
+        "again"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Two of three servers will not start. Where do you look first?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Restarts the service again and again.",
+            "good": "Reads the deployment log and the servers' settings file.",
+            "strong": "Compares the broken servers with the working one, and reads what the deployment reported it changed."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why did the service stop starting? What did you see that tells you so?",
+          "followUps": [
+            "Why is one server still fine?"
+          ],
+          "examples": {
+            "notYet": "Says the servers are slow.",
+            "good": "Says a task adds a line every run until start-up takes too long.",
+            "strong": "Adds why the task cannot find its own line, and that the server that works has had fewer deployments."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you know it was done?",
+          "followUps": [
+            "Why was cleaning the file by hand not enough?"
+          ],
+          "examples": {
+            "notYet": "Deleted lines on each server.",
+            "good": "Fixed the task and ran the deployment twice.",
+            "strong": "Removed the leftovers through the deployment, saw the second run change nothing, and compared all three."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have shown this weeks ago?",
+          "followUps": [
+            "Who should notice it?"
+          ],
+          "examples": {
+            "notYet": "Says watch the servers.",
+            "good": "Alerts when the deployment reports a change that should not happen.",
+            "strong": "Runs a second deployment in testing that must change nothing, and watches deploy and start times."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the ferry staff what happened.",
+          "followUps": [
+            "They ask if it will happen tomorrow."
+          ],
+          "examples": {
+            "notYet": "Uses Ansible words.",
+            "good": "Says the settings grew each day until the service gave up.",
+            "strong": "Says it plainly with what passengers saw, what was done, and how they know it stopped growing."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Saltmarsh Ferries shows departure times and tide tables from three servers, and an Ansible deployment brings them up to date every morning. Each week the deployment has taken a little longer than the week before. This morning the service would not start on two of the three servers, and passengers there see nothing.",
+      "checks": [
+        "starts",
+        "again",
+        "same",
+        "later"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The servers should be identical. How do you find out how they differ and why?",
+          "followUps": [
+            "What does the difference tell you?"
+          ],
+          "examples": {
+            "notYet": "Looks at one server.",
+            "good": "Diffs the settings and reads the deployment output.",
+            "strong": "Reads the difference as history, counts the lines against deployments and ties it to start time."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did the task add a line every time?",
+          "followUps": [
+            "What should the pattern match?"
+          ],
+          "examples": {
+            "notYet": "Says Ansible is not idempotent.",
+            "good": "The pattern does not match what the task writes.",
+            "strong": "Adds the timestamp that makes every line new, and says a task must match its line before and after writing it."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change and one you rejected.",
+          "followUps": [
+            "Would a template be better?"
+          ],
+          "examples": {
+            "notYet": "Skips the task.",
+            "good": "Fixes the pattern, drops the time and removes old lines.",
+            "strong": "Weighs a managed line against a template by who else writes the file, and checks a new address still arrives."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How do you stop the next task like this?",
+          "followUps": [
+            "Where would you run that check?"
+          ],
+          "examples": {
+            "notYet": "Code review.",
+            "good": "A second run in testing that must report no change.",
+            "strong": "Puts the second-run check in the pipeline, alerts on unexpected changes, and states who maintains it."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to a teammate who wrote the task.",
+          "followUps": [
+            "They say it passed when they tested it."
+          ],
+          "examples": {
+            "notYet": "Says it was careless.",
+            "good": "Says one run cannot show this.",
+            "strong": "Shows the two-run test, keeps blame out, and agrees it becomes part of the pipeline."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Saltmarsh Ferries shows departure times and tide tables from three servers, and an Ansible deployment brings them up to date every morning. Each week the deployment has taken a little longer than the week before. This morning the service would not start on two of the three servers, and passengers there see nothing. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "starts",
+        "again",
+        "same",
+        "later"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Passengers see nothing on two servers. What do you do first?",
+          "followUps": [
+            "What do you risk by editing by hand?"
+          ],
+          "examples": {
+            "notYet": "Rewrites the playbook first.",
+            "good": "Gets the service up, then fixes the cause before the next run.",
+            "strong": "Restores service by a step that the next run will not undo, stops the schedule if needed, then repairs properly."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "How can a tool built to be repeatable make things worse on each run?",
+          "followUps": [
+            "Whose job is idempotency?"
+          ],
+          "examples": {
+            "notYet": "Blames the tool.",
+            "good": "Says the task described an action rather than a state.",
+            "strong": "Explains the difference, shows why output saying changed every day was the ignored signal."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend how you cleaned up the leftovers.",
+          "followUps": [
+            "What if servers had different hand edits?"
+          ],
+          "examples": {
+            "notYet": "Deletes the file.",
+            "good": "Removes matching lines through the deployment.",
+            "strong": "Chooses a cleanup that is safe to rerun on any server's state, and says what hand edits it keeps or destroys."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you require of every playbook?",
+          "followUps": [
+            "What would you not require?"
+          ],
+          "examples": {
+            "notYet": "Manual review.",
+            "good": "No change on a second run.",
+            "strong": "Requires repeatability and convergence from any state, tested in the pipeline, with stated exceptions."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review of this incident.",
+          "followUps": [
+            "Someone says the warning was there for weeks."
+          ],
+          "examples": {
+            "notYet": "Asks who ignored it.",
+            "good": "Asks why it was easy to ignore.",
+            "strong": "Turns the slow growth into a signal with a threshold and an owner, without blame."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Saltmarsh Ferries shows departure times and tide tables from three servers, and an Ansible deployment brings them up to date every morning. Each week the deployment has taken a little longer than the week before. This morning the service would not start on two of the three servers, and passengers there see nothing. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "starts",
+        "again",
+        "same",
+        "later"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other automation that grows something on every run?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads all playbooks.",
+            "good": "Runs each twice and looks for changes.",
+            "strong": "Uses second-run reports across fleets, plus size and duration trends, and ranks by what would break."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "A regular expression.",
+            "good": "Automation that accumulates instead of converging.",
+            "strong": "Names it in pipelines, rules, scripts and data jobs, and the habit of ignoring slow trends."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set, and what does it cost?",
+          "followUps": [
+            "How does old automation meet it?"
+          ],
+          "examples": {
+            "notYet": "Rewrite everything.",
+            "good": "A second run changes nothing.",
+            "strong": "Sets convergence as the outcome, provides the test, prices fixing old roles, and allows dated exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What if reports are always noisy?"
+          ],
+          "examples": {
+            "notYet": "Trusts teams.",
+            "good": "Watches changed counts.",
+            "strong": "Treats unexpected change as failure, keeps the signal quiet enough to act on, and reviews it."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Make the case for this to leadership.",
+          "followUps": [
+            "They give you a tenth."
+          ],
+          "examples": {
+            "notYet": "Says technical debt.",
+            "good": "Ties it to a morning without departures.",
+            "strong": "Says which services depend on which automation, asks for a bounded start, and names the accepted risk."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Saltmarsh Ferries deploys to three servers with Ansible every morning. A task added a settings line on every run until the service took too long to start. Redesign the deployment so that servers cannot quietly get worse with each run, and tell me what you give up.",
+      "numbers": [
+        "One deployment each morning, about 250 a year.",
+        "Three servers, any two of which can serve all passengers.",
+        "The service must start within 10 seconds.",
+        "A deployment may take 5 minutes.",
+        "Two people look after the servers."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What must a deployment guarantee about the server it leaves behind?",
+          "followUps": [
+            "What is outside its job?"
+          ],
+          "examples": {
+            "notYet": "Says it runs without errors.",
+            "good": "Says the same state whatever was there before.",
+            "strong": "States convergence, repeatability and a working service, and what the deployment does not own."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through a safer deployment.",
+          "followUps": [
+            "Where do you stop a bad one?"
+          ],
+          "examples": {
+            "notYet": "Runs it everywhere.",
+            "good": "One server first, check, then the rest.",
+            "strong": "Staggers servers, checks each answers, stops on failure, and tests a second run beforehand."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could the servers still drift apart?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "They cannot.",
+            "good": "Hand edits and failed runs.",
+            "strong": "Lists sources of drift, detects them with a check run, and decides which to overwrite."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Template the whole file or manage lines?",
+          "followUps": [
+            "What does each cost?"
+          ],
+          "examples": {
+            "notYet": "No difference.",
+            "good": "A template owns the file.",
+            "strong": "Chooses by who else writes it, and says what is lost either way."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you roll this out to the three servers?",
+          "followUps": [
+            "What is your way back?"
+          ],
+          "examples": {
+            "notYet": "All at once.",
+            "good": "One at a time.",
+            "strong": "Tries on a copy, goes one by one with checks, and keeps the old file."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Saltmarsh Ferries deploys to three servers with Ansible every morning. A task added a settings line on every run until the service took too long to start. Redesign the deployment so that servers cannot quietly get worse with each run, and tell me what you give up.",
+      "numbers": [
+        "One deployment each morning, about 250 a year.",
+        "Three servers, any two of which can serve all passengers.",
+        "The service must start within 10 seconds.",
+        "A deployment may take 5 minutes.",
+        "Two people look after the servers."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Where should the truth about a server's settings live?",
+          "followUps": [
+            "What may be edited by hand?"
+          ],
+          "examples": {
+            "notYet": "On the server.",
+            "good": "In the repository.",
+            "strong": "Puts it in the repository, names what is excluded, and says how drift is found."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign so passengers never see a broken server.",
+          "followUps": [
+            "What checks come first?"
+          ],
+          "examples": {
+            "notYet": "Adds more servers.",
+            "good": "Health checks and staged deploys.",
+            "strong": "Combines staged rollout, a start-time check, removal of unhealthy servers and a tried way back."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which slow failures would your design miss?",
+          "followUps": [
+            "How would you catch them?"
+          ],
+          "examples": {
+            "notYet": "None.",
+            "good": "Disk and start time growth.",
+            "strong": "Watches trends such as duration and file size, with thresholds well before the limit."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare changing servers with replacing them.",
+          "followUps": [
+            "When would you rebuild?"
+          ],
+          "examples": {
+            "notYet": "Knows one.",
+            "good": "Rebuilding avoids accumulation.",
+            "strong": "Compares build time, state, cost and skill, and picks for three servers."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove the deployment converges?",
+          "followUps": [
+            "From which starting states?"
+          ],
+          "examples": {
+            "notYet": "Runs it once.",
+            "good": "Runs it twice.",
+            "strong": "Tests from a fresh server and from an old, dirty one, and asserts the same result."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Saltmarsh Ferries deploys to three servers with Ansible every morning. A task added a settings line on every run until the service took too long to start. Redesign the deployment so that servers cannot quietly get worse with each run, and tell me what you give up.",
+      "numbers": [
+        "One deployment each morning, about 250 a year.",
+        "Three servers, any two of which can serve all passengers.",
+        "The service must start within 10 seconds.",
+        "A deployment may take 5 minutes.",
+        "Two people look after the servers."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Across a company, which fleets drift unnoticed?",
+          "followUps": [
+            "What would you leave alone?"
+          ],
+          "examples": {
+            "notYet": "All.",
+            "good": "Long-lived, hand-touched ones.",
+            "strong": "Ranks by age, change rate and impact, and leaves disposable ones."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What should the platform offer for configuration?",
+          "followUps": [
+            "What stays with teams?"
+          ],
+          "examples": {
+            "notYet": "A tool.",
+            "good": "Tested roles and a pipeline.",
+            "strong": "Offers a pipeline with convergence tests and drift reports, and leaves the content with teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could central automation take everything down?",
+          "followUps": [
+            "How would you limit it?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "A bad change reaches all servers.",
+            "strong": "Requires staged rollout, limits on blast radius and a stop on failed checks."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Mutable servers or images: what standard?",
+          "followUps": [
+            "What does migration cost?"
+          ],
+          "examples": {
+            "notYet": "Images always.",
+            "good": "Depends.",
+            "strong": "Sets an outcome, gives both paths, prices migration and names when to move."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to adopt it.",
+          "followUps": [
+            "A team's servers are special."
+          ],
+          "examples": {
+            "notYet": "Orders it.",
+            "good": "Helps the first ones.",
+            "strong": "Makes the safe path easy, publishes drift, and records exceptions with owners and dates."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "A deployment that grew slower each week until the service would not start on two servers.",
+    "found": "A task could not find the line it had written, and added another on every run.",
+    "changed": "Made the pattern match, dropped the changing time stamp and cleared the leftovers through the deployment.",
+    "next": "Fail the pipeline when a second run changes anything."
+  }
+}

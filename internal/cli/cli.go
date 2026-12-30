@@ -29,6 +29,7 @@ Usage: refault <command> [arguments]
 
 Work on a lab
   list                 Show every lab and your progress
+  list --role <role>   Show the path of labs for a role, and your progress
   start <lab>          Start a lab, or resume it with your edits (--yes agrees
                        to a lab that needs wide permissions)
   brief                Show what happened and what must be true at the end
@@ -101,7 +102,7 @@ func (a *App) Run(ctx context.Context, args []string) error {
 
 	switch name {
 	case "list":
-		return a.list()
+		return a.list(rest)
 	case "start":
 		return a.start(ctx, rest)
 	case "interview": // Separate from the learner's labs and their progress.
@@ -143,23 +144,82 @@ func (a *App) project(l *lab.Lab) docker.Project {
 	return docker.Project{Name: a.prefix + "refault-" + l.ID, Dir: a.state.Workspace(l.ID), Out: a.Out}
 }
 
-func (a *App) list() error {
-	for _, l := range a.labs {
-		status := "not started"
-		if p := a.state.Labs[l.ID]; p != nil {
-			status = "in progress"
-			if p.PassedAt != nil {
-				outcome := p.Outcome
-				if outcome == "" { // Passed before outcomes were recorded.
-					outcome = "passed"
-				}
-				status = fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed)
-			}
+// progress says where the learner is with a lab.
+func (a *App) progress(id string) string {
+	p := a.state.Labs[id]
+	switch {
+	case p == nil:
+		return "not started"
+	case p.PassedAt == nil:
+		return "in progress"
+	}
+	outcome := p.Outcome
+	if outcome == "" { // Passed before outcomes were recorded.
+		outcome = "passed"
+	}
+	return fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed)
+}
+
+func (a *App) list(args []string) error {
+	if len(args) > 0 {
+		if len(args) != 2 || args[0] != "--role" {
+			return errors.New("usage: refault list, or refault list --role <role>")
 		}
-		fmt.Fprintf(a.Out, "%s  (%s, about %d min, %d MB of memory, %s)\n  %s\n", l.ID, l.Track, l.Minutes, l.Memory, status, l.Summary)
+		return a.listRole(args[1])
+	}
+	for _, l := range a.labs {
+		fmt.Fprintf(a.Out, "%s  (%s, about %d min, %d MB of memory, %s)\n  %s\n", l.ID, l.Track, l.Minutes, l.Memory, a.progress(l.ID), l.Summary)
 		if l.Elevated {
 			fmt.Fprintln(a.Out, "  Needs a container with wide permissions. `refault start` asks first.")
 		}
+	}
+	return nil
+}
+
+// listRole shows a role's path in order, with the learner's progress.
+func (a *App) listRole(id string) error {
+	role, err := a.role(id)
+	if err != nil {
+		return err
+	}
+	var rounds []string
+	for _, id := range role.Rounds {
+		r, _ := interview.FindRound(id)
+		rounds = append(rounds, r.ID)
+	}
+	fmt.Fprintf(a.Out, "%s\n%s\nInterview rounds that matter most: %s\n\n", role.Name, role.Why, strings.Join(rounds, ", "))
+	passed, next := 0, ""
+	for i, id := range role.Labs {
+		l, err := a.find(id)
+		if err != nil {
+			return err
+		}
+		if p := a.state.Labs[id]; p != nil && p.PassedAt != nil {
+			passed++
+		} else if next == "" {
+			next = id
+		}
+		content, err := interview.Load(l)
+		if err != nil {
+			return err
+		}
+		practice := ""
+		if content == nil {
+			practice = ", no interview practice"
+		}
+		fmt.Fprintf(a.Out, "%2d. %s  (%s, about %d min, %s%s)\n    %s\n", i+1, l.ID, l.Level, l.Minutes, a.progress(id), practice, l.Title)
+	}
+	fmt.Fprintf(a.Out, "\nPassed %d of %d.", passed, len(role.Labs))
+	if next != "" {
+		fmt.Fprintf(a.Out, " Next: refault start %s", next)
+	}
+	fmt.Fprintf(a.Out, "\nPractise the interview: refault interview --role %s --level mid\n", role.ID)
+	if role.Thin() {
+		noun := "labs"
+		if len(role.Labs) == 1 {
+			noun = "lab"
+		}
+		fmt.Fprintf(a.Out, "\nThis path has %d %s, too few to prepare for this role from. Nothing unrelated was added to fill it.\n", len(role.Labs), noun)
 	}
 	return nil
 }

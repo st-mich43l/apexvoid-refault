@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Copperbeech Records sells vinyl from a small Kubernetes cluster. Every Friday it releases limited pressings, and every Friday the site goes down. The rest of the week it is fine. The team has already tried running more copies of the shop. The warehouse service, which the shop asks for stock, belongs to another team. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "drop",
+        "hang"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The site is down during a drop. Where do you look first?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Adds more copies.",
+            "good": "Looks at the pods during a drop: are they running, ready, restarting.",
+            "strong": "Watches a drop from the visitor's side and the pods' side together, and reads the events that say why containers stop."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why does the site go down? What did you see that tells you so?",
+          "followUps": [
+            "The containers were working. What made the cluster treat them as broken?"
+          ],
+          "examples": {
+            "notYet": "Says there is too much traffic.",
+            "good": "Says working copies are restarted because a health check fails when the warehouse is slow.",
+            "strong": "Adds that all copies share the warehouse, so they fail together, and the survivors take all the load and follow."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you try it?",
+          "followUps": [
+            "Why not remove the check altogether?"
+          ],
+          "examples": {
+            "notYet": "Gave the check a longer timeout.",
+            "good": "Made the restart check ask only about the copy itself, and ran a drop.",
+            "strong": "Also proved that a hung copy is still restarted, and that the front page answers with the warehouse stopped."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should warn the team before next Friday?",
+          "followUps": [
+            "Who should get it?"
+          ],
+          "examples": {
+            "notYet": "Says somebody should watch on Friday.",
+            "good": "Alerts on container restarts.",
+            "strong": "Alerts on restarts and on visitors getting errors, and rehearses a drop with a slow warehouse before a real one."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the shop owner why adding copies did not help.",
+          "followUps": [
+            "They ask if it can happen again. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Says the server was too small.",
+            "good": "Says each new copy was judged by the same slow warehouse.",
+            "strong": "Puts it plainly: we were switching off working shops because a supplier was slow, says what changed, and what has been tried out."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Copperbeech Records sells vinyl from a small Kubernetes cluster. Every Friday it releases limited pressings, and every Friday the site goes down. The rest of the week it is fine. The team has already tried running more copies of the shop. The warehouse service, which the shop asks for stock, belongs to another team.",
+      "checks": [
+        "drop",
+        "warehouse",
+        "hang",
+        "copies"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you narrow it down, given that it only happens during a drop?",
+          "followUps": [
+            "Which signal comes first: errors or restarts?"
+          ],
+          "examples": {
+            "notYet": "Waits for Friday.",
+            "good": "Reproduces a drop and lines up restarts, events and visitor errors.",
+            "strong": "Orders what happens in time, from warehouse latency to probe failures to restarts to errors, and finds the first step that could be broken."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why did it collapse, and why did more copies make no difference?",
+          "followUps": [
+            "What would you see if the warehouse were simply too small?"
+          ],
+          "examples": {
+            "notYet": "Blames load.",
+            "good": "The liveness probe waits on the warehouse, so slowness restarts healthy containers.",
+            "strong": "Separates capacity from the loop: restarts remove capacity, the warehouse stays slow, and more copies add more checks against the same dependency."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through the change, and what you rejected.",
+          "followUps": [
+            "What should readiness ask here, and why?"
+          ],
+          "examples": {
+            "notYet": "Raises timeouts and replica counts.",
+            "good": "Liveness checks only the process, and so does readiness for this shop.",
+            "strong": "Explains what a restart can mend, why depending on the warehouse in readiness would empty the Service, and tests the hang case and the stopped warehouse."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would have shown this before a real drop?",
+          "followUps": [
+            "How often would you run it?"
+          ],
+          "examples": {
+            "notYet": "Load tests the front page only.",
+            "good": "Runs a drop with a slow warehouse in testing.",
+            "strong": "Makes a rehearsal with slow and stopped dependencies part of releasing, with a pass mark, and alerts on restart rate."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to the warehouse team what you need from them, if anything.",
+          "followUps": [
+            "What if they cannot promise it?"
+          ],
+          "examples": {
+            "notYet": "Tells them to be faster.",
+            "good": "Shares how often the shop calls them and what it does when slow.",
+            "strong": "Separates what the shop now survives by itself from what still hurts visitors, and agrees a time limit and a behaviour for slowness."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Copperbeech Records sells vinyl from a small Kubernetes cluster. Every Friday it releases limited pressings, and every Friday the site goes down. The rest of the week it is fine. The team has already tried running more copies of the shop. The warehouse service, which the shop asks for stock, belongs to another team. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "drop",
+        "warehouse",
+        "hang",
+        "copies"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "It is mid-drop and the site is failing. What do you do first?",
+          "followUps": [
+            "What would you not touch during a drop?"
+          ],
+          "examples": {
+            "notYet": "Redeploys everything.",
+            "good": "Stops the restarts before diagnosing further.",
+            "strong": "Takes the reversible step that breaks the loop, says what it risks, keeps what evidence it needs, and fixes properly afterwards."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain the whole chain, from a normal busy day to an outage.",
+          "followUps": [
+            "Where could it have been broken?"
+          ],
+          "examples": {
+            "notYet": "Names one cause without a chain.",
+            "good": "Slow warehouse, failed probes, restarts, more load on the rest.",
+            "strong": "Names each link, shows which is a design choice of the shop's, and why the recovery delay grows with each restart."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your choice of what the two checks ask.",
+          "followUps": [
+            "What fault would your checks now miss?"
+          ],
+          "examples": {
+            "notYet": "Says checks should test everything.",
+            "good": "Says restart only what a restart can mend.",
+            "strong": "States what each check decides, what it cannot see, and how those faults are noticed another way."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you change in how the team builds services?",
+          "followUps": [
+            "How would you check it was followed?"
+          ],
+          "examples": {
+            "notYet": "Writes a rule to set longer timeouts.",
+            "good": "Reviews probes and shared dependencies.",
+            "strong": "Gives a default probe pattern, a required test with the dependency down, and a review question: what happens if all copies fail this at once."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review. What is the point you want people to leave with?",
+          "followUps": [
+            "Someone says the warehouse team caused it. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Agrees the warehouse was the cause.",
+            "good": "Says the shop turned a slow dependency into its own outage.",
+            "strong": "Keeps both teams in the discussion without blame, and lands on the shop owning its behaviour when others are slow."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Copperbeech Records sells vinyl from a small Kubernetes cluster. Every Friday it releases limited pressings, and every Friday the site goes down. The rest of the week it is fine. The team has already tried running more copies of the shop. The warehouse service, which the shop asks for stock, belongs to another team. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "drop",
+        "warehouse",
+        "hang",
+        "copies"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other services that restart themselves into an outage?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads every manifest by hand.",
+            "good": "Searches for liveness probes that call dependencies.",
+            "strong": "Combines a search with a controlled slow-dependency exercise, and ranks by what an outage would cost."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it outside Kubernetes?"
+          ],
+          "examples": {
+            "notYet": "Calls it a bad probe.",
+            "good": "Says a safety mechanism amplified a fault.",
+            "strong": "Names recovery actions that add load, retries, failovers, autoscaling, and asks of each what happens if all instances act at once."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for health checks, and what does it cost?",
+          "followUps": [
+            "When would you allow an exception?"
+          ],
+          "examples": {
+            "notYet": "Bans liveness probes.",
+            "good": "Says liveness must not call dependencies.",
+            "strong": "States the rule by what the action can mend, supplies a library default, and requires a written reason and a test for exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What if teams skip the exercise?"
+          ],
+          "examples": {
+            "notYet": "Trusts code review.",
+            "good": "Checks probe paths automatically.",
+            "strong": "Keeps a scheduled dependency exercise with published results, treats no result as failing, and ties it to someone's priorities."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Make the case for that work to leadership.",
+          "followUps": [
+            "They give you a tenth. What happens now?"
+          ],
+          "examples": {
+            "notYet": "Lists technical debt.",
+            "good": "Ties it to lost sales on the busiest hour.",
+            "strong": "Says which revenue moments depend on which shared parts, asks for a bounded first step, and states which risks stay and who accepts them."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Copperbeech Records runs its shop on Kubernetes. The check that decides about restarts waited for another team's warehouse service, so during a record drop working copies were restarted until the site was down. Redesign the shop so that a slow dependency cannot take it down, and tell me what you give up.",
+      "numbers": [
+        "A drop brings 3,000 visitors in two minutes.",
+        "The warehouse answers 200 stock questions a second before it slows.",
+        "Each pressing has 300 copies.",
+        "There are three copies of the shop, with room for six.",
+        "A drop is worth about a week of normal sales."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What must the shop keep doing when the warehouse is slow?",
+          "followUps": [
+            "What may it stop doing?"
+          ],
+          "examples": {
+            "notYet": "Says everything must work.",
+            "good": "Says pages answer, stock may be unknown.",
+            "strong": "Lists pages by what they need from the warehouse, and agrees what visitors see for each when it is slow or gone."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design for a drop.",
+          "followUps": [
+            "Where is load limited?"
+          ],
+          "examples": {
+            "notYet": "Adds replicas.",
+            "good": "Adds a time limit on warehouse calls and probes that ignore it.",
+            "strong": "Limits and caches warehouse calls, gives pages an answer without it, and keeps checks about the copy only."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What could still take everything down at once?",
+          "followUps": [
+            "How would you find out before a drop?"
+          ],
+          "examples": {
+            "notYet": "Says nothing now.",
+            "good": "Names a shared database or cache.",
+            "strong": "Asks of each shared thing what every copy does when it is slow, and tests recovery as well as failure."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says stock shown may be out of date.",
+            "strong": "Says how stale, how often, and what happens when a record sells out meanwhile, and who owns that call."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you get it in before the next drop?",
+          "followUps": [
+            "What if it goes wrong on Friday?"
+          ],
+          "examples": {
+            "notYet": "Ships everything on Thursday night.",
+            "good": "Ships the probe fix first, then the rest.",
+            "strong": "Orders changes by risk and value, rehearses each, and has a way back that was tried."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Copperbeech Records runs its shop on Kubernetes. The check that decides about restarts waited for another team's warehouse service, so during a record drop working copies were restarted until the site was down. Redesign the shop so that a slow dependency cannot take it down, and tell me what you give up.",
+      "numbers": [
+        "A drop brings 3,000 visitors in two minutes.",
+        "The warehouse answers 200 stock questions a second before it slows.",
+        "Each pressing has 300 copies.",
+        "There are three copies of the shop, with room for six.",
+        "A drop is worth about a week of normal sales."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What are you promising visitors during a drop?",
+          "followUps": [
+            "How would you measure it?"
+          ],
+          "examples": {
+            "notYet": "Promises no errors.",
+            "good": "Promises pages answer and orders are honest about stock.",
+            "strong": "States targets for answering and for overselling, and separates what must be exact from what may be approximate."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign it so that a slow dependency stays a slow dependency.",
+          "followUps": [
+            "What protects the warehouse?"
+          ],
+          "examples": {
+            "notYet": "Buys a bigger warehouse service.",
+            "good": "Adds caching, limits and probes that ignore dependencies.",
+            "strong": "Bounds calls from the shop side whatever the number of visitors, degrades per page, and ensures new copies can start while the warehouse is down."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which failure of your design would be worst, and why?",
+          "followUps": [
+            "What happens to sales then?"
+          ],
+          "examples": {
+            "notYet": "Cannot name one.",
+            "good": "Names a stale cache selling what is gone.",
+            "strong": "Names it, gives how likely and how visible it is, and adds the check or the reconciliation that catches it."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare queuing buyers with answering them at once.",
+          "followUps": [
+            "When would you choose the queue?"
+          ],
+          "examples": {
+            "notYet": "Says a queue fixes load.",
+            "good": "Says a queue protects the warehouse and delays buyers.",
+            "strong": "Compares fairness, honesty about stock, complexity and failure of the queue itself, and picks for this volume."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it before customers do?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "Watches Friday.",
+            "good": "Load tests with a slow warehouse.",
+            "strong": "Replays a real drop's traffic with slow, hung and stopped dependencies, with pass marks agreed before the run."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Copperbeech Records runs its shop on Kubernetes. The check that decides about restarts waited for another team's warehouse service, so during a record drop working copies were restarted until the site was down. Redesign the shop so that a slow dependency cannot take it down, and tell me what you give up.",
+      "numbers": [
+        "A drop brings 3,000 visitors in two minutes.",
+        "The warehouse answers 200 stock questions a second before it slows.",
+        "Each pressing has 300 copies.",
+        "There are three copies of the shop, with room for six.",
+        "A drop is worth about a week of normal sales."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which business moments deserve this level of design, and which do not?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "Says all of them.",
+            "good": "Says the drops.",
+            "strong": "Ranks by money and reputation, states what normal days can tolerate, and gets the owner of that money to agree."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would you provide to every team so their dependencies cannot topple them?",
+          "followUps": [
+            "What stays their job?"
+          ],
+          "examples": {
+            "notYet": "Provides a rule.",
+            "good": "Provides client limits and probe defaults.",
+            "strong": "Provides defaults for time limits, limits on calls and probes, plus a test to run, and leaves degrading per page with the team."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could those shared defaults cause a company-wide outage?",
+          "followUps": [
+            "How would you contain it?"
+          ],
+          "examples": {
+            "notYet": "Says they cannot.",
+            "good": "Says one bad default hits everyone.",
+            "strong": "Plans gradual rollout of defaults, ways to opt out quickly, and watches for behaviour that changes across many services at once."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Capacity or resilience work: where does the next engineer go?",
+          "followUps": [
+            "What would change your answer?"
+          ],
+          "examples": {
+            "notYet": "Says capacity, always.",
+            "good": "Says fix the loop first.",
+            "strong": "Argues from what each buys at the peak, names the evidence that would reverse the call, and sets a date to look again."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you make this stick across teams?",
+          "followUps": [
+            "A team says their service is too small to bother."
+          ],
+          "examples": {
+            "notYet": "Sends a document.",
+            "good": "Adds it to release reviews.",
+            "strong": "Builds it into templates, shows results openly, and agrees a written size below which it is not asked."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "A shop that failed every time a limited release drew a crowd, and was fine the rest of the week.",
+    "found": "The check that decides about restarts waited for another team's service, so a slow day there restarted working copies until none could carry on.",
+    "changed": "Made the restart check ask only about the copy itself, and tried a drop, a hang and a stopped dependency.",
+    "next": "Rehearse the busy hour with slow dependencies before each release."
+  }
+}

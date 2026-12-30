@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Kestrel Couriers takes its customers' calls at one dispatch desk. The calls come in through two phone companies, Elmtel and Farrowline, and reach the desk through a proxy. Customers say that a call connects and sounds fine, then ends by itself while they are still talking. Only Farrowline customers say it, and the dispatchers say they did not hang up. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "setup",
+        "long"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Calls the phone company.",
+            "good": "Makes a call on each route and reads what the desk and the proxy saw.",
+            "strong": "Compares a failing call with a working one, message by message, on both sides of the proxy."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why do these calls end? What did you see that tells you so?",
+          "followUps": [
+            "The call connected. What could still be missing?"
+          ],
+          "examples": {
+            "notYet": "Says the network is unstable.",
+            "good": "Says a confirmation never reaches the desk, so it gives up.",
+            "strong": "Adds which message is missing, where it was sent instead, and why the start of the call still works."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you try it?",
+          "followUps": [
+            "Why is a longer timer not a fix?"
+          ],
+          "examples": {
+            "notYet": "Made a timer longer.",
+            "good": "Corrected the address the proxy announces and held a call.",
+            "strong": "Held long calls on both routes, hung up from each side and checked the desk saw each message."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have shown this before customers said so?",
+          "followUps": [
+            "What would the line in a log say?"
+          ],
+          "examples": {
+            "notYet": "Says monitor the server.",
+            "good": "Logs calls that the desk has to give up on.",
+            "strong": "Names such calls by id without naming normal ones, and alerts on their number per route."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the dispatch manager what happened.",
+          "followUps": [
+            "They ask if the dispatchers did something wrong."
+          ],
+          "examples": {
+            "notYet": "Uses SIP words.",
+            "good": "Says a setting stopped one company's confirmation from arriving.",
+            "strong": "Says it plainly, clears the dispatchers, says which customers to call back and how they will know it holds."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Kestrel Couriers takes its customers' calls at one dispatch desk. The calls come in through two phone companies, Elmtel and Farrowline, and reach the desk through a proxy. Customers say that a call connects and sounds fine, then ends by itself while they are still talking. Only Farrowline customers say it, and the dispatchers say they did not hang up.",
+      "checks": [
+        "setup",
+        "long",
+        "hangup",
+        "named"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "One route fails and one works. How do you use that?",
+          "followUps": [
+            "Which message do you compare first?"
+          ],
+          "examples": {
+            "notYet": "Reads one log.",
+            "good": "Puts the two traces side by side.",
+            "strong": "Walks both call flows, finds the first difference and reads the headers that decide where messages go."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why does the call connect and only later end?",
+          "followUps": [
+            "Which messages use the route, and which do not?"
+          ],
+          "examples": {
+            "notYet": "Says a timeout.",
+            "good": "The answer returns on the request's path, the ACK follows the recorded route.",
+            "strong": "Explains the lost ACK, the desk's resends and its BYE, and why the announced address did that."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your change and one you rejected.",
+          "followUps": [
+            "Why not take the proxy out of the route?"
+          ],
+          "examples": {
+            "notYet": "Raises timers.",
+            "good": "Fixes the announced address.",
+            "strong": "Weighs staying in the route against leaving it, given who can reach the desk, and tests both directions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How do you detect this kind of call from now on?",
+          "followUps": [
+            "What must not be counted?"
+          ],
+          "examples": {
+            "notYet": "Counts answered calls.",
+            "good": "Watches for a BYE without an ACK.",
+            "strong": "Explains why answer rates look fine, logs the unacknowledged ones by id and keeps normal calls out."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to Farrowline what was wrong.",
+          "followUps": [
+            "What might you ask of them?"
+          ],
+          "examples": {
+            "notYet": "Blames them.",
+            "good": "Says it was our announced address.",
+            "strong": "Gives a trace and the times, owns the fault, and asks for a long test call after changes."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Kestrel Couriers takes its customers' calls at one dispatch desk. The calls come in through two phone companies, Elmtel and Farrowline, and reach the desk through a proxy. Customers say that a call connects and sounds fine, then ends by itself while they are still talking. Only Farrowline customers say it, and the dispatchers say they did not hang up. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "setup",
+        "long",
+        "hangup",
+        "named"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Calls are dropping now. What do you do before you understand why?",
+          "followUps": [
+            "What would restarting cost?"
+          ],
+          "examples": {
+            "notYet": "Restarts the proxy.",
+            "good": "Collects a trace of a failing call first.",
+            "strong": "Captures evidence, considers moving the route's traffic, and avoids changes that end calls in progress."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain the failure to a new colleague using the standard.",
+          "followUps": [
+            "Why that particular length of time?"
+          ],
+          "examples": {
+            "notYet": "Says SIP is complicated.",
+            "good": "Says the answering side resends until a limit and then ends the call.",
+            "strong": "Ties the duration to the base timer, shows the arithmetic, and says why an ACK is end to end."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your design for calls through the proxy.",
+          "followUps": [
+            "What must be reachable, by whom, for how long?"
+          ],
+          "examples": {
+            "notYet": "No view.",
+            "good": "The announced address must be reachable from each side.",
+            "strong": "Lists each side's view of the proxy, how NAT or two interfaces change it, and how to test each."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you change in how proxy changes are made?",
+          "followUps": [
+            "What test would have caught this?"
+          ],
+          "examples": {
+            "notYet": "More review.",
+            "good": "A held test call on each route.",
+            "strong": "Requires a long call with hang-up from both sides on every route before release, and alerts per route."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review of this incident.",
+          "followUps": [
+            "Someone says the configuration looked right."
+          ],
+          "examples": {
+            "notYet": "Asks who typed it.",
+            "good": "Asks why nothing checked it.",
+            "strong": "Shows that answering is not success, and ends with a per-route test and a signal, each owned."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Kestrel Couriers takes its customers' calls at one dispatch desk. The calls come in through two phone companies, Elmtel and Farrowline, and reach the desk through a proxy. Customers say that a call connects and sounds fine, then ends by itself while they are still talking. Only Farrowline customers say it, and the dispatchers say they did not hang up. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "setup",
+        "long",
+        "hangup",
+        "named"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other routes with a fault like this?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads all configs.",
+            "good": "Makes long test calls per route.",
+            "strong": "Automates held calls for every carrier and direction and searches records for calls ending at the telltale length."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "A typo.",
+            "good": "An address one side cannot use.",
+            "strong": "Names advertised addresses in any protocol that hands clients a return path, and success measured at setup."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for voice changes, and what does it cost?",
+          "followUps": [
+            "How does an old route meet it?"
+          ],
+          "examples": {
+            "notYet": "Approval for all.",
+            "good": "A held test call.",
+            "strong": "Sets outcomes per route, provides the test tool, prices test numbers and time, allows dated exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What if test calls pass but customers drop?"
+          ],
+          "examples": {
+            "notYet": "Trusts tests.",
+            "good": "Watches call lengths.",
+            "strong": "Combines synthetic calls with the distribution of real call lengths and reasons, per carrier, with an owner."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to leadership why calls counted as successful were not.",
+          "followUps": [
+            "They ask what you need."
+          ],
+          "examples": {
+            "notYet": "Talks protocol.",
+            "good": "Says the measure stopped at answered.",
+            "strong": "Puts it as customers dropped mid-order, asks for a small piece of monitoring work and states what stays unmeasured."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Kestrel Couriers takes calls through two phone companies and a SIP proxy. On one side the proxy announced an address where nothing listens, so the confirmation of each call was lost and the desk ended it. Redesign the call path and its checks so that this cannot go unnoticed, and tell me what you give up.",
+      "numbers": [
+        "About 600 calls a day.",
+        "A call lasts 3 minutes on average.",
+        "Two phone companies and one dispatch desk.",
+        "The desk cannot be reached from the phone companies' networks.",
+        "One person looks after the phones."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What makes a call successful here?",
+          "followUps": [
+            "Who measures it?"
+          ],
+          "examples": {
+            "notYet": "It is answered.",
+            "good": "It lasts until someone hangs up.",
+            "strong": "Defines success over the whole call, both directions, and says how each part is observed."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design for the call path.",
+          "followUps": [
+            "Which addresses does each side see?"
+          ],
+          "examples": {
+            "notYet": "One box for the proxy.",
+            "good": "Shows both sides of the proxy and the route.",
+            "strong": "Draws each message's path, the address announced on each side and why it is reachable."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What else could end calls unexpectedly?",
+          "followUps": [
+            "How would you see each?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Proxy restart, address change.",
+            "strong": "Lists lost state, address changes and timers, with a signal for each."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does staying in the route cost?",
+          "followUps": [
+            "When would you leave it?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "The proxy must stay reachable.",
+            "strong": "Compares control and records against being one more thing that can break mid-call."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you change the proxy without dropping calls?",
+          "followUps": [
+            "What is the way back?"
+          ],
+          "examples": {
+            "notYet": "Restarts at night.",
+            "good": "Drains first.",
+            "strong": "Moves new calls away, waits for old ones, tests held calls, then returns."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Kestrel Couriers takes calls through two phone companies and a SIP proxy. On one side the proxy announced an address where nothing listens, so the confirmation of each call was lost and the desk ended it. Redesign the call path and its checks so that this cannot go unnoticed, and tell me what you give up.",
+      "numbers": [
+        "About 600 calls a day.",
+        "A call lasts 3 minutes on average.",
+        "Two phone companies and one dispatch desk.",
+        "The desk cannot be reached from the phone companies' networks.",
+        "One person looks after the phones."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What availability do you promise for a call in progress?",
+          "followUps": [
+            "Is that different from new calls?"
+          ],
+          "examples": {
+            "notYet": "Same thing.",
+            "good": "Yes, state the two.",
+            "strong": "States both, what failures may end a live call and what that costs the business."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign the edge so one bad setting cannot do this unseen.",
+          "followUps": [
+            "Where do you test it?"
+          ],
+          "examples": {
+            "notYet": "Two proxies.",
+            "good": "Generated settings and test calls.",
+            "strong": "Derives announced addresses from the listening ones, validates them, and holds synthetic calls continuously."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which failure would your signal miss?",
+          "followUps": [
+            "How would you cover it?"
+          ],
+          "examples": {
+            "notYet": "None.",
+            "good": "Calls that fail with audio only.",
+            "strong": "Names one-way audio and lost BYE from the desk, and adds media and record checks."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare recording the route with a session border controller.",
+          "followUps": [
+            "Which fits this company?"
+          ],
+          "examples": {
+            "notYet": "Knows one.",
+            "good": "An SBC hides and fixes addresses.",
+            "strong": "Compares control, cost, skill and failure modes at this size and picks with a reason."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it, route by route?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "One call.",
+            "good": "Long calls both ways.",
+            "strong": "Runs held calls, hang-ups from each side and proxy restarts per route with stated pass marks."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Kestrel Couriers takes calls through two phone companies and a SIP proxy. On one side the proxy announced an address where nothing listens, so the confirmation of each call was lost and the desk ended it. Redesign the call path and its checks so that this cannot go unnoticed, and tell me what you give up.",
+      "numbers": [
+        "About 600 calls a day.",
+        "A call lasts 3 minutes on average.",
+        "Two phone companies and one dispatch desk.",
+        "The desk cannot be reached from the phone companies' networks.",
+        "One person looks after the phones."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Across products, where does setup success hide later failure?",
+          "followUps": [
+            "What would you leave out?"
+          ],
+          "examples": {
+            "notYet": "Voice only.",
+            "good": "Any session.",
+            "strong": "Names voice, sockets, uploads and payments, and limits work by customer impact."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What voice platform standard would you set?",
+          "followUps": [
+            "What stays with each team?"
+          ],
+          "examples": {
+            "notYet": "One proxy for all.",
+            "good": "Shared checks.",
+            "strong": "Standardises address configuration, synthetic calls and call records, leaving routing choices to teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could that standard fail every route at once?",
+          "followUps": [
+            "How would you contain it?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "A shared template error.",
+            "strong": "Rolls out per route with held calls as a gate and keeps a fast way back."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Run voice yourselves or buy it?",
+          "followUps": [
+            "What would change your answer?"
+          ],
+          "examples": {
+            "notYet": "Run it.",
+            "good": "Depends on skill and cost.",
+            "strong": "Weighs control, on-call skill, cost and failure ownership, and names the evidence to revisit."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to hold test calls.",
+          "followUps": [
+            "They say it costs money."
+          ],
+          "examples": {
+            "notYet": "Orders it.",
+            "good": "Shows the incident.",
+            "strong": "Prices it against dropped customers, automates it so it costs no effort, and records exceptions."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Calls through one phone company connected, sounded fine and then ended by themselves.",
+    "found": "The proxy announced an address on that side where nothing listened, so the confirmation never reached the desk, which gave up.",
+    "changed": "Corrected the announced address and made the proxy name calls that are ended without a confirmation.",
+    "next": "Hold a test call on every route after each change."
+  }
+}

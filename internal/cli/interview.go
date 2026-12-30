@@ -30,6 +30,7 @@ import (
 const interviewUsage = `Interview practice
 
   refault interview --level <level> --round <round>   Start one; without options, it asks
+  refault interview --role <role> --level <level>     Start one from a role's path of labs
   refault interview status     Time left, the question and the last check
   refault interview answer     Write down your answer to the question
   refault interview next       See examples for your answer, rate it, go on
@@ -248,10 +249,11 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	flags.SetOutput(io.Discard)
 	levelFlag := flags.String("level", "", "")
 	roundFlag := flags.String("round", "", "")
+	roleFlag := flags.String("role", "", "")
 	guide := flags.Bool("guide", false, "")
 	yes := flags.Bool("yes", false, "")
 	if err := flags.Parse(args); err != nil || flags.NArg() > 0 {
-		return errors.New("usage: refault interview --level <level> --round <round>. `refault interview help` shows the rest")
+		return errors.New("usage: refault interview [--role <role>] --level <level> --round <round>. `refault interview help` shows the rest")
 	}
 	if *guide {
 		v, err := a.openVisit(store)
@@ -268,6 +270,12 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 		return fmt.Errorf("interview %d is still open. See it with `refault interview status`, or end it with `refault interview finish`", open.ID)
 	}
 
+	var role *interview.Role
+	if *roleFlag != "" {
+		if role, err = a.role(*roleFlag); err != nil {
+			return err
+		}
+	}
 	if *levelFlag == "" {
 		fmt.Fprintln(a.Out, "Which level? Years of experience are a guide, not a rule.")
 		for _, l := range interview.Levels {
@@ -280,19 +288,6 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	if !ok {
 		return fmt.Errorf("%q is not a level. Choose entry, mid, senior or staff", *levelFlag)
 	}
-	if *roundFlag == "" {
-		fmt.Fprintln(a.Out, "Which round?")
-		for _, r := range interview.Rounds {
-			fmt.Fprintf(a.Out, "  %-16s %d min  %s\n", r.ID, r.Minutes, r.What)
-		}
-		fmt.Fprint(a.Out, "Round: ")
-		*roundFlag = a.line()
-	}
-	round, ok := interview.FindRound(*roundFlag)
-	if !ok {
-		return fmt.Errorf("%q is not a round. Choose troubleshooting, code-change, systems, design-review or incident-story", *roundFlag)
-	}
-
 	previous := ""
 	for _, r := range list {
 		if r.Lab != "" {
@@ -303,9 +298,29 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 	if pick == nil {
 		pick = rand.IntN
 	}
-	chosen, err := a.choose(round, level, list, previous, pick)
-	if err != nil {
-		return err
+	var round interview.Round
+	var chosen chosen
+	switch {
+	case *roundFlag == "" && role != nil:
+		if round, chosen, err = a.chooseForRole(*role, level, list, previous, pick); err != nil {
+			return err
+		}
+	default:
+		if *roundFlag == "" {
+			fmt.Fprintln(a.Out, "Which round?")
+			for _, r := range interview.Rounds {
+				fmt.Fprintf(a.Out, "  %-16s %d min  %s\n", r.ID, r.Minutes, r.What)
+			}
+			fmt.Fprint(a.Out, "Round: ")
+			*roundFlag = a.line()
+		}
+		var ok bool
+		if round, ok = interview.FindRound(*roundFlag); !ok {
+			return fmt.Errorf("%q is not a round. Choose troubleshooting, code-change, systems, design-review or incident-story", *roundFlag)
+		}
+		if chosen, err = a.choose(round, level, role, list, previous, pick); err != nil {
+			return err
+		}
 	}
 	if round.Runs {
 		if err := docker.Preflight(ctx); err != nil {
@@ -333,6 +348,9 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 		}
 	}
 	r := interview.New(number, level, round, labID, seen, set, a.now())
+	if role != nil {
+		r.Role = role.ID
+	}
 	if err := store.Save(r); err != nil {
 		return err
 	}
@@ -340,8 +358,18 @@ func (a *App) interviewBegin(ctx context.Context, store interview.Store, args []
 
 	fmt.Fprintf(a.Out, "\nInterview %d: %s, %s. %d minutes, starting now.\n", r.ID, level.Name, strings.ToLower(round.Name), round.Minutes)
 	fmt.Fprintf(a.Out, "%s: %s. Years of experience are a guide, not a rule.\n", level.Name, level.Who)
+	if role != nil {
+		fmt.Fprintf(a.Out, "Path: %s.\n", role.Name)
+		if role.Thin() && round.Runs {
+			fmt.Fprintln(a.Out, "This path has too few labs to prepare from, so expect to meet the same system again.")
+		}
+	}
 	if seen {
-		fmt.Fprintln(a.Out, "You have passed every lab of this round, so you have seen this one before.")
+		of := "of this round"
+		if role != nil {
+			of = "on this path for this round"
+		}
+		fmt.Fprintf(a.Out, "You have passed every lab %s, so you have seen this one before.\n", of)
 	}
 	if err := a.printTask(v); err != nil {
 		return err
@@ -378,8 +406,40 @@ type chosen struct {
 	seen    bool
 }
 
-// choose finds the material for a round and level.
-func (a *App) choose(round interview.Round, level interview.Level, list []*interview.Record, previous string, pick func(int) int) (chosen, error) {
+// role finds a role path by its id.
+func (a *App) role(id string) (*interview.Role, error) {
+	roles, err := interview.LoadRoles(refault.Interviews, a.labs)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, r := range roles {
+		if strings.EqualFold(r.ID, id) {
+			return &r, nil
+		}
+		ids = append(ids, r.ID)
+	}
+	return nil, fmt.Errorf("%q is not a role. Choose one of: %s", id, strings.Join(ids, ", "))
+}
+
+// chooseForRole takes the first of the path's rounds, the least practised one
+// first, that has something to ask at this level.
+func (a *App) chooseForRole(role interview.Role, level interview.Level, list []*interview.Record, previous string, pick func(int) int) (interview.Round, chosen, error) {
+	var reasons []string
+	for _, id := range interview.RoundsToTry(role, level.ID, list) {
+		round, _ := interview.FindRound(id)
+		c, err := a.choose(round, level, &role, list, previous, pick)
+		if err == nil {
+			return round, c, nil
+		}
+		reasons = append(reasons, err.Error())
+	}
+	return interview.Round{}, chosen{}, fmt.Errorf("the %s path has no round to offer at %s: %s", role.Name, level.ID, strings.Join(reasons, "; "))
+}
+
+// choose finds the material for a round and level. A role limits the labs to
+// those of its path.
+func (a *App) choose(round interview.Round, level interview.Level, role *interview.Role, list []*interview.Record, previous string, pick func(int) int) (chosen, error) {
 	shared, err := interview.LoadShared(refault.Interviews)
 	if err != nil {
 		return chosen{}, err
@@ -407,6 +467,12 @@ func (a *App) choose(round interview.Round, level interview.Level, list []*inter
 	candidates, levels, err := a.candidates(material, level.ID, list)
 	if err != nil {
 		return chosen{}, err
+	}
+	if role != nil {
+		candidates = slices.DeleteFunc(candidates, func(c interview.Candidate) bool { return !slices.Contains(role.Labs, c.Lab) })
+		if len(candidates) == 0 && len(levels) > 0 && slices.Contains(levels, level.ID) {
+			return chosen{}, fmt.Errorf("no lab on the %s path has material for the %s round", role.Name, round.ID)
+		}
 	}
 	if len(candidates) == 0 {
 		if len(levels) == 0 {
@@ -554,6 +620,9 @@ func (a *App) interviewStatus(_ context.Context, v *visit, _ []string) error {
 	level, _ := interview.FindLevel(v.r.Level)
 	round, _ := interview.FindRound(v.r.Round)
 	fmt.Fprintf(a.Out, "Interview %d: %s, %s. %s.\n", v.r.ID, level.Name, strings.ToLower(round.Name), capitalise(timeLeft(v.r)))
+	if role, err := a.role(v.r.Role); v.r.Role != "" && err == nil {
+		fmt.Fprintf(a.Out, "Path: %s.\n", role.Name)
+	}
 	if err := a.printTask(v); err != nil {
 		return err
 	}
@@ -837,7 +906,11 @@ func (a *App) interviewList(store interview.Store) error {
 				title = "  " + l.Title
 			}
 		}
-		fmt.Fprintf(a.Out, "%d  %s  %s %s  %s%s\n", r.ID, r.Started.Format("2006-01-02"), r.Level, r.Round, status, title)
+		path := ""
+		if r.Role != "" {
+			path = " (" + r.Role + " path)"
+		}
+		fmt.Fprintf(a.Out, "%d  %s  %s %s%s  %s%s\n", r.ID, r.Started.Format("2006-01-02"), r.Level, r.Round, path, status, title)
 	}
 	return nil
 }
@@ -938,6 +1011,9 @@ func (a *App) printReport(v *visit, report interview.Report, markdown bool) {
 	}
 	fmt.Fprintf(a.Out, "%sInterview report %d\n\n", h1, r.ID)
 	fmt.Fprintf(a.Out, "%s, %s, %s.%s\n", level.Name, strings.ToLower(round.Name), r.Started.Format("2 January 2006"), br)
+	if role, err := a.role(r.Role); r.Role != "" && err == nil {
+		fmt.Fprintf(a.Out, "Path: %s.%s\n", role.Name, br)
+	}
 	if v.lab != nil {
 		fmt.Fprintf(a.Out, "The lab was %q, from %s: %s%s\n", v.lab.Title, v.lab.Source.Name, v.lab.Source.URL, br)
 	}

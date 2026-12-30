@@ -1,0 +1,773 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Juniper Cycle Works repairs bicycles. A messaging company, Relaypost, posts each customer message to the shop's inbox, which adds the customer's name and puts it on the desk the support agents read. This morning the agents see each message three times, and sometimes in the wrong order. An agent has already promised a bike for the wrong day. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "starts",
+        "once"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Blames the messaging company and waits.",
+            "good": "Reads the sender's log and the inbox's log for one message.",
+            "strong": "Follows one message from sender to desk, and counts how often it was sent, handled and shown."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why do the agents see copies? What did you see that tells you so?",
+          "followUps": [
+            "Nothing failed with an error. Why was it sent again?"
+          ],
+          "examples": {
+            "notYet": "Says the sender is broken.",
+            "good": "Says the inbox answers too late, so the sender tries again.",
+            "strong": "Adds that every attempt was still being worked on, so each reached the desk, and that they finished in any order."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you try it?",
+          "followUps": [
+            "What happens if the inbox restarts just after answering?"
+          ],
+          "examples": {
+            "notYet": "Removed the copies on the desk.",
+            "good": "Answered first and remembered what had been seen.",
+            "strong": "Stored the event before answering, tried a restart and a resend, and checked a made-up request is refused."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have warned the team?",
+          "followUps": [
+            "Who should get it?"
+          ],
+          "examples": {
+            "notYet": "Says agents will tell us.",
+            "good": "Alerts when the sender has to send again.",
+            "strong": "Alerts on how long the inbox takes to answer and on repeated deliveries."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the support lead what happened.",
+          "followUps": [
+            "They ask whether any message was lost."
+          ],
+          "examples": {
+            "notYet": "Talks about status codes.",
+            "good": "Says why copies appeared and that it is fixed.",
+            "strong": "Says what agents saw, which promises to check with customers, whether anything was lost and how they know."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Juniper Cycle Works repairs bicycles. A messaging company, Relaypost, posts each customer message to the shop's inbox, which adds the customer's name and puts it on the desk the support agents read. This morning the agents see each message three times, and sometimes in the wrong order. An agent has already promised a bike for the wrong day.",
+      "checks": [
+        "starts",
+        "once",
+        "restart",
+        "genuine"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you tell whether the sender or the inbox is making the copies?",
+          "followUps": [
+            "Which log settles it?"
+          ],
+          "examples": {
+            "notYet": "Guesses.",
+            "good": "Matches event ids across the two logs.",
+            "strong": "Uses ids and times on both sides, and finds that attempts stopped waiting before the inbox finished."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain both symptoms: the copies and the order.",
+          "followUps": [
+            "Which of the two would remain if only one were fixed?"
+          ],
+          "examples": {
+            "notYet": "Explains the copies only.",
+            "good": "Late answers cause resends, and parallel work finishes out of order.",
+            "strong": "Separates the causes, shows that a quick answer alone leaves order to chance, and names the missing origin check."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your design and one you rejected.",
+          "followUps": [
+            "Why not keep the seen ids in memory?"
+          ],
+          "examples": {
+            "notYet": "Has one design.",
+            "good": "Store, answer, then work in order per conversation.",
+            "strong": "Says what a restart does to memory, why answering before storing can lose, and how unfinished work is resumed."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you watch from now on?",
+          "followUps": [
+            "What would page somebody?"
+          ],
+          "examples": {
+            "notYet": "Errors.",
+            "good": "Answer time and redeliveries.",
+            "strong": "Watches answer time against the sender's limit, the backlog's age and rejected signatures."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to Relaypost what you need from them.",
+          "followUps": [
+            "What can they not promise?"
+          ],
+          "examples": {
+            "notYet": "Asks them to stop resending.",
+            "good": "Asks about their retry rules.",
+            "strong": "Says resending is right, asks about ids and ordering numbers, and designs for what they cannot promise."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Juniper Cycle Works repairs bicycles. A messaging company, Relaypost, posts each customer message to the shop's inbox, which adds the customer's name and puts it on the desk the support agents read. This morning the agents see each message three times, and sometimes in the wrong order. An agent has already promised a bike for the wrong day. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "starts",
+        "once",
+        "restart",
+        "genuine"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Agents are answering customers from a desk that is wrong. What do you do first?",
+          "followUps": [
+            "What do you tell them?"
+          ],
+          "examples": {
+            "notYet": "Starts coding.",
+            "good": "Warns the agents, then fixes.",
+            "strong": "Protects customers first, says how to read the desk meanwhile, and avoids a step that loses messages."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why is this a design fault and not a slow dependency?",
+          "followUps": [
+            "The lookup is another team's. So whose problem is it?"
+          ],
+          "examples": {
+            "notYet": "Blames the lookup.",
+            "good": "Says the inbox tied its answer to the slowest step.",
+            "strong": "Explains the contract with the sender, and that any slow step would break it whatever its owner."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend where you drew the line between before and after the answer.",
+          "followUps": [
+            "What if the store is down?"
+          ],
+          "examples": {
+            "notYet": "No reason.",
+            "good": "Verify and store before, the rest after.",
+            "strong": "States that an answer is a promise, what must be durable for it, and what to return when it cannot be kept."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you require of every receiver of webhooks here?",
+          "followUps": [
+            "How would you test it?"
+          ],
+          "examples": {
+            "notYet": "Fast servers.",
+            "good": "Idempotency and quick answers.",
+            "strong": "Requires verified, stored, deduplicated handling and tests with slow dependencies, resends and restarts."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review. Where do you start?",
+          "followUps": [
+            "Someone says the sender should not resend."
+          ],
+          "examples": {
+            "notYet": "Agrees.",
+            "good": "Says resends protect against loss.",
+            "strong": "Turns it to the receiver's promises, and leaves with owners for the remaining gaps."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Juniper Cycle Works repairs bicycles. A messaging company, Relaypost, posts each customer message to the shop's inbox, which adds the customer's name and puts it on the desk the support agents read. This morning the agents see each message three times, and sometimes in the wrong order. An agent has already promised a bike for the wrong day. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "starts",
+        "once",
+        "restart",
+        "genuine"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other receivers with the same habit?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads all code.",
+            "good": "Lists endpoints and their answer times.",
+            "strong": "Combines answer times and resend counts with a test that delivers twice and slowly, and ranks by customer effect."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "A webhook bug.",
+            "good": "A caller's time limit ignored.",
+            "strong": "Names it across queues, APIs and callbacks: at-least-once delivery met with effects that cannot repeat."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for incoming events, and what does it cost?",
+          "followUps": [
+            "What about old receivers?"
+          ],
+          "examples": {
+            "notYet": "Use a queue.",
+            "good": "Verify, store, answer, deduplicate.",
+            "strong": "States outcomes, offers a shared receiver, prices storage and migration, and allows dated exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What would you stop doing if nobody acted?"
+          ],
+          "examples": {
+            "notYet": "Code review.",
+            "good": "Metrics on resends.",
+            "strong": "Has each receiver tested with duplicate and slow delivery in the pipeline, with visible results and owners."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask leadership for the time. What will you leave unfixed?",
+          "followUps": [
+            "They give you a tenth."
+          ],
+          "examples": {
+            "notYet": "Asks for all.",
+            "good": "Ties it to wrong promises to customers.",
+            "strong": "Ranks integrations by harm, asks for a bounded result, and states which risks remain."
+          }
+        }
+      ]
+    }
+  },
+  "codeChange": {
+    "entry": {
+      "opening": "Juniper Cycle Works receives customer messages in a small Node.js program: it takes a webhook, looks the customer up and shows the message to support agents. You have not seen this code before. Agents see copies of messages, sometimes out of order. Read it first, then change it.",
+      "checks": [
+        "starts",
+        "once"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the inbox. What happens between a request arriving and the answer?",
+          "followUps": [
+            "Which step is slow?"
+          ],
+          "examples": {
+            "notYet": "Says it saves the message.",
+            "good": "Looks up, posts to the desk, then answers.",
+            "strong": "Traces each await and says what the sender experiences while they run."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change.",
+          "followUps": [
+            "Why is that the order of the steps?"
+          ],
+          "examples": {
+            "notYet": "Added a flag.",
+            "good": "Store, answer, then work.",
+            "strong": "Explains each step and what a restart between any two would do."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know it works?",
+          "followUps": [
+            "What did you not try?"
+          ],
+          "examples": {
+            "notYet": "Checks passed.",
+            "good": "Sent twice and restarted.",
+            "strong": "Lists duplicates, restart, forged and slow cases, and what is untested."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could your change break?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Messages wait if the worker stops.",
+            "strong": "Names a stuck queue and a growing file, and how each shows."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain your change to a reviewer.",
+          "followUps": [
+            "They ask why not a set in memory."
+          ],
+          "examples": {
+            "notYet": "Says it is better.",
+            "good": "Says memory is lost on restart.",
+            "strong": "Gives the failure, the promise a 200 makes and why it needs disk."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Juniper Cycle Works receives customer messages in a small Node.js program: it takes a webhook, looks the customer up and shows the message to support agents. You have not seen this code before. Agents see copies of messages, sometimes out of order. Read it first, then change it.",
+      "checks": [
+        "starts",
+        "once",
+        "restart",
+        "genuine"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What would you have stopped?",
+          "followUps": [
+            "What looked reasonable about it?"
+          ],
+          "examples": {
+            "notYet": "Style.",
+            "good": "Work before the answer and no signature check.",
+            "strong": "Finds both, the missing idempotency, and why it worked while lookups were quick."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your design and one you rejected.",
+          "followUps": [
+            "Would fire-and-forget do?"
+          ],
+          "examples": {
+            "notYet": "One design.",
+            "good": "Compares memory queue with a stored one.",
+            "strong": "Compares them by loss, duplicates and order, and says why the chosen one is the smallest that holds."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before release?",
+          "followUps": [
+            "What would make you roll back?"
+          ],
+          "examples": {
+            "notYet": "Tests pass.",
+            "good": "Slow and duplicate tests.",
+            "strong": "Wants counts per event under slowness, restart and forgery, and a stated rollback signal."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Delay after answering.",
+            "strong": "Names the delay, the local state to back up and the window that remains."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of the change.",
+          "followUps": [
+            "What would a reader in a year need?"
+          ],
+          "examples": {
+            "notYet": "Says fixed duplicates.",
+            "good": "Says cause and fix.",
+            "strong": "Gives symptom, mechanism, tests and the limits that remain."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Juniper Cycle Works receives customer messages in a small Node.js program: it takes a webhook, looks the customer up and shows the message to support agents. You have not seen this code before. Agents see copies of messages, sometimes out of order. Read it first, then change it.",
+      "checks": [
+        "starts",
+        "once",
+        "restart",
+        "genuine"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the inbox as if you own it from today.",
+          "followUps": [
+            "What else worries you?"
+          ],
+          "examples": {
+            "notYet": "Only the bug.",
+            "good": "Signature and idempotency too.",
+            "strong": "Also looks at request size, malformed bodies, a failing desk and a lookup that never returns."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Which change is smallest, and which is right?",
+          "followUps": [
+            "When would you do the larger one?"
+          ],
+          "examples": {
+            "notYet": "One size.",
+            "good": "Store and worker now.",
+            "strong": "Ships the safe minimum with stated limits and names the trigger for a real queue."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How would you check a signature, and what goes wrong in doing it?",
+          "followUps": [
+            "Which bytes do you check?"
+          ],
+          "examples": {
+            "notYet": "Compares strings.",
+            "good": "HMAC over the raw body.",
+            "strong": "Uses the raw bytes and timestamp, a constant-time compare, an age limit and a plan to rotate the secret."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What happens to requests in flight when you deploy?",
+          "followUps": [
+            "Which promise covers them?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "The sender resends the unanswered ones.",
+            "strong": "Separates unanswered, stored and posted-but-unmarked, and says what happens to each."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain to the desk team what you would ask of them.",
+          "followUps": [
+            "They have no time."
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Accept an event id.",
+            "strong": "Shows the gap, how rare it is, the small change that closes it, and what you do meanwhile."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Juniper Cycle Works receives customer messages by webhook. The inbox did slow work before it answered, so the sender sent events again, agents saw copies in the wrong order, and nothing checked who was calling. Redesign the way messages are received, and tell me what you give up.",
+      "numbers": [
+        "About 2,000 messages a day, 20 a minute at peak.",
+        "The sender waits 3 seconds and tries three times.",
+        "A customer lookup takes 4 to 7 seconds.",
+        "Agents should see a message within 30 seconds.",
+        "One small server runs the inbox."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What does a 200 from your inbox promise?",
+          "followUps": [
+            "What does it not promise?"
+          ],
+          "examples": {
+            "notYet": "That it ran.",
+            "good": "That the event is kept and will reach the desk.",
+            "strong": "States the promise, what backs it, and that reaching the desk may come later."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design from request to desk.",
+          "followUps": [
+            "Where can a message be twice?"
+          ],
+          "examples": {
+            "notYet": "Draws one box.",
+            "good": "Verify, store, answer, worker.",
+            "strong": "Marks each crash point, what repeats or is lost, and what stops it."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "The customer system is down for an hour. What happens?",
+          "followUps": [
+            "And the inbox restarts meanwhile?"
+          ],
+          "examples": {
+            "notYet": "Messages fail.",
+            "good": "They wait in the store.",
+            "strong": "Shows a growing backlog, bounded retries, what agents see, and catching up in order."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "Who agrees?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Messages reach agents after the answer.",
+            "strong": "States the delay, the storage to run, and the duplicate window that remains."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you move to it without losing a message?",
+          "followUps": [
+            "What is the way back?"
+          ],
+          "examples": {
+            "notYet": "Deploys at night.",
+            "good": "Adds the store first.",
+            "strong": "Keeps the sender's resends as a net, rolls out so old and new do not both post, and can roll back."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Juniper Cycle Works receives customer messages by webhook. The inbox did slow work before it answered, so the sender sent events again, agents saw copies in the wrong order, and nothing checked who was calling. Redesign the way messages are received, and tell me what you give up.",
+      "numbers": [
+        "About 2,000 messages a day, 20 a minute at peak.",
+        "The sender waits 3 seconds and tries three times.",
+        "A customer lookup takes 4 to 7 seconds.",
+        "Agents should see a message within 30 seconds.",
+        "One small server runs the inbox."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which guarantees do you need, and from whom?",
+          "followUps": [
+            "Which can only the desk give?"
+          ],
+          "examples": {
+            "notYet": "All from the inbox.",
+            "good": "Durability from the store, deduplication from the inbox.",
+            "strong": "Places each guarantee, and says the desk must take an event id to close the last gap."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign it for a hundred shops and a slow day.",
+          "followUps": [
+            "What stops one shop delaying another?"
+          ],
+          "examples": {
+            "notYet": "A bigger server.",
+            "good": "A queue and workers.",
+            "strong": "Partitions work by conversation, bounds concurrency and backlog per shop, and states limits."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which failure is still possible?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "None.",
+            "good": "Note posted twice after a crash.",
+            "strong": "Names it and the out-of-order first delivery, gives a signal and a remedy for each."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare your own store with a managed queue.",
+          "followUps": [
+            "When would you switch?"
+          ],
+          "examples": {
+            "notYet": "Knows one.",
+            "good": "A queue scales and retries.",
+            "strong": "Compares operation, ordering, deduplication and cost at this volume, and gives the trigger to move."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you show it holds before customers do?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "Watches.",
+            "good": "Replays with duplicates.",
+            "strong": "Drives slow, repeated, forged and restarted cases with counts on the desk and stated pass marks."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Juniper Cycle Works receives customer messages by webhook. The inbox did slow work before it answered, so the sender sent events again, agents saw copies in the wrong order, and nothing checked who was calling. Redesign the way messages are received, and tell me what you give up.",
+      "numbers": [
+        "About 2,000 messages a day, 20 a minute at peak.",
+        "The sender waits 3 seconds and tries three times.",
+        "A customer lookup takes 4 to 7 seconds.",
+        "Agents should see a message within 30 seconds.",
+        "One small server runs the inbox."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which integrations deserve this care?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "All.",
+            "good": "Customer-facing ones.",
+            "strong": "Classes them by the cost of loss, repeat and delay with the owners."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What platform would you give teams that receive events?",
+          "followUps": [
+            "What stays theirs?"
+          ],
+          "examples": {
+            "notYet": "A guide.",
+            "good": "A shared receiver.",
+            "strong": "Offers verification, storage and deduplication as a service, leaving handling and order to teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could that platform fail everyone?",
+          "followUps": [
+            "What do senders do then?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "It goes down.",
+            "strong": "Plans for its outage using senders' retries and their limits, isolates tenants and states the recovery target."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Build, buy or leave it to teams?",
+          "followUps": [
+            "What would change your mind?"
+          ],
+          "examples": {
+            "notYet": "Build.",
+            "good": "Depends on numbers.",
+            "strong": "Gives the volume and incident data that decide it, and a date to look again."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to adopt it.",
+          "followUps": [
+            "A team likes its own code."
+          ],
+          "examples": {
+            "notYet": "Mandates.",
+            "good": "Shows the benefit.",
+            "strong": "Makes adoption cheaper than not, tests all receivers the same way, and records exceptions."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Support agents saw each customer message three times, sometimes out of order.",
+    "found": "The inbox did slow work before answering, the sender's limit passed, and it sent again while earlier attempts were still being worked on.",
+    "changed": "Checked the signature, stored each event once, answered at once and then worked through each conversation in order.",
+    "next": "Test receivers with a slow dependency, a repeated event and a restart."
+  }
+}

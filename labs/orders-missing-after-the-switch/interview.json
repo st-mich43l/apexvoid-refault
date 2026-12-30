@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Marlow Market sells homewares from two sites, East and West, each with a shop server and a database server. db-east is the main database and db-west keeps a copy. Earlier today the link between the sites dropped for a short while and a failover service switched to db-west, as it is designed to. Now a few customers have a receipt for an order that the shop cannot find. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "received",
+        "one-place"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop before changing anything?"
+          ],
+          "examples": {
+            "notYet": "Switches back to the old database.",
+            "good": "Looks for the missing order in both databases.",
+            "strong": "Checks which database each shop writes to now, and compares receipts with what each database holds."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why are orders missing? What did you see that tells you so?",
+          "followUps": [
+            "The switch worked. What did it not finish?"
+          ],
+          "examples": {
+            "notYet": "Says the database lost data.",
+            "good": "Says orders stayed on the old database that were never copied.",
+            "strong": "Adds that the East shop was never told and kept writing there."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you do to put it right?",
+          "followUps": [
+            "Why not just copy every row across?"
+          ],
+          "examples": {
+            "notYet": "Switched back.",
+            "good": "Stopped the old one taking orders, moved the shops and copied what was missing.",
+            "strong": "Matched by the receipt's reference, gave copied orders new numbers, and checked every receipt once."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have told somebody?",
+          "followUps": [
+            "Who should get it?"
+          ],
+          "examples": {
+            "notYet": "Customers will.",
+            "good": "Alerts when two databases take orders.",
+            "strong": "Alerts on a second writable database and on a switch that has not finished."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the shop manager what happened.",
+          "followUps": [
+            "They ask whether any order is lost."
+          ],
+          "examples": {
+            "notYet": "Uses database words.",
+            "good": "Says some orders were saved in the other place and are now back.",
+            "strong": "Says which customers were affected, that each receipt is accounted for and what changes at the next break."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Marlow Market sells homewares from two sites, East and West, each with a shop server and a database server. db-east is the main database and db-west keeps a copy. Earlier today the link between the sites dropped for a short while and a failover service switched to db-west, as it is designed to. Now a few customers have a receipt for an order that the shop cannot find.",
+      "checks": [
+        "received",
+        "one-place",
+        "nothing-lost",
+        "both-back"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you find out what each database has that the other lacks?",
+          "followUps": [
+            "Which column identifies an order?"
+          ],
+          "examples": {
+            "notYet": "Counts rows.",
+            "good": "Compares by the reference on the receipt.",
+            "strong": "Compares by reference, not number, and checks who still writes before comparing."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain how two databases both came to take orders.",
+          "followUps": [
+            "What was each component's view?"
+          ],
+          "examples": {
+            "notYet": "Blames failover.",
+            "good": "A switch during a break with copying behind and a shop not told.",
+            "strong": "Gives the chain: confirmation before copy, promotion, one attempt to tell, old database writable."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your repair and the design change.",
+          "followUps": [
+            "Why that order of steps?"
+          ],
+          "examples": {
+            "notYet": "Copies first.",
+            "good": "Fences, repoints, copies, and waits for the copy from now on.",
+            "strong": "Explains what each order of steps would lose, and what the synchronous setting costs."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you watch from now on?",
+          "followUps": [
+            "What number would page?"
+          ],
+          "examples": {
+            "notYet": "Uptime.",
+            "good": "Replication lag and writable databases.",
+            "strong": "Watches lag, sync state, writers per database and unfinished switches."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to the business the choice about East during a break.",
+          "followUps": [
+            "They want both sales and safety."
+          ],
+          "examples": {
+            "notYet": "Promises both.",
+            "good": "Says East waits and sells nothing, or risks lost orders.",
+            "strong": "Puts both options as what a customer sees, how often, and asks them to choose with a recommendation."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Marlow Market sells homewares from two sites, East and West, each with a shop server and a database server. db-east is the main database and db-west keeps a copy. Earlier today the link between the sites dropped for a short while and a failover service switched to db-west, as it is designed to. Now a few customers have a receipt for an order that the shop cannot find. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "received",
+        "one-place",
+        "nothing-lost",
+        "both-back"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Customers are holding receipts and both sites are selling. What do you do first?",
+          "followUps": [
+            "What makes things worse if done now?"
+          ],
+          "examples": {
+            "notYet": "Starts merging.",
+            "good": "Stops the second writer.",
+            "strong": "Fences the old database before anything, keeps both untouched otherwise, and tells support."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why is this not a failure of failover?",
+          "followUps": [
+            "When is a switch finished?"
+          ],
+          "examples": {
+            "notYet": "Says failover broke.",
+            "good": "It promoted correctly but did not finish.",
+            "strong": "Defines finished as writers moved and old one refusing, and shows the replication promise that was never made."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your choice between availability and lost writes.",
+          "followUps": [
+            "What if only the copy fails?"
+          ],
+          "examples": {
+            "notYet": "Sees no choice.",
+            "good": "Chooses waiting for the copy and says East stops.",
+            "strong": "States the choice as a business one, covers a failed copy and who may change the setting and when."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you change the way orders are numbered and failover is run?",
+          "followUps": [
+            "What must be safe to merge?"
+          ],
+          "examples": {
+            "notYet": "More backups.",
+            "good": "Unique references and a fence step.",
+            "strong": "Keeps a mergeable identity, makes fencing part of promotion, and practises with a cut link."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review.",
+          "followUps": [
+            "Someone says the link is the cause."
+          ],
+          "examples": {
+            "notYet": "Agrees.",
+            "good": "Says links drop; the design must cope.",
+            "strong": "Moves from trigger to design, lists decisions never made explicitly and gives each an owner."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Marlow Market sells homewares from two sites, East and West, each with a shop server and a database server. db-east is the main database and db-west keeps a copy. Earlier today the link between the sites dropped for a short while and a failover service switched to db-west, as it is designed to. Now a few customers have a receipt for an order that the shop cannot find. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "received",
+        "one-place",
+        "nothing-lost",
+        "both-back"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Which other systems could end up with two writers?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Databases only.",
+            "good": "Anything with automatic failover.",
+            "strong": "Inventories failover of queues, caches and jobs, and tests a partition where it matters."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "PostgreSQL.",
+            "good": "Automation that acts on a partial view.",
+            "strong": "Names split control during partitions, and finished meaning fenced."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for automatic failover, and what does it cost?",
+          "followUps": [
+            "When is manual better?"
+          ],
+          "examples": {
+            "notYet": "No automation.",
+            "good": "Fencing and stated loss.",
+            "strong": "Requires a stated loss budget, fencing and drills, prices the latency and allows exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What if drills are skipped?"
+          ],
+          "examples": {
+            "notYet": "Trusts it.",
+            "good": "Drills partitions.",
+            "strong": "Schedules cut-link drills with counts of lost and doubled writes, and treats a skipped drill as failing."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Put the trade-off to leadership.",
+          "followUps": [
+            "They refuse to choose."
+          ],
+          "examples": {
+            "notYet": "Chooses silently.",
+            "good": "Gives two options.",
+            "strong": "Gives cost of each in sales and in broken promises, recommends, and records who decided."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Marlow Market runs a shop server and a database server at each of two sites. A short break in the link made the copy the main database while the other went on taking orders, and each ended up holding orders the other did not. Redesign it so that this cannot happen silently, choose what to give up when the sites cannot talk, and explain it.",
+      "numbers": [
+        "About 3,000 orders a day, 40 a minute at peak.",
+        "A link break happens about twice a year and lasts under a minute.",
+        "A round trip between the sites takes 70 ms.",
+        "An order is worth 35 pounds on average.",
+        "Two people can act on an alert."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What may be lost, and what may stop, when the sites cannot talk?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "Nothing may.",
+            "good": "Says which matters more.",
+            "strong": "States loss and downtime targets per site and names the owner."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design during a break.",
+          "followUps": [
+            "Who can still write?"
+          ],
+          "examples": {
+            "notYet": "Both.",
+            "good": "Only the side that can be sure.",
+            "strong": "Follows each shop's requests before, during and after, including fencing."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What can still go wrong?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "The copy fails and orders stop.",
+            "strong": "Names copy failure, a failover service that is itself cut off and a fence that fails."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "When would you choose otherwise?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "East sales during a break.",
+            "strong": "Quantifies lost sales against merge work and broken promises."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you introduce waiting for the copy safely?",
+          "followUps": [
+            "What happens to speed?"
+          ],
+          "examples": {
+            "notYet": "Turns it on.",
+            "good": "Measures latency first.",
+            "strong": "Measures added time, rehearses a failed copy and writes who may turn it off."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Marlow Market runs a shop server and a database server at each of two sites. A short break in the link made the copy the main database while the other went on taking orders, and each ended up holding orders the other did not. Redesign it so that this cannot happen silently, choose what to give up when the sites cannot talk, and explain it.",
+      "numbers": [
+        "About 3,000 orders a day, 40 a minute at peak.",
+        "A link break happens about twice a year and lasts under a minute.",
+        "A round trip between the sites takes 70 ms.",
+        "An order is worth 35 pounds on average.",
+        "Two people can act on an alert."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "How many places must agree before a switch, and why?",
+          "followUps": [
+            "What can two sites not do?"
+          ],
+          "examples": {
+            "notYet": "Two is fine.",
+            "good": "A third view is needed.",
+            "strong": "Explains that two sites cannot tell a dead peer from a dead link and where a third witness sits."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign it so a partition cannot create two writers.",
+          "followUps": [
+            "What fences the old one if unreachable?"
+          ],
+          "examples": {
+            "notYet": "Better failover.",
+            "good": "Quorum and fencing.",
+            "strong": "Uses a lease or quorum so the old side stops itself, not only when told."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Compare keeping East selling with refusing.",
+          "followUps": [
+            "How would you merge?"
+          ],
+          "examples": {
+            "notYet": "Always sell.",
+            "good": "Selling needs mergeable orders.",
+            "strong": "Designs both, including reserved number ranges and stock conflicts, and recommends."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does your design cost on a normal day?",
+          "followUps": [
+            "Who pays?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Each order waits for the other site.",
+            "strong": "States added latency, a third location and drills, and what they buy."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "Waits.",
+            "good": "Cuts the link in testing.",
+            "strong": "Cuts and heals under load repeatedly, counting lost, doubled and refused orders against stated marks."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Marlow Market runs a shop server and a database server at each of two sites. A short break in the link made the copy the main database while the other went on taking orders, and each ended up holding orders the other did not. Redesign it so that this cannot happen silently, choose what to give up when the sites cannot talk, and explain it.",
+      "numbers": [
+        "About 3,000 orders a day, 40 a minute at peak.",
+        "A link break happens about twice a year and lasts under a minute.",
+        "A round trip between the sites takes 70 ms.",
+        "An order is worth 35 pounds on average.",
+        "Two people can act on an alert."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which data in a company needs no loss at all?",
+          "followUps": [
+            "What can be repaired later?"
+          ],
+          "examples": {
+            "notYet": "All of it.",
+            "good": "Money and promises.",
+            "strong": "Classes data by cost of loss against cost of stopping, with owners."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What should the platform offer for stateful failover?",
+          "followUps": [
+            "What stays with teams?"
+          ],
+          "examples": {
+            "notYet": "A script.",
+            "good": "A managed pattern.",
+            "strong": "Offers quorum, fencing and drills as defaults and leaves the loss choice with teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Run it yourselves or use a managed database?",
+          "followUps": [
+            "What does managed not solve?"
+          ],
+          "examples": {
+            "notYet": "Managed solves it.",
+            "good": "Depends.",
+            "strong": "Says failover helps but writers, references and the trade-off remain yours."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "How could your standard make an outage worse?",
+          "followUps": [
+            "How would you limit it?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "Waiting everywhere stops everything.",
+            "strong": "Plans a recorded, time-limited way to stop waiting, and watches its use."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Fund it across two sites.",
+          "followUps": [
+            "They give you a tenth."
+          ],
+          "examples": {
+            "notYet": "Asks all.",
+            "good": "Starts with orders.",
+            "strong": "Sequences by risk, shows the first result and names what stays exposed and who signs."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "An automatic switch during a short break left customers with receipts for orders the shop could not find.",
+    "found": "Orders not yet copied stayed on the old database, and one shop was never told and went on writing there.",
+    "changed": "Fenced the old database, moved both shops, merged by receipt reference, made commits wait for the copy and made the switch finish.",
+    "next": "Alert on two writable databases and rehearse a cut link."
+  }
+}

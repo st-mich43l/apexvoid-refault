@@ -103,6 +103,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   agents get each customer message three times, sometimes in the wrong order, with four
   checks and a reference fix.
 - A Node.js track on the website.
+- Role paths for DevOps, site reliability, platform, voice and solutions architect work:
+  `refault list --role <role>` shows the path and your progress, and `refault interview --role
+  <role> --level <level>` chooses a round and a surprise lab from it. `docs/roles.md` says what
+  each path covers and what is missing.
+- Interview material for the ten newer labs: troubleshooting and design review for all of them,
+  and code change for the three with application code.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
