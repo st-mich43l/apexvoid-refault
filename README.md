@@ -6,11 +6,11 @@
 
 [![CI](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml/badge.svg)](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-refaultlab.apexvoid.net-2ea44f?logo=googlechrome&logoColor=white)](https://refaultlab.apexvoid.net)
-![Labs](https://img.shields.io/badge/labs-19-blue?logo=docker&logoColor=white)
+![Labs](https://img.shields.io/badge/labs-20-blue?logo=docker&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go&logoColor=white)
 ![Last commit](https://img.shields.io/github/last-commit/st-mich43l/apexvoid-refault?logo=git&logoColor=white)
 
-![Tools used in the labs and the project](https://skillicons.dev/icons?i=go,py,docker,kubernetes,postgres,kafka,terraform,react,ts,githubactions)
+![Tools used in the labs and the project](https://skillicons.dev/icons?i=go,py,nodejs,docker,kubernetes,postgres,kafka,terraform,react,ts,githubactions)
 
 [🌐 Website](https://refaultlab.apexvoid.net) · [🚀 Quick start](#-quick-start) · [🧪 Labs](#-labs) · [🎤 Interview practice](#-practise-an-interview) · [🗺️ Roadmap](docs/ROADMAP.md) · [📝 Changelog](CHANGELOG.md)
 
@@ -94,7 +94,7 @@ What the checks measure and how you rate your own answers are never added into o
 
 ## 🧪 Labs
 
-19 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
+20 labs on four tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
 ### 🛠️ DevOps (11)
 
@@ -129,6 +129,11 @@ What the checks measure and how you rate your own answers are never added into o
 | [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | 🟡 Mid | 45 min | 200 MB |
 | [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 100 MB |
 | [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | 🔴 Senior | 60 min | 200 MB |
+### 🟩 Node.js (1)
+
+| Lab | Focus | Level | ⏱️ Time | 💾 Memory |
+| --- | --- | --- | ---: | ---: |
+| [The same message, three times](labs/same-message-three-times/BRIEF.md) | 🪝 Webhooks | 🟡 Mid | 45 min | 200 MB |
 
 ## 📦 Repository
 

@@ -1,0 +1,123 @@
+{
+  "id": "same-message-three-times",
+  "title": "The same message, three times",
+  "summary": "Support agents get each customer message three times, and sometimes in the wrong order.",
+  "track": "node",
+  "level": "Mid",
+  "minutes": 45,
+  "memory": 200,
+  "skills": [
+    "Reading the rules of a service that calls yours",
+    "Following one message from its sender to the screen",
+    "Keeping your word across a restart",
+    "Telling a real request from a forged one"
+  ],
+  "source": {
+    "name": "Slack's documentation of the Events API",
+    "url": "https://docs.slack.dev/apis/events-api/"
+  },
+  "shell": "inbox",
+  "checks": [
+    { "id": "starts", "title": "Every message reaches the agents, and Relaypost can deliver each one at the first attempt", "service": "relay", "script": "01-starts.sh" },
+    { "id": "once", "title": "Agents see each message once, in the order the customer wrote it", "service": "relay", "script": "02-once.sh" },
+    { "id": "restart", "title": "A restart of the inbox loses no message and doubles none", "service": "relay", "script": "03-restart.sh" },
+    { "id": "genuine", "title": "Only what Relaypost sent reaches the agents", "service": "relay", "script": "04-genuine.sh" }
+  ],
+  "hints": [
+    "`refault logs desk` shows what the agents see. `refault logs relay` shows what Relaypost did to get it there.",
+    "Take one message. Follow its event id through `refault logs relay` and `refault logs inbox`, and compare the times.",
+    "`inbox/relaypost.md` says what Relaypost promises and what it asks of you. Hold each line against `server.js`.",
+    "Answer as soon as the event is safely written down, and do the lookup afterwards. A restart must not lose what you answered for, and the event id tells you whether you have it already.",
+    "Check the signature and the timestamp over the body as received. Store the event with `node:sqlite` in `/data`, its id unique. Answer 200. Then work through each conversation one event at a time, and take up unfinished ones when the inbox starts."
+  ],
+  "questions": [
+    {
+      "id": "attempts",
+      "stage": "evidence",
+      "prompt": "How many attempts does Relaypost make to deliver the first message of the day?",
+      "type": "value",
+      "accept": ["3", "three"],
+      "explanation": "`refault logs relay` numbers them. The copies start at the sender."
+    },
+    {
+      "id": "spent",
+      "stage": "evidence",
+      "prompt": "How many whole seconds did the inbox spend on the first attempt for Ana Lima's “My bike is still with you”?",
+      "type": "value",
+      "accept": ["7", "7s", "7 s", "7 seconds", "seven"],
+      "explanation": "The relay log gives the event id, and the inbox log gives the time for that id. Then compare it with when Relaypost stopped waiting."
+    },
+    {
+      "id": "first",
+      "stage": "evidence",
+      "prompt": "Of Ana Lima's three messages this morning, which reached the desk first: the 1st, 2nd or 3rd that she wrote?",
+      "type": "value",
+      "accept": ["2", "2nd", "second", "the second", "the 2nd", "I need it by Friday"],
+      "explanation": "`refault logs desk` shows “I need it by Friday” before the message she wrote ahead of it."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do the agents see each message three times, and out of order?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "sender",
+          "text": "Relaypost is faulty and sends everything three times.",
+          "feedback": "Read what Relaypost records about an attempt before it sends again."
+        },
+        {
+          "id": "late",
+          "text": "The inbox answers only when its work is done, which takes longer than Relaypost waits, so events arrive again while still being worked on and finish in any order.",
+          "correct": true
+        },
+        {
+          "id": "desk",
+          "text": "The desk stores each note three times.",
+          "feedback": "Compare the number of notes on the desk with the number of requests the inbox handled."
+        },
+        {
+          "id": "errors",
+          "text": "The inbox fails on these messages and answers with an error.",
+          "feedback": "Read the inbox's log for errors, and see what it did with each request."
+        }
+      ],
+      "explanation": "Relaypost cannot know that the work is still going on. To it, no answer means not delivered."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have caught this before the agents did?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "longer",
+          "text": "Asking Relaypost to wait longer.",
+          "feedback": "Look at who sets that limit, and how long the slowest lookup takes on a bad day."
+        },
+        {
+          "id": "test",
+          "text": "A test that delivers the same event twice with a slow customer system, and measures how long the inbox takes to answer.",
+          "correct": true
+        },
+        {
+          "id": "no-lookup",
+          "text": "Leaving the customer's name off the message.",
+          "feedback": "Read what the agents must see with each message."
+        },
+        {
+          "id": "second",
+          "text": "Running a second copy of the inbox.",
+          "feedback": "Ask what each copy would do with an event that the other one has."
+        }
+      ],
+      "explanation": "A quick customer system hides it. A sender that tries again is normal, so it belongs in the tests."
+    }
+  ],
+  "solution": [
+    {
+      "file": "inbox/server.js",
+      "why": "It refuses what Relaypost did not sign, writes each event to disk under its id, answers at once, and only then looks the customer up, one event at a time for each conversation. After a restart it takes up what it had not finished."
+    }
+  ]
+}

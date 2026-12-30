@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 
 const LABS = new URL("../../labs/", import.meta.url);
-export const TRACKS = { devops: "DevOps", python: "Python", go: "Go" };
+export const TRACKS = { devops: "DevOps", python: "Python", go: "Go", node: "Node.js" };
 
 export const cards = () => {
   const labs = readdirSync(LABS, { withFileTypes: true })

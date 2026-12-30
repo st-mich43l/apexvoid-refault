@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// desk: what the support agents see, newest last.
+fetch("http://desk:8000/notes")
+  .then((answer) => answer.json())
+  .then((notes) => notes.forEach((note) => console.log(`${note.at}  ${note.name ?? "(no name)"}: ${note.text}`)));
