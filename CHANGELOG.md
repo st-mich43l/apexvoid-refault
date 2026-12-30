@@ -82,6 +82,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   and collapses at every record drop, with four checks and a reference fix.
 - Thirteenth lab, "A small tidy-up" (OpenTofu, mid level): a change that "only renames
   things" asks for approval, with four checks and a reference fix.
+- Fourteenth lab, "The fix that came undone" (Argo CD, mid level): a fix made during the
+  night is gone by morning, with four checks and a reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
