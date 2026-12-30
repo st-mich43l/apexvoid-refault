@@ -34,7 +34,7 @@ refault start backups-that-never-ran
 | `refault reset` | Returns the lab to its broken state and clears your answers |
 | `refault stop` | Stops the lab and keeps your work |
 
-A lab that needs a container with wide permissions says so in `refault list`, and `refault start` asks before the first start (`--yes` agrees in advance). Such a container is not privileged, but the difference is small: a program that set out to break out of it could probably take control of your computer. `refault stop` removes its containers and volumes, and `start` builds the lab again from your files. No lab in the list below needs this yet.
+A lab that needs a container with wide permissions says so in `refault list`, and `refault start` asks before the first start (`--yes` agrees in advance). Such a container is not privileged, but the difference is small: a program that set out to break out of it could probably take control of your computer. `refault stop` removes its containers and volumes, and `start` builds the lab again from your files. The Kubernetes labs need this.
 
 Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `REFAULT_HOME` to change that.
 
@@ -90,6 +90,7 @@ What the checks measure and how you rate your own answers are never added into o
 | [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | Go | 45 min |
 | [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | Python | 50 min |
 | [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | Go | 60 min |
+| [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) | DevOps, Kubernetes | 30 min |
 
 ## Repository
 
