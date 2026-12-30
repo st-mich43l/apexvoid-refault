@@ -1,0 +1,155 @@
+{
+  "id": "down-at-every-sale",
+  "title": "Down at every sale",
+  "summary": "The record shop is fine all week, and goes down at every Friday drop. More copies did not help.",
+  "track": "devops",
+  "level": "Mid",
+  "minutes": 45,
+  "memory": 2000,
+  "elevated": true,
+  "skills": [
+    "Following a collapse back to its first step",
+    "Reading what Kubernetes recorded",
+    "Keeping another team's slow day from becoming yours",
+    "Testing a service while it is under load"
+  ],
+  "source": {
+    "name": "Known failure, described in the Kubernetes documentation",
+    "url": "https://kubernetes.io/docs/concepts/workloads/pods/probes/"
+  },
+  "shell": "shell",
+  "checks": [
+    {
+      "id": "drop",
+      "title": "Every page is answered through a record drop",
+      "service": "shell",
+      "script": "01-drop.sh"
+    },
+    {
+      "id": "warehouse",
+      "title": "The front page keeps answering when the warehouse stops",
+      "service": "shell",
+      "script": "02-warehouse.sh"
+    },
+    {
+      "id": "hang",
+      "title": "A copy that hangs is taken out and restarted, and only that one",
+      "service": "shell",
+      "script": "03-hang.sh"
+    },
+    {
+      "id": "copies",
+      "title": "New copies come into service while the warehouse is stopped",
+      "service": "shell",
+      "script": "04-new-copy.sh"
+    }
+  ],
+  "hints": [
+    "Watch one drop from both sides: `refault logs customers`, and in `refault shell`, `kubectl get pods --watch`. Note which column moves.",
+    "`kubectl describe pod NAME`: the Events say what happened to a container, and why.",
+    "Take the address named there and find in manifests/APP.md what the shop does before it answers it.",
+    "A restart mends a copy that is broken. Ask of each failure here whether a restart would mend it, or make it worse for the other copies.",
+    "Whether a copy should get visitors and whether it should be restarted are two questions. Each can ask its own address."
+  ],
+  "questions": [
+    {
+      "id": "check",
+      "stage": "evidence",
+      "prompt": "During a drop, Kubernetes stops containers of the shop. Which of its checks do the Events say had failed?",
+      "type": "value",
+      "accept": [
+        "liveness",
+        "liveness probe",
+        "the liveness probe",
+        "livenessprobe"
+      ],
+      "explanation": "`kubectl describe pod` shows Unhealthy events, and then: Container shop failed liveness probe, will be restarted."
+    },
+    {
+      "id": "address",
+      "stage": "evidence",
+      "prompt": "Which address does that check ask?",
+      "type": "value",
+      "accept": [
+        "/health",
+        "health"
+      ],
+      "explanation": "It is in manifests/shop.yaml. The readiness probe asks the same one."
+    },
+    {
+      "id": "needs",
+      "stage": "evidence",
+      "prompt": "Which other service has to answer before the shop answers that address?",
+      "type": "value",
+      "accept": [
+        "warehouse",
+        "the warehouse"
+      ],
+      "explanation": "APP.md says so. A check of one copy has been made to depend on a service all copies share."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does a drop take the whole shop down?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "copies",
+          "text": "Three copies are too few for the visitors of a drop.",
+          "feedback": "Read what the brief says the team tried, and watch whether working copies stay up during a drop."
+        },
+        {
+          "id": "probe",
+          "text": "The check that decides about restarts waits for the warehouse, so a slow warehouse gets working copies restarted, and the rest cannot carry on.",
+          "correct": true
+        },
+        {
+          "id": "memory",
+          "text": "The copies run out of memory under the load.",
+          "feedback": "Read the reason under Last State for a container that was stopped."
+        },
+        {
+          "id": "warehouse",
+          "text": "The warehouse crashes under the load, and no page can be built without it.",
+          "feedback": "Look at the warehouse's restarts, and ask the shop for a page that needs nothing from it."
+        }
+      ],
+      "explanation": "In a drop the warehouse slows down. The liveness probe asks an address that waits for it, gets no answer in time, and Kubernetes restarts the container. Every copy waits for the same warehouse, so they all go."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have shown this before a Friday did?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "cpu",
+          "text": "An alert on high CPU use.",
+          "feedback": "Ask what the copies are doing while they wait for another service."
+        },
+        {
+          "id": "more",
+          "text": "Adding more copies before every drop.",
+          "feedback": "Ask what more copies change about how long one check waits."
+        },
+        {
+          "id": "rehearse",
+          "text": "Rehearsing a drop with a slow warehouse, and an alert on containers that restart.",
+          "correct": true
+        },
+        {
+          "id": "off",
+          "text": "Removing the checks while a drop is on.",
+          "feedback": "Think about the copy that hangs on a Friday."
+        }
+      ],
+      "explanation": "The failure needs a slow dependency, which a quiet test never has. Restarts are recorded by Kubernetes, and a healthy service has almost none."
+    }
+  ],
+  "solution": [
+    {
+      "file": "manifests/shop.yaml",
+      "why": "The liveness probe asks only whether this copy still answers, so only a copy that a restart can mend is restarted. Readiness asks the same, because the front page needs nothing from the warehouse: had it asked for the warehouse, a slow day there would have emptied the Service."
+    }
+  ]
+}

@@ -91,6 +91,7 @@ What the checks measure and how you rate your own answers are never added into o
 | [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | Python | 50 min |
 | [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | Go | 60 min |
 | [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) | DevOps, Kubernetes | 30 min |
+| [Down at every sale](labs/down-at-every-sale/BRIEF.md) | DevOps, Kubernetes | 45 min |
 
 ## Repository
 

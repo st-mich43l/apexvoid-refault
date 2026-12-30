@@ -78,6 +78,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   see is run by CI on real Docker.
 - Eleventh lab, "The new version never arrives" (Kubernetes, entry level): a release is
   announced while customers still get the old one, with four checks and a reference fix.
+- Twelfth lab, "Down at every sale" (Kubernetes, mid level): a shop that is fine all week
+  and collapses at every record drop, with four checks and a reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
