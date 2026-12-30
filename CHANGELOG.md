@@ -93,6 +93,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- README: badges and icons, links to the website and documents, and the labs grouped
+  by track with their level, time and memory.
 - CI verifies the labs in three jobs at once, so that its time limit still holds as
   labs are added.
 - "Busy, scan again": the service now answers "busy, please scan again", so that a

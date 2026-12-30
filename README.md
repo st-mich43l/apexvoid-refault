@@ -1,19 +1,35 @@
-# Refault
+<div align="center">
 
-Real production outages, rebuilt as labs you run, fix and harden on your own machine.
+# 🔧 Refault
 
-Each lab starts a small broken system in Docker. You work it in six steps:
+**Production failures, rebuilt as labs you run, fix and harden on your own machine.**
 
-1. **Investigate.** Answer questions about what the running system shows.
-2. **Predict.** Write the cause in your own words, before you see any options.
-3. **Diagnose.** Choose the cause. A wrong choice points to evidence against it.
-4. **Fix.** Edit the real files. The checks replay the failure and test your fix.
-5. **Prevent.** Choose the signal that would have caught it.
-6. **Compare.** See your files beside a reference fix, with the reason for each change, and read the public post-mortem behind the lab.
+[![CI](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml/badge.svg)](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml)
+[![Website](https://img.shields.io/badge/website-refaultlab.apexvoid.net-2ea44f?logo=googlechrome&logoColor=white)](https://refaultlab.apexvoid.net)
+![Labs](https://img.shields.io/badge/labs-15-blue?logo=docker&logoColor=white)
+![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go&logoColor=white)
+![Last commit](https://img.shields.io/github/last-commit/st-mich43l/apexvoid-refault?logo=git&logoColor=white)
 
-## Quick start
+![Tools used in the labs and the project](https://skillicons.dev/icons?i=go,py,docker,kubernetes,postgres,kafka,terraform,react,ts,githubactions)
 
-You need Docker with Compose, and Go 1.24 or newer. `refault list` shows how much memory each lab needs.
+[🌐 Website](https://refaultlab.apexvoid.net) · [🚀 Quick start](#-quick-start) · [🧪 Labs](#-labs) · [🎤 Interview practice](#-practise-an-interview) · [🗺️ Roadmap](docs/ROADMAP.md) · [📝 Changelog](CHANGELOG.md)
+
+</div>
+
+## 🔍 How a lab works
+
+Each lab rebuilds a failure from a public outage report, or a known failure described in official documentation, at an invented company. It starts a small broken system in Docker, and you work it in six steps:
+
+1. 🔎 **Investigate.** Answer questions about what the running system shows.
+2. 💭 **Predict.** Write the cause in your own words, before you see any options.
+3. 🩺 **Diagnose.** Choose the cause. A wrong choice points to evidence against it.
+4. 🛠️ **Fix.** Edit the real files. The checks replay the failure and test your fix.
+5. 🛡️ **Prevent.** Choose the signal that would have caught it.
+6. ⚖️ **Compare.** See your files beside a reference fix, with the reason for each change, and read the post-mortem behind the lab.
+
+## 🚀 Quick start
+
+📋 You need Docker with Compose, and Go 1.24 or newer. `refault list` shows how much memory each lab needs. CI runs the labs on Linux; Docker Desktop on macOS and Windows is untested.
 
 ```bash
 go install github.com/st-mich43l/apexvoid-refault/cmd/refault@latest
@@ -34,7 +50,7 @@ refault start backups-that-never-ran
 | `refault reset` | Returns the lab to its broken state and clears your answers |
 | `refault stop` | Stops the lab and keeps your work |
 
-A lab that needs a container with wide permissions says so in `refault list`, and `refault start` asks before the first start (`--yes` agrees in advance). Such a container is not privileged, but the difference is small: a program that set out to break out of it could probably take control of your computer. `refault stop` removes its containers and volumes, and `start` builds the lab again from your files. The Kubernetes labs need this.
+🔑 A lab that needs a container with wide permissions says so in `refault list`, and `refault start` asks before the first start (`--yes` agrees in advance). Such a container is not privileged, but the difference is small: a program that set out to break out of it could probably take control of your computer. `refault stop` removes its containers and volumes, and `start` builds the lab again from your files. The labs marked 🔑 below need this.
 
 Run `refault help` for the rest. Labs and progress live in `~/.refault`. Set `REFAULT_HOME` to change that.
 
@@ -42,19 +58,19 @@ Questions test what you understand, and checks test your fix. Passing one never 
 
 When the checks first pass, `refault list` records how: `solved`, `solved with hints` or `solved after seeing the answer`. This is your own progress, not proof of anything: the repository is public, and so are the answers.
 
-## Practise an interview
+## 🎤 Practise an interview
 
 ```bash
 refault interview --level mid --round troubleshooting
 ```
 
-In a troubleshooting or code change interview you get a lab you have not passed, against a clock, under a neutral name: its title stays hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. All five rounds are written:
+In a troubleshooting or code change interview you get a lab you have not passed, against a clock, under a neutral name: its title stays hidden until the report. It runs in its own workspace and Compose project, so your normal lab is not touched. All five rounds are written, for the labs marked 🎤 below:
 
 | `--round` | Labs | Levels |
 | --- | --- | --- |
-| `troubleshooting` | All five below | `entry`, `mid`, `senior`, `staff` |
-| `code-change` | The Python and Go labs | `entry`, `mid`, `senior` |
-| `design-review` | All five below | `mid`, `senior`, `staff` |
+| `troubleshooting` | The labs marked 🎤 | `entry`, `mid`, `senior`, `staff` |
+| `code-change` | The Python and Go labs marked 🎤 | `entry`, `mid`, `senior` |
+| `design-review` | The labs marked 🎤 | `mid`, `senior`, `staff` |
 | `systems` | None: five questions, one each on Linux, networks, databases, containers and observability | `entry`, `mid`, `senior`, `staff` |
 | `incident-story` | One you have finished | `entry`, `mid`, `senior`, `staff` |
 
@@ -76,29 +92,52 @@ Systems questions, design review and incident story run nothing and need no Dock
 
 What the checks measure and how you rate your own answers are never added into one score, and nothing here says whether anybody would hire you. The lab is practice: if you tell its story in a real interview, say so.
 
-## Labs
+## 🧪 Labs
 
-| Lab | Track | Time |
-| --- | --- | --- |
-| [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) | DevOps | 40 min |
-| [Busy, scan again](labs/small-transactions-empty-pool/BRIEF.md) | Python | 45 min |
-| [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) | DevOps | 40 min |
-| [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) | Go | 45 min |
-| [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) | Python | 45 min |
-| [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | DevOps | 25 min |
-| [Up and down every minute](labs/up-and-down-every-minute/BRIEF.md) | Go | 40 min |
-| [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | Go | 45 min |
-| [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | Python | 50 min |
-| [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | Go | 60 min |
-| [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) | DevOps, Kubernetes | 30 min |
-| [Down at every sale](labs/down-at-every-sale/BRIEF.md) | DevOps, Kubernetes | 45 min |
-| [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) | DevOps, OpenTofu (Terraform) | 40 min |
-| [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) | DevOps, Argo CD | 45 min |
-| [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | DevOps, Kafka and Python | 45 min |
+15 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
-## Repository
+### 🛠️ DevOps (8)
 
-| Path | Contents |
+| Lab | Focus | Level | ⏱️ Time | 💾 Memory |
+| --- | --- | --- | ---: | ---: |
+| [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | 🐧 Servers and containers | 🟢 Entry | 25 min | 100 MB |
+| [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟢 Entry | 30 min | 2000 MB |
+| [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 100 MB |
+| [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 200 MB |
+| [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) | 🏗️ OpenTofu (Terraform) | 🟡 Mid | 40 min | 900 MB |
+| [Down at every sale](labs/down-at-every-sale/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟡 Mid | 45 min | 2000 MB |
+| [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) 🔑 | 🐙 Argo CD | 🟡 Mid | 45 min | 2000 MB |
+| [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | 📨 Kafka and Python | 🟡 Mid | 45 min | 1300 MB |
+
+### 🐍 Python (3)
+
+| Lab | Level | ⏱️ Time | 💾 Memory |
+| --- | --- | ---: | ---: |
+| [Busy, scan again](labs/small-transactions-empty-pool/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 400 MB |
+| [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 300 MB |
+| [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | 🔴 Senior | 50 min | 200 MB |
+
+### 🐹 Go (4)
+
+| Lab | Level | ⏱️ Time | 💾 Memory |
+| --- | --- | ---: | ---: |
+| [Up and down every minute](labs/up-and-down-every-minute/BRIEF.md) | 🟡 Mid | 40 min | 200 MB |
+| [Some lookups fail](labs/some-lookups-fail/BRIEF.md) | 🟡 Mid | 45 min | 200 MB |
+| [Stuck at the dock](labs/config-file-that-doubled/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 100 MB |
+| [The address book went blank](labs/the-address-book-went-blank/BRIEF.md) | 🔴 Senior | 60 min | 200 MB |
+
+## 📦 Repository
+
+| | |
+| --- | --- |
+| 🌐 **Website** | [refaultlab.apexvoid.net](https://refaultlab.apexvoid.net) |
+| 💻 **Runner** | Go, with no dependencies outside the standard library |
+| 🖥️ **Site** | React and TypeScript, built with Vite |
+| 🐳 **Labs run on** | Docker with Compose, on your own machine: no cloud account |
+| ✅ **CI** | [Tests, every lab verified broken and fixed, and the website](.github/workflows/ci.yml), also every night |
+| 🚢 **Releases** | [Tags starting with `v`](.github/workflows/release.yml) build the runner for Linux, macOS and Windows |
+
+| 📁 Path | Contents |
 | --- | --- |
 | `labs/` | One folder per lab |
 | `interviews/` | Interview material that is not about one lab |
@@ -108,7 +147,7 @@ What the checks measure and how you rate your own answers are never added into o
 | `deploy/` | [How to deploy the website](deploy/README.md), and a Compose file for local preview |
 | `deployment-template/` | The production Compose template, rendered by Ansible |
 
-## Add a lab
+## ➕ Add a lab
 
 ```text
 labs/<id>/
