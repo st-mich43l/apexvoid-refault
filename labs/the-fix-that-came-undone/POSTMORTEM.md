@@ -10,6 +10,8 @@ Making the same change in the cluster again would have been put back again. Turn
 
 It removes a whole kind of fault, the quiet hand-made change that nobody remembers, and it also removes the quiet hand-made fix. Teams that keep it on need a deliberate, visible way to pause it, and a way back that cannot lose work. The pause in this reference covers the whole application, so while it is open, mistakes stay too.
 
+A [sync window](https://argo-cd.readthedocs.io/en/stable/user-guide/sync_windows/) that denies syncing for the emergency, removed after the same comparison, works too and leaves the application's own settings alone.
+
 ## "Synced" does not mean untouched
 
 In this lab, a variable that somebody adds by hand, one the repository never mentions, stays where it is and the application still shows as synced. Argo CD compares what the repository sets. A change to that is drift; something extra beside it may not be. So `emergency.sh end` cannot promise that nothing was added, only that nothing the repository says was changed. Note what you did at night.
