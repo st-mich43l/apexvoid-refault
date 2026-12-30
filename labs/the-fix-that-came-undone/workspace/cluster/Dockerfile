@@ -15,7 +15,7 @@ RUN go mod init shop && CGO_ENABLED=0 go build -p 2 -o /out/shop . \
  && mkdir /images \
  && platform="linux/$(go env GOARCH)" \
  && for image in docker.io/rancher/mirrored-pause:3.10.2 docker.io/rancher/mirrored-coredns-coredns:1.15.0 \
-      quay.io/argoproj/argocd:v3.6.7 public.ecr.aws/docker/library/redis:8.10.1-alpine; do \
+      quay.io/argoproj/argocd:v3.6.7 docker.io/library/redis:8.10.1-alpine; do \
       name=${image##*/}; \
       crane pull --platform "$platform" "$image" "/images/${name%:*}.tar" || exit 1; \
     done \
@@ -26,8 +26,11 @@ RUN go mod init shop && CGO_ENABLED=0 go build -p 2 -o /out/shop . \
         -f "/tmp/$name.tar" -t "refault.local/$name:1" -o "/images/$name.tar" || exit 1; \
     done \
  # Argo CD asks for its images to be fetched every time. There is nowhere to
- # fetch them from here.
- && sed 's/imagePullPolicy: Always/imagePullPolicy: Never/' core-install.yaml > argocd.yaml
+ # fetch them from here. Redis comes from Docker Hub above, because the
+ # registry Argo CD names limits how much an unknown visitor may fetch.
+ && sed -e 's/imagePullPolicy: Always/imagePullPolicy: Never/' \
+      -e 's#public.ecr.aws/docker/library/redis#docker.io/library/redis#' core-install.yaml > argocd.yaml \
+ && grep -q 'docker.io/library/redis:8.10.1-alpine' argocd.yaml
 
 FROM rancher/k3s:v1.37.4-k3s1
 COPY --from=images /images /opt/refault/images
