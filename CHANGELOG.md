@@ -87,6 +87,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Fifteenth lab, "The queue that never shrinks" (Kafka and Python, mid level): some
   customers get the same confirmation again and again while others get none, with four
   checks and a reference fix.
+- Sixteenth lab, "Slower with every deploy" (Ansible, entry level): each morning's
+  deployment takes longer until the service will not start, with four checks and a
+  reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.

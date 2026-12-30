@@ -1,0 +1,123 @@
+{
+  "id": "worse-after-every-deploy",
+  "title": "Slower with every deploy",
+  "summary": "Each morning's deployment takes a little longer than the last, and today the service would not start.",
+  "track": "devops",
+  "level": "Entry",
+  "minutes": 30,
+  "memory": 600,
+  "skills": [
+    "Comparing servers that should be alike",
+    "Reading what a deployment reports it changed",
+    "Writing a task that is safe to run again",
+    "Cleaning up as part of the repair"
+  ],
+  "source": {
+    "name": "Known failure, described in the Ansible documentation",
+    "url": "https://docs.ansible.com/ansible/latest/collections/ansible/builtin/lineinfile_module.html"
+  },
+  "shell": "control",
+  "checks": [
+    { "id": "starts", "title": "The morning's deployment succeeds and every server answers with its tide tables", "service": "control", "script": "01-starts.sh" },
+    { "id": "again", "title": "A second deployment changes nothing", "service": "control", "script": "02-again.sh" },
+    { "id": "same", "title": "After a deployment all three servers have the same settings", "service": "control", "script": "03-same.sh" },
+    { "id": "later", "title": "A new address reaches every server, however many deployments follow", "service": "control", "script": "04-later.sh" }
+  ],
+  "hints": [
+    "`refault logs control` shows this morning's deployment. Note which server worked, and what the others said as they failed.",
+    "In `refault shell`, look at `ssh web1 cat /etc/timetable/timetable.conf`, then the same on web3.",
+    "Run `sh deploy.sh` twice and read the PLAY RECAP. Which tasks report a change the second time?",
+    "`lineinfile` replaces a line when its pattern matches, and adds one when it does not. Compare the pattern with the line the task writes.",
+    "Make the pattern match what is written, stop the line changing on every run, and have the deployment remove what earlier runs left."
+  ],
+  "questions": [
+    {
+      "id": "loaded",
+      "stage": "evidence",
+      "prompt": "How many feeds does web3's configuration hold now?",
+      "type": "value",
+      "probe": { "service": "web3", "script": "loaded.sh" },
+      "explanation": "Count the feed lines in /etc/timetable/timetable.conf on web3."
+    },
+    {
+      "id": "limit",
+      "stage": "evidence",
+      "prompt": "How many seconds does a start get before it counts as failed?",
+      "type": "value",
+      "accept": ["10", "10s", "10 seconds", "ten"],
+      "explanation": "The failed task says so, and timetablectl enforces it."
+    },
+    {
+      "id": "worked",
+      "stage": "evidence",
+      "prompt": "On which server did this morning's deployment succeed?",
+      "type": "value",
+      "accept": ["web3"],
+      "explanation": "The PLAY RECAP counts a failure for web1 and web2 and none for web3."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why does each deployment take longer than the one before, until the service no longer starts?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "small",
+          "text": "web1 and web2 are slower machines than web3.",
+          "feedback": "Compare how long one feed takes to load on each server, and how many each one loads."
+        },
+        {
+          "id": "grows",
+          "text": "A task adds another line to the settings on every run, and the service does the work of every line.",
+          "correct": true
+        },
+        {
+          "id": "limit",
+          "text": "The time allowed for a start is too short.",
+          "feedback": "Compare how long a start took a month ago with today, and ask where it will be next month."
+        },
+        {
+          "id": "source",
+          "text": "The tide table server has become slow.",
+          "feedback": "web3 asks the same address. See how long its start takes."
+        }
+      ],
+      "explanation": "The pattern does not match the line the task writes, and the line changes on every run, so each run appends one. The service loads every feed line it finds."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have caught this on the day the task was written?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "twice",
+          "text": "A test that runs the deployment twice and fails if the second run changes anything.",
+          "correct": true
+        },
+        {
+          "id": "longer",
+          "text": "A longer start timeout.",
+          "feedback": "Ask what happens to the number of lines while nobody is looking."
+        },
+        {
+          "id": "night",
+          "text": "A nightly job that tidies the settings files.",
+          "feedback": "Ask what adds the lines again the next morning, and who reads what the job removed."
+        },
+        {
+          "id": "disk",
+          "text": "An alert when a server's disk is nearly full.",
+          "feedback": "Work out how large forty lines are."
+        }
+      ],
+      "explanation": "A task that is safe to repeat reports no change the second time. That is cheap to test, and fails on the first day."
+    }
+  ],
+  "solution": [
+    {
+      "file": "deploy/site.yml",
+      "why": "The pattern now matches the line the task writes and the line no longer carries the time, so a second run finds nothing to do. A task before it removes what earlier runs left, on every server alike."
+    }
+  ]
+}

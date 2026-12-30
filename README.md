@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml/badge.svg)](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-refaultlab.apexvoid.net-2ea44f?logo=googlechrome&logoColor=white)](https://refaultlab.apexvoid.net)
-![Labs](https://img.shields.io/badge/labs-15-blue?logo=docker&logoColor=white)
+![Labs](https://img.shields.io/badge/labs-16-blue?logo=docker&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go&logoColor=white)
 ![Last commit](https://img.shields.io/github/last-commit/st-mich43l/apexvoid-refault?logo=git&logoColor=white)
 
@@ -94,14 +94,15 @@ What the checks measure and how you rate your own answers are never added into o
 
 ## 🧪 Labs
 
-15 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
+16 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
-### 🛠️ DevOps (8)
+### 🛠️ DevOps (9)
 
 | Lab | Focus | Level | ⏱️ Time | 💾 Memory |
 | --- | --- | --- | ---: | ---: |
 | [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | 🐧 Servers and containers | 🟢 Entry | 25 min | 100 MB |
 | [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟢 Entry | 30 min | 2000 MB |
+| [Slower with every deploy](labs/worse-after-every-deploy/BRIEF.md) | 🔁 Ansible | 🟢 Entry | 30 min | 600 MB |
 | [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 100 MB |
 | [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 200 MB |
 | [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) | 🏗️ OpenTofu (Terraform) | 🟡 Mid | 40 min | 900 MB |

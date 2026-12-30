@@ -1,0 +1,43 @@
+# Three servers that run the timetable service, and the machine they are
+# deployed from. None of them can reach the internet.
+x-common: &common
+  build: ./box
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-server: &server
+  <<: *common
+  command: ["sh", "/box/server.sh"]
+  healthcheck:
+    test: ["CMD", "test", "-f", "/tmp/ready"]
+    interval: 1s
+    retries: 30
+  mem_limit: 90m
+
+services:
+  web1: { <<: *server, hostname: web1 }
+  web2: { <<: *server, hostname: web2 }
+  web3: { <<: *server, hostname: web3 }
+
+  # Where deployments are run from. Yours to repair.
+  control:
+    <<: *common
+    command: ["sh", "/box/control.sh"]
+    depends_on:
+      web1: { condition: service_healthy }
+      web2: { condition: service_healthy }
+      web3: { condition: service_healthy }
+    working_dir: /work
+    volumes:
+      - ./deploy:/work:ro
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/ready"]
+      interval: 2s
+      retries: 90
+    mem_limit: 250m
+
+networks:
+  default:
+    internal: true
