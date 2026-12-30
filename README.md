@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml/badge.svg)](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-refaultlab.apexvoid.net-2ea44f?logo=googlechrome&logoColor=white)](https://refaultlab.apexvoid.net)
-![Labs](https://img.shields.io/badge/labs-17-blue?logo=docker&logoColor=white)
+![Labs](https://img.shields.io/badge/labs-18-blue?logo=docker&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go&logoColor=white)
 ![Last commit](https://img.shields.io/github/last-commit/st-mich43l/apexvoid-refault?logo=git&logoColor=white)
 
@@ -94,7 +94,7 @@ What the checks measure and how you rate your own answers are never added into o
 
 ## 🧪 Labs
 
-17 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
+18 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
 ### 🛠️ DevOps (10)
 
@@ -111,13 +111,14 @@ What the checks measure and how you rate your own answers are never added into o
 | [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | 📨 Kafka and Python | 🟡 Mid | 45 min | 1300 MB |
 | [Cut off in mid-sentence](labs/cut-off-in-mid-sentence/BRIEF.md) | ☎️ SIP | 🔴 Senior | 60 min | 200 MB |
 
-### 🐍 Python (3)
+### 🐍 Python (4)
 
 | Lab | Level | ⏱️ Time | 💾 Memory |
 | --- | --- | ---: | ---: |
 | [Busy, scan again](labs/small-transactions-empty-pool/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 400 MB |
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 300 MB |
 | [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | 🔴 Senior | 50 min | 200 MB |
+| [Everyone signed out](labs/everyone-signed-out/BRIEF.md) | 🔴 Senior | 50 min | 200 MB |
 
 ### 🐹 Go (4)
 

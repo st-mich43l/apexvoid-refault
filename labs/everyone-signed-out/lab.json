@@ -1,0 +1,130 @@
+{
+  "id": "everyone-signed-out",
+  "title": "Everyone signed out",
+  "summary": "People are signed out of several apps at once, and signing in again helps only some of them.",
+  "track": "python",
+  "level": "Senior",
+  "minutes": 50,
+  "memory": 200,
+  "skills": [
+    "Reading what a signed token says about itself",
+    "Following trust from the signer to the app",
+    "Restoring service without weakening it",
+    "Making an automated job check before it acts"
+  ],
+  "source": {
+    "name": "Microsoft's report on the authentication errors of 15 March 2021 (LN01-P8Z)",
+    "url": "https://s3.documentcloud.org/documents/20515443/authentication-errors-across-multiple-microsoft-services-tracking-id-ln01-p8z.pdf"
+  },
+  "shell": "desk",
+  "checks": [
+    { "id": "signed-in", "title": "Everyone who was signed in is signed in again, and still is after tonight", "service": "desk", "script": "01-signed-in.sh" },
+    { "id": "trust", "title": "Signing in works in every app, and a made-up token works in none", "service": "desk", "script": "02-trust.sh" },
+    { "id": "work", "title": "Tonight's housekeeping still does its work", "service": "desk", "script": "03-work.sh" },
+    { "id": "needed", "title": "Tonight's housekeeping takes nothing that is needed", "service": "desk", "script": "04-needed.sh" }
+  ],
+  "hints": [
+    "`refault logs desk` shows who gets back in by signing in again, and where that does not help.",
+    "In `refault shell`, compare `visit library`, `visit library --sign-in` and `visit timetable --sign-in`. Read each token header.",
+    "Compare the key id in a refused token with what `signin` publishes: `python -c \"import urllib.request;print(urllib.request.urlopen('http://signin:8000/keys').read())\"`, and with `signing.json`.",
+    "Look through `/data`: the key history and the nightly log. Then read what `nightly.py` looks at before it acts.",
+    "Publish the key again from its history in `repair.py`. Make `nightly.py` leave a key that is marked, that signing.json names, or that signed a token which has not run out, and nothing else."
+  ],
+  "questions": [
+    {
+      "id": "refused",
+      "stage": "evidence",
+      "prompt": "Which key id signed the sessions from last week that are now refused?",
+      "type": "value",
+      "accept": ["sk-4f1a", "4f1a"],
+      "explanation": "The token header names it: `visit library` prints it."
+    },
+    {
+      "id": "still",
+      "stage": "evidence",
+      "prompt": "In which two apps does signing in again not help?",
+      "type": "value",
+      "accept": [
+        "library and lunch", "lunch and library", "library, lunch", "lunch, library",
+        "library lunch", "lunch library", "library,lunch", "lunch,library", "library & lunch", "lunch & library"
+      ],
+      "explanation": "`refault logs desk` shows it. In those two, a token signed a moment ago is refused."
+    },
+    {
+      "id": "published",
+      "stage": "evidence",
+      "prompt": "Which key id does the sign-in service publish now?",
+      "type": "value",
+      "accept": ["sk-9c27", "9c27"],
+      "explanation": "`http://signin:8000/keys` answers with one key, and it is not the one in the refused tokens."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why are people signed out, and why does signing in again help only some?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "cache",
+          "text": "The apps hold an old copy of the published keys.",
+          "feedback": "Compare what the sign-in service publishes now with what the apps refuse."
+        },
+        {
+          "id": "expired",
+          "text": "Last week's sessions have run out.",
+          "feedback": "Decode one and read when it expires."
+        },
+        {
+          "id": "removed",
+          "text": "The nightly job stopped publishing a key that sessions, and two apps' sign-ins, still depend on, although it was marked to be kept.",
+          "correct": true
+        },
+        {
+          "id": "new-key",
+          "text": "The new signing key is faulty.",
+          "feedback": "See what happens to a token it signed."
+        }
+      ],
+      "explanation": "Apps trust only what is published. Sessions everywhere were signed with the older key, and two apps are still signed for with it."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have prevented this?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "never",
+          "text": "Never retiring signing keys.",
+          "feedback": "Ask what a leaked key would be worth, and for how long."
+        },
+        {
+          "id": "short",
+          "text": "Shorter sessions.",
+          "feedback": "Ask which key the next library sign-in would use."
+        },
+        {
+          "id": "check",
+          "text": "Before a key is retired, checking its mark, what signs with it and whether any token it signed can still be valid.",
+          "correct": true
+        },
+        {
+          "id": "open",
+          "text": "Apps that let a person in when they do not know the key.",
+          "feedback": "Ask who else could then be let in."
+        }
+      ],
+      "explanation": "Age says nothing about use. The job can find out what is in use before it acts."
+    }
+  ],
+  "solution": [
+    {
+      "file": "jobs/repair.py",
+      "why": "It publishes again the key that tokens depend on, from the public half saved in the history. No new key is made, so sessions work as before."
+    },
+    {
+      "file": "jobs/nightly.py",
+      "why": "The job now leaves a key that is marked, that the service signs with, or that signed a token which has not run out. It still retires the others."
+    }
+  ]
+}

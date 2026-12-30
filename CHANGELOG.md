@@ -93,6 +93,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Seventeenth lab, "Cut off in mid-sentence" (SIP with Kamailio and SIPp, senior level): calls
   through one phone company connect and then end by themselves, with four checks and a
   reference fix.
+- Eighteenth lab, "Everyone signed out" (sign-in tokens in Python, senior level): people are
+  signed out of several apps and signing in again helps only some of them, with four checks
+  and a reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
