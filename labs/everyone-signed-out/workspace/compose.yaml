@@ -1,0 +1,47 @@
+# Fernhollow Academy: one sign-in service, four apps that trust it, and the
+# nightly job. None of it can reach the internet.
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-app: &app
+  <<: *common
+  build: ./apps
+  depends_on:
+    signin: { condition: service_healthy }
+  mem_limit: 80m
+
+services:
+  signin:
+    <<: *common
+    build: { context: ., dockerfile: signin/Dockerfile }
+    volumes: ["data:/data"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/keys')"]
+      interval: 1s
+      retries: 30
+    mem_limit: 120m
+
+  library: { <<: *app, environment: { APP: library } }
+  lunch: { <<: *app, environment: { APP: lunch } }
+  timetable: { <<: *app, environment: { APP: timetable } }
+  grades: { <<: *app, environment: { APP: grades } }
+
+  # Your place to work. It also plays the people using the apps.
+  desk:
+    <<: *common
+    build: { context: ., dockerfile: box/Dockerfile }
+    command: ["python", "/box/people.py"]
+    depends_on: [signin, library, lunch, timetable, grades]
+    working_dir: /jobs
+    volumes: ["data:/data"]
+    mem_limit: 150m
+
+volumes:
+  data:
+
+networks:
+  default:
+    internal: true
