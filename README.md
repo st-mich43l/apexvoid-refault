@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml/badge.svg)](https://github.com/st-mich43l/apexvoid-refault/actions/workflows/ci.yml)
 [![Website](https://img.shields.io/badge/website-refaultlab.apexvoid.net-2ea44f?logo=googlechrome&logoColor=white)](https://refaultlab.apexvoid.net)
-![Labs](https://img.shields.io/badge/labs-16-blue?logo=docker&logoColor=white)
+![Labs](https://img.shields.io/badge/labs-17-blue?logo=docker&logoColor=white)
 ![Go](https://img.shields.io/badge/Go-1.24%2B-00ADD8?logo=go&logoColor=white)
 ![Last commit](https://img.shields.io/github/last-commit/st-mich43l/apexvoid-refault?logo=git&logoColor=white)
 
@@ -94,9 +94,9 @@ What the checks measure and how you rate your own answers are never added into o
 
 ## 🧪 Labs
 
-16 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
+17 labs on three tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
-### 🛠️ DevOps (9)
+### 🛠️ DevOps (10)
 
 | Lab | Focus | Level | ⏱️ Time | 💾 Memory |
 | --- | --- | --- | ---: | ---: |
@@ -109,6 +109,7 @@ What the checks measure and how you rate your own answers are never added into o
 | [Down at every sale](labs/down-at-every-sale/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟡 Mid | 45 min | 2000 MB |
 | [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) 🔑 | 🐙 Argo CD | 🟡 Mid | 45 min | 2000 MB |
 | [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | 📨 Kafka and Python | 🟡 Mid | 45 min | 1300 MB |
+| [Cut off in mid-sentence](labs/cut-off-in-mid-sentence/BRIEF.md) | ☎️ SIP | 🔴 Senior | 60 min | 200 MB |
 
 ### 🐍 Python (3)
 

@@ -1,0 +1,123 @@
+{
+  "id": "cut-off-in-mid-sentence",
+  "title": "Cut off in mid-sentence",
+  "summary": "Calls connect and sound fine, then end by themselves, and only for customers of one phone company.",
+  "track": "devops",
+  "level": "Senior",
+  "minutes": 60,
+  "memory": 200,
+  "skills": [
+    "Reading a SIP message trace",
+    "Following one call through a proxy",
+    "Comparing a route that works with one that does not",
+    "Making a quiet failure show in the log"
+  ],
+  "source": {
+    "name": "Known failure, described in the SIP specification, RFC 3261",
+    "url": "https://www.rfc-editor.org/rfc/rfc3261#section-13.3.1.4"
+  },
+  "shell": "bench",
+  "checks": [
+    { "id": "setup", "title": "Calls through both phone companies are set up completely", "service": "bench", "script": "01-setup.sh" },
+    { "id": "long", "title": "A call of 45 seconds stays up through both companies", "service": "bench", "script": "02-long.sh" },
+    { "id": "hangup", "title": "Either side can hang up, and the other hears it", "service": "bench", "script": "03-hangup.sh" },
+    { "id": "named", "title": "A call the desk has to give up on is named in the proxy's log, and no other call is", "service": "bench", "script": "04-named.sh" }
+  ],
+  "hints": [
+    "`refault logs desk` says what became of each call. Compare the two companies.",
+    "In `refault shell`, run `call farrowline` and note the Call-ID. Then look for that Call-ID in `/traces/farrowline.log` and in `/traces/desk.log`, and do the same for an Elmtel call.",
+    "After the `200 OK`, the customer's phone sends something. To which address, according to the `Route` header? Does it reach the desk?",
+    "The addresses in `Route` are copied from the `Record-Route` headers of the answer. Who writes those, and from which settings?",
+    "Make the address that the proxy announces on that side one where it listens. To name such calls, remember which calls have sent their ACK through."
+  ],
+  "questions": [
+    {
+      "id": "lasts",
+      "stage": "evidence",
+      "prompt": "How many seconds does a call that gets cut off last?",
+      "type": "value",
+      "accept": ["32", "32s", "32 s", "32 seconds", "33", "31", "about 32"],
+      "explanation": "`call farrowline` reports it, and so do the times in the desk's log. It is the same every time, which points to a timer."
+    },
+    {
+      "id": "ends",
+      "stage": "evidence",
+      "prompt": "In a call that is cut off, which side sends the BYE: the customer or the desk?",
+      "type": "value",
+      "accept": ["desk", "the desk", "dispatch desk", "the dispatch desk", "pbx", "desk's phone system"],
+      "explanation": "The desk's phone system sends it, although no dispatcher hung up."
+    },
+    {
+      "id": "missing",
+      "stage": "evidence",
+      "prompt": "Which request does a Farrowline customer's phone send that the desk never receives, but does receive from an Elmtel customer? Give its method name.",
+      "type": "value",
+      "accept": ["ACK", "the ACK", "ack request"],
+      "explanation": "The customer's trace shows ACK sent again and again. The desk's trace has none for that call."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why are Farrowline calls cut off?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "timer",
+          "text": "The desk's timer is too short for customers on a slower network.",
+          "feedback": "Ask whether the message would arrive if the desk waited for an hour."
+        },
+        {
+          "id": "company",
+          "text": "Farrowline limits how long a call may last.",
+          "feedback": "See who sends the BYE."
+        },
+        {
+          "id": "route",
+          "text": "The proxy tells Farrowline phones to send the rest of the call to an address where nothing listens, so the desk never learns that its answer arrived.",
+          "correct": true
+        },
+        {
+          "id": "load",
+          "text": "The proxy drops some messages when it is busy.",
+          "feedback": "Count the calls that are cut off on each side. Is it some of them, at random?"
+        }
+      ],
+      "explanation": "The Record-Route on that side carries the advertised address. The answer gets back without it, so the call connects. The ACK is sent to it and is lost, and the desk gives up after 64 times T1."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have caught this when the setting was changed?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "ping",
+          "text": "A test that each side of the proxy answers a ping.",
+          "feedback": "Would the ping have been answered all along?"
+        },
+        {
+          "id": "hold",
+          "text": "A test call through each phone company that stays up for a minute, run after every change to the proxy.",
+          "correct": true
+        },
+        {
+          "id": "count",
+          "text": "An alert when the number of answered calls falls.",
+          "feedback": "Is a call that is cut off answered or not?"
+        },
+        {
+          "id": "wait",
+          "text": "A longer wait at the desk.",
+          "feedback": "That moves the moment of failure. It does not find it."
+        }
+      ],
+      "explanation": "Only a call that stays up past the desk's wait shows that the messages after the answer arrive, on every side that has its own settings."
+    }
+  ],
+  "solution": [
+    {
+      "file": "proxy/kamailio.cfg",
+      "why": "The Farrowline socket now announces the port it listens on, so the ACK and BYE from those customers reach the proxy. The proxy also remembers which calls sent their ACK through, and names a call that is ended without one."
+    }
+  ]
+}

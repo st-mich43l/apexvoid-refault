@@ -1,0 +1,74 @@
+# Kestrel Couriers' phones. Calls from two phone companies reach a proxy, which
+# passes them on to the dispatch desk. None of it can reach the internet.
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-phone: &phone
+  <<: *common
+  build: { context: ., dockerfile: box/Dockerfile }
+
+services:
+  # Yours to repair.
+  proxy:
+    <<: *common
+    build: ./proxy
+    volumes:
+      - traces:/traces
+    networks:
+      office: { aliases: [proxy.office] }
+      elmtel: { aliases: [sip-elmtel.kestrel.example] }
+      farrowline: { aliases: [sip-farrowline.kestrel.example] }
+    mem_limit: 250m
+
+  # The dispatch desk's phone system.
+  desk:
+    <<: *phone
+    command: ["python3", "/box/desk.py"]
+    volumes:
+      - traces:/traces
+      - state:/state
+    networks:
+      office: { aliases: [desk.office] }
+    mem_limit: 80m
+
+  # Customers who ring, one service for each phone company.
+  elmtel:
+    <<: *phone
+    command: ["python3", "/box/traffic.py", "elmtel"]
+    depends_on: [proxy, desk]
+    volumes:
+      - traces:/traces
+    networks: [elmtel]
+    mem_limit: 120m
+
+  farrowline:
+    <<: *phone
+    command: ["python3", "/box/traffic.py", "farrowline"]
+    depends_on: [proxy, desk]
+    volumes:
+      - traces:/traces
+    networks: [farrowline]
+    mem_limit: 120m
+
+  # Your place to work: it can place calls through either company.
+  bench:
+    <<: *phone
+    command: ["sleep", "infinity"]
+    depends_on: [proxy, desk]
+    volumes:
+      - traces:/traces
+      - state:/state:ro
+    networks: [elmtel, farrowline]
+    mem_limit: 150m
+
+volumes:
+  traces:
+  state:
+
+networks:
+  office: { internal: true }
+  elmtel: { internal: true }
+  farrowline: { internal: true }
