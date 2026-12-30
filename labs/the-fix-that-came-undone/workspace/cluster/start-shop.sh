@@ -17,7 +17,16 @@ wait_for argocd statefulset/argocd-application-controller
 
 sh /work/publish.sh "The shop as it is" > /dev/null
 kubectl apply -f /work/app.yaml > /dev/null
-until kubectl get deployment shop > /dev/null 2>&1; do sleep 2; done
+tries=0
+until kubectl get deployment shop > /dev/null 2>&1; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 90 ] || { echo "Argo CD has not made the shop." >&2; exit 1; }
+  # If its first look failed, ask again now: its own next look is minutes away.
+  if [ $((tries % 10)) -eq 0 ]; then
+    kubectl -n argocd annotate application shop argocd.argoproj.io/refresh=hard --overwrite > /dev/null
+  fi
+  sleep 2
+done
 wait_for default deployment/shop
 
 address() { kubectl get deployment shop -o 'jsonpath={.spec.template.spec.containers[0].env[?(@.name=="PAYMENT_URL")].value}'; }
