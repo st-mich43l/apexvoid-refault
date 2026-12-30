@@ -38,6 +38,10 @@ kubectl rollout status deploy/probe --timeout=60s > /dev/null && echo "rollout: 
 kubectl set env deploy/probe HOLD_MB=200 > /dev/null
 kubectl rollout status deploy/probe --timeout=20s > /dev/null 2>&1 || echo "rollout: a version over its limit does not finish"
 kubectl get pods -l app=probe --no-headers | awk '{print "  " $2, $3}' | sort
+# The status column says CrashLoopBackOff or OOMKilled, depending on the moment.
+# Why the last container ended does not change.
+kubectl get pods -l app=probe -o 'jsonpath={range .items[*]}{.status.containerStatuses[0].lastState.terminated.reason}{"\n"}{.status.containerStatuses[0].state.terminated.reason}{"\n"}{end}' \
+  | grep . | sort -u | sed 's/^/  ended: /'
 
 name=$(kubectl get service probe -o 'jsonpath={.spec.clusterIP}')
 kubectl run lookup --image=refault.local/shop:1 --image-pull-policy=Never --restart=Never --command -- /shop > /dev/null
