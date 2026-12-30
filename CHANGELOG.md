@@ -99,6 +99,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Nineteenth lab, "Orders missing after the switch" (PostgreSQL, senior level): the database
   switched to its standby by itself, and some customers hold receipts for orders that do not
   exist, with four checks and a reference fix.
+- Twentieth lab, "The same message, three times" (webhooks in Node.js, mid level): support
+  agents get each customer message three times, sometimes in the wrong order, with four
+  checks and a reference fix.
+- A Node.js track on the website.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.

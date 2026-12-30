@@ -14,7 +14,7 @@ export type Lab = {
   checks: { id: string; title: string }[];
 };
 
-const TRACKS = ["devops", "python", "go"];
+const TRACKS = ["devops", "python", "go", "node"];
 
 // Listed by track, then by title, as in docs/design/home.html.
 export const labs = [...all].sort((a, b) => TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track) || a.title.localeCompare(b.title));
@@ -24,4 +24,4 @@ const briefs = import.meta.glob<string>("../../labs/*/BRIEF.md", { eager: true, 
 export const findLab = (id: string) => labs.find((lab) => lab.id === id);
 export const briefFor = (id: string) => briefs[`../../labs/${id}/BRIEF.md`] ?? "";
 
-export const trackName: Record<string, string> = { devops: "DevOps", python: "Python", go: "Go" };
+export const trackName: Record<string, string> = { devops: "DevOps", python: "Python", go: "Go", node: "Node.js" };

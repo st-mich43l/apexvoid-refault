@@ -1,0 +1,10 @@
+#!/usr/bin/env node
+// send <Ana|Tom|Mei> "what they write"
+const [who, ...words] = process.argv.slice(2);
+if (!who || !words.length) {
+  console.log('usage: send Ana "Is it ready?"');
+  process.exit(1);
+}
+fetch("http://relay:8000/send", { method: "POST", body: JSON.stringify({ who, text: words.join(" ") }) })
+  .then((answer) => answer.text())
+  .then((said) => process.stdout.write(said));

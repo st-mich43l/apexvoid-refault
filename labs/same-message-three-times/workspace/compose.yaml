@@ -1,0 +1,48 @@
+# Juniper Cycle Works: the shop's inbox, the messaging company that posts to
+# it, the customer system and the agents' desk. None of it can reach the internet.
+x-common: &common
+  init: true
+  logging:
+    driver: json-file
+    options: { max-size: "1m", max-file: "2" }
+
+x-box: &box
+  <<: *common
+  build: { context: ., dockerfile: box/Dockerfile }
+
+services:
+  # Relaypost: it sends the customers' messages. It also runs the checks.
+  relay:
+    <<: *box
+    command: ["node", "/box/relay.js"]
+    environment:
+      RELAYPOST_SECRET: whsec-juniper-7f3a9c
+    depends_on: [inbox, customers, desk]
+    mem_limit: 150m
+
+  customers:
+    <<: *box
+    command: ["node", "/box/customers.js"]
+    mem_limit: 80m
+
+  desk:
+    <<: *box
+    command: ["node", "/box/desk.js"]
+    mem_limit: 80m
+
+  # The inbox, and your place to work.
+  inbox:
+    <<: *common
+    build: { context: ., dockerfile: inbox/Dockerfile }
+    environment:
+      RELAYPOST_SECRET: whsec-juniper-7f3a9c
+    volumes: ["data:/data"]
+    working_dir: /app
+    mem_limit: 150m
+
+volumes:
+  data:
+
+networks:
+  default:
+    internal: true
