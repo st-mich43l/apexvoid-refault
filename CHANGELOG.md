@@ -76,12 +76,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A Kubernetes cluster can run inside a lab: k3s in one container that is not privileged,
   with its images baked in and no way out to the internet. A proof lab that learners never
   see is run by CI on real Docker.
+- Eleventh lab, "The new version never arrives" (Kubernetes, entry level): a release is
+  announced while customers still get the old one, with four checks and a reference fix.
 - Every lab says how much memory it needs, in `refault list` and on the website.
 - Before the first start of a lab that needs wide permissions, `refault start` and
   `refault interview` say what that means and ask.
 
 ### Changed
 
+- CI verifies the labs in three jobs at once, so that its time limit still holds as
+  labs are added.
 - "Busy, scan again": the service now answers "busy, please scan again", so that a
   surprise interview does not show the lab's title.
 - `refault check` no longer prints the post-mortem. It names the cause and the

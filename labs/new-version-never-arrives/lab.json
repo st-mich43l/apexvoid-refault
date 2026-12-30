@@ -1,0 +1,128 @@
+{
+  "id": "new-version-never-arrives",
+  "title": "The new version never arrives",
+  "summary": "Version 2 of the shop was released and announced this morning. Customers still get version 1.",
+  "track": "devops",
+  "level": "Entry",
+  "minutes": 30,
+  "memory": 2000,
+  "elevated": true,
+  "skills": [
+    "Following a release through to the customer",
+    "Reading what Kubernetes recorded",
+    "Fixing a fault inside the team's rules",
+    "Making a release say when it has failed"
+  ],
+  "source": {
+    "name": "Known failure, described in the Kubernetes documentation",
+    "url": "https://kubernetes.io/docs/tasks/configure-pod-container/assign-memory-resource/"
+  },
+  "shell": "shell",
+  "checks": [
+    { "id": "arrived", "title": "Every customer gets version 2", "service": "shell", "script": "01-arrived.sh" },
+    { "id": "ceiling", "title": "A copy that runs away is stopped, within the platform team's rules", "service": "shell", "script": "02-ceiling.sh" },
+    { "id": "announced", "title": "Nothing is announced until customers can get it", "service": "shell", "script": "03-announced.sh" },
+    { "id": "reported", "title": "The cluster reports a stuck release within a minute, and customers are still served", "service": "shell", "script": "04-reported.sh" }
+  ],
+  "hints": [
+    "Compare what customers get with what the cluster was asked to run: `refault logs customers`, then `kubectl get deployment shop -o wide` and `kubectl get pods`.",
+    "Some copies never become ready. `kubectl describe pod NAME` shows what happened to one last: read Last State and Events.",
+    "Compare what version 2 needs while it starts with what its container may use. manifests/PLATFORM.md says how far you may go.",
+    "release.sh announces as soon as the cluster has accepted the files. Look for the kubectl command that waits for a rollout to finish.",
+    "A Deployment has a deadline for making progress, progressDeadlineSeconds. Left alone it is ten minutes."
+  ],
+  "questions": [
+    {
+      "id": "serving",
+      "stage": "evidence",
+      "prompt": "Which version of the shop do customers get?",
+      "type": "value",
+      "accept": ["1", "version 1", "v1"],
+      "explanation": "The log of the customers shows it, and so does the page itself. The Deployment names version 2."
+    },
+    {
+      "id": "stopped",
+      "stage": "evidence",
+      "prompt": "What reason does Kubernetes record for the last time a container of version 2 stopped?",
+      "type": "value",
+      "probe": { "service": "shell", "script": "reason.sh" },
+      "explanation": "`kubectl describe pod` shows it under Last State. The kernel stops a process when its container reaches the memory limit."
+    },
+    {
+      "id": "allowed",
+      "stage": "evidence",
+      "prompt": "How much memory may a container of version 2 use, as it is set now?",
+      "type": "value",
+      "accept": ["64Mi", "64 Mi", "64MiB", "64 MiB", "64M", "64"],
+      "explanation": "It is the limit in manifests/shop.yaml, unchanged from version 1."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "prompt": "Why do customers still get version 1?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "missing-image",
+          "text": "The image of version 2 is not on the cluster.",
+          "feedback": "Read the events of a version 2 pod, and see whether its container was ever started."
+        },
+        {
+          "id": "limit",
+          "text": "Version 2 needs more memory than it is allowed, so it is stopped before it is ready, and the old copies stay.",
+          "correct": true
+        },
+        {
+          "id": "readiness",
+          "text": "The readiness check asks the wrong address, so a healthy copy is never counted.",
+          "feedback": "Look at the restart count. Does a container of version 2 stay up long enough to be asked?"
+        },
+        {
+          "id": "not-applied",
+          "text": "The release step never reached the cluster.",
+          "feedback": "Compare the image the Deployment names with the images of the pods that exist."
+        }
+      ],
+      "explanation": "Version 2 builds its calendar in memory when it starts. It reaches the limit that suited version 1, is stopped, and is started again. It never becomes ready, so the rollout cannot remove an old copy."
+    },
+    {
+      "id": "prevention",
+      "stage": "prevention",
+      "prompt": "What would have told the team this morning?",
+      "type": "choice",
+      "options": [
+        {
+          "id": "cpu",
+          "text": "An alert on high CPU use on the node.",
+          "feedback": "Think about what the new copies were busy with while nobody could use them."
+        },
+        {
+          "id": "restart-all",
+          "text": "Restarting every pod after each release.",
+          "feedback": "Ask what a restart changes about the manifests, and what it does to the copies that still work."
+        },
+        {
+          "id": "wait",
+          "text": "Announcing only after the rollout has finished, and having the cluster report one that stops moving.",
+          "correct": true
+        },
+        {
+          "id": "night",
+          "text": "Releasing at night, when fewer customers notice.",
+          "feedback": "Ask who would have known that the release had not arrived, and when."
+        }
+      ],
+      "explanation": "Kubernetes accepts a manifest long before anything runs. The release step has to wait for the rollout, and the Deployment's progress deadline turns a silent stall into a condition that can be watched."
+    }
+  ],
+  "solution": [
+    {
+      "file": "manifests/shop.yaml",
+      "why": "The limit is raised to what version 2 needs, still under the platform team's ceiling, and the request says how much the scheduler should keep for it. A short progress deadline makes the cluster say when a release has stopped moving."
+    },
+    {
+      "file": "manifests/release.sh",
+      "why": "The release step waits for the rollout to finish. It announces only then, and fails loudly otherwise."
+    }
+  ]
+}

@@ -23,9 +23,13 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
-  labs:
+  labs: # Three jobs at once, each with a third of the labs.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -33,10 +37,15 @@ jobs:
       - run: go build -o /tmp/refault ./cmd/refault
       - name: Broken state fails, reference fix passes
         run: |
+          number=0
           for lab in labs/*/; do
-            /tmp/refault verify-lab "$(basename "$lab")"
+            if [ $((number % 3)) -eq ${{ matrix.shard }} ]; then
+              /tmp/refault verify-lab "$(basename "$lab")"
+            fi
+            number=$((number + 1))
           done
       - name: Learner commands work
+        if: matrix.shard == 0
         run: |
           /tmp/refault start backups-that-never-ran
           /tmp/refault answer dump-size 0 | grep -q '^Right'
