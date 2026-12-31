@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Interview practice on the website, at `/interview`: systems questions and
+  design reviews against a clock that can be paused and survives a reload, with
+  the written examples after each answer and a Markdown report. Answers stay in
+  the browser's own storage, and one button deletes them.
 - `internal/interview/testdata/web.json`, shared cases that hold the website's
   rules to the command line's.
 - `docs/design/`: the design reference for the website and `refault ui`.

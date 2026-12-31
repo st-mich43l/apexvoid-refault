@@ -62,3 +62,55 @@ test("the build has no hint, option, feedback, explanation or solution text", ()
     assert.deepEqual(leaked, [], `${lab.id}: spoilers in the built website`);
   }
 });
+
+// Interview material. The manifest says which files a page loads before the
+// learner does anything: those it imports, not those it may import later.
+const manifest = JSON.parse(read(new URL("manifest.json", DIST)));
+
+const chunk = (key) => {
+  assert.ok(manifest[key], `the build has no chunk ${key}`);
+  return manifest[key];
+};
+
+function closure(keys, seen = new Set()) {
+  for (const key of keys) {
+    if (seen.has(key)) continue;
+    seen.add(key);
+    closure(chunk(key).imports ?? [], seen);
+  }
+  return seen;
+}
+
+const text = (keys) => plain([...closure(keys)].map((key) => read(new URL(chunk(key).file, DIST))).join("\n"));
+const contains = (haystack, needles) => needles.filter((needle) => haystack.includes(plain(needle)));
+
+const shared = JSON.parse(read(new URL("../../interviews/systems.json", import.meta.url)));
+const sets = [
+  ...Object.entries(shared).map(([level, set]) => ({ key: `systems/${level}`, written: `systems-written/${level}`, set })),
+  ...labs.flatMap((lab) => {
+    const material = read(new URL("interview.json", lab.dir));
+    if (!material) return [];
+    return Object.entries(JSON.parse(material).designReview ?? {}).map(([level, set]) => ({ key: `review/${lab.id}/${level}`, written: `review-written/${lab.id}/${level}`, set }));
+  }),
+];
+const asked = (set) => [set.opening, ...(set.numbers ?? []), ...set.questions.flatMap((q) => [q.prompt, ...q.followUps])];
+const written = (set) => set.questions.flatMap((q) => [...Object.values(q.examples), ...(q.alsoAccept ?? []), q.source?.url].filter(Boolean));
+
+test("no page loads an interview question or example before it is asked for", () => {
+  const first = text(["index.html", "src/pages/interview/InterviewPage.tsx"]) + plain(read(new URL("index.html", DIST)) + read(new URL("interview.html", DIST)));
+  assert.ok(sets.length > 40, "found too little to look for");
+  assert.ok(first.includes("Practise the interview you are going to have"), "the interview page is not in the first load");
+  for (const { key, set } of sets) {
+    // Systems openings are one line of instructions, the same for every level.
+    assert.deepEqual(contains(first, [...asked(set), ...written(set)]), [], `${key}: in the first load`);
+  }
+});
+
+test("the questions arrive without their written examples", () => {
+  for (const { key, written: after, set } of sets) {
+    const questions = text([`virtual:interview/${key}`]);
+    assert.equal(contains(questions, asked(set)).length, asked(set).length, `${key}: a question is missing`);
+    assert.deepEqual(contains(questions, written(set)), [], `${key}: examples arrive with the questions`);
+    assert.equal(contains(text([`virtual:interview/${after}`]), written(set).slice(0, 3)).length, 3, `${after}: examples are missing`);
+  }
+});

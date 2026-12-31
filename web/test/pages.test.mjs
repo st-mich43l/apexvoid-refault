@@ -1,30 +1,18 @@
 // Opens every page in Google Chrome against a running site, by default the local
 // preview: docker compose -f deploy/compose.yaml up -d --build --wait
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import test, { after, before } from "node:test";
 import { chromium } from "playwright-core";
 import { cards } from "../scripts/og-data.mjs";
+import { open as openIn, seriousProblems, WIDTHS as widths } from "./browser.mjs";
 
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:8088";
-const axe = readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
-const paths = ["/", ...cards().filter((card) => card.id !== "home").map((card) => `/labs/${card.id}`), "/no-such-page"];
-const widths = [1360, 768, 390];
+const paths = [...cards().map((card) => card.path), "/no-such-page"];
 
 let browser;
 before(async () => (browser = await chromium.launch({ channel: "chrome" })));
 after(() => browser.close());
 
-async function open(path, width) {
-  const tab = await browser.newPage({ viewport: { width, height: 900 } });
-  const errors = []; // The Content-Security-Policy reports what it blocks here.
-  tab.on("console", (message) => message.type() === "error" && errors.push(message.text()));
-  tab.on("pageerror", (error) => errors.push(error.message));
-  await tab.goto(BASE + path, { waitUntil: "networkidle" });
-  await tab.evaluate(() => document.fonts.ready);
-  return { tab, errors };
-}
+const open = (path, width) => openIn(browser, path, { width });
 
 for (const path of paths) {
   test(`${path} fits every width and logs no error`, async () => {
@@ -43,10 +31,7 @@ for (const path of paths) {
     for (const width of widths) {
       const { tab } = await open(path, width);
       await tab.evaluate(() => document.querySelectorAll("details").forEach((details) => (details.open = true)));
-      await tab.evaluate(axe);
-      const found = await tab.evaluate(async () => (await window.axe.run()).violations);
-      const serious = found.filter((violation) => ["serious", "critical"].includes(violation.impact));
-      assert.deepEqual(serious.map((v) => `${v.id}: ${v.nodes.map((node) => node.target.join(" ")).join(", ")}`), [], `${path} at ${width}px`);
+      assert.deepEqual(await seriousProblems(tab), [], `${path} at ${width}px`);
       await tab.close();
     }
   });
@@ -54,9 +39,11 @@ for (const path of paths) {
   test(`${path} can be used by keyboard`, async () => {
     for (const width of widths) {
       const { tab } = await open(path, width);
-      const expected = await tab.evaluate(() =>
-        [...document.querySelectorAll("a[href], button, summary")].filter((element) => element.checkVisibility()).length,
-      );
+      // Tab stops once in each group of radio buttons.
+      const expected = await tab.evaluate(() => {
+        const stops = [...document.querySelectorAll("a[href], button:not(:disabled), summary, select, textarea, input")].filter((element) => element.checkVisibility());
+        return new Set(stops.map((element) => (element.type === "radio" ? `radio:${element.name}` : element))).size;
+      });
       const reached = new Set();
       for (let press = 0; press < expected + 2; press++) {
         await tab.keyboard.press("Tab");

@@ -60,6 +60,8 @@ When the checks first pass, `refault list` records how: `solved`, `solved with h
 
 ## 🎤 Practise an interview
 
+**In your browser, with nothing to install:** [refaultlab.apexvoid.net/interview](https://refaultlab.apexvoid.net/interview) has the two rounds that need no running system, systems questions and design review, at the same levels and against the same clock. Your answers stay in the browser's own storage, and one button deletes them. The written examples appear after you have answered, and you rate yourself. The report can be copied or downloaded as Markdown. Troubleshooting, code change and incident story run on your computer:
+
 ```bash
 refault interview --level mid --round troubleshooting
 ```
@@ -168,7 +170,7 @@ What the checks measure and how you rate your own answers are never added into o
 | 📁 Path | Contents |
 | --- | --- |
 | `labs/` | One folder per lab |
-| `interviews/` | Interview material that is not about one lab |
+| `interviews/` | Interview material that is not about one lab, and the role paths |
 | `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
 | `web/` | The website, in React and TypeScript |
 | `docs/` | [Roadmap](docs/ROADMAP.md) and [role paths](docs/roles.md) |

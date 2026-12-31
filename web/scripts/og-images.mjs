@@ -1,6 +1,6 @@
 // Draws public/og/<id>.png, the picture shown when a link is shared. Run after
 // adding a lab or changing a title or summary: npm run og. Needs Google Chrome.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 import { cards, stamp } from "./og-data.mjs";
 
@@ -21,12 +21,17 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome" });
 const tab = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 const stamps = {};
+const before = existsSync(new URL("stamps.json", out)) ? JSON.parse(readFileSync(new URL("stamps.json", out), "utf8")) : {};
+let drawn = 0;
 for (const card of cards()) {
+  stamps[card.id] = stamp(card);
+  // Leave a picture alone when its text has not changed.
+  if (before[card.id] === stamps[card.id] && existsSync(new URL(`${card.id}.png`, out))) continue;
+  drawn++;
   await tab.setContent(page(card));
   await tab.evaluate(() => document.fonts.ready);
   await tab.screenshot({ path: new URL(`${card.id}.png`, out).pathname });
-  stamps[card.id] = stamp(card);
 }
 await browser.close();
 writeFileSync(new URL("stamps.json", out), `${JSON.stringify(stamps, null, 2)}\n`);
-console.log(`drew ${Object.keys(stamps).length} images in public/og`);
+console.log(`drew ${drawn} of ${Object.keys(stamps).length} images in public/og`);

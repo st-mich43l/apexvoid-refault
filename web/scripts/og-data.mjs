@@ -9,9 +9,10 @@ export const cards = () => {
   const labs = readdirSync(LABS, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => JSON.parse(readFileSync(new URL(`${entry.name}/lab.json`, LABS), "utf8")))
-    .map(({ id, title, summary, track, minutes }) => ({ id, title, summary, facts: `${TRACKS[track]}, ${minutes} min` }));
-  const home = { id: "home", title: "The log says completed. The file is empty.", summary: "Real production outages, rebuilt as systems you run on your own machine.", facts: "refaultlab.apexvoid.net" };
-  return [home, ...labs.sort((a, b) => a.id.localeCompare(b.id))];
+    .map(({ id, title, summary, track, minutes }) => ({ id, title, summary, facts: `${TRACKS[track]}, ${minutes} min`, path: `/labs/${id}`, lab: true }));
+  const interview = { id: "interview", title: "Practise the interview you are going to have", summary: "Systems questions and design reviews, against a clock, in your browser.", facts: "refaultlab.apexvoid.net/interview", path: "/interview" };
+  const home = { id: "home", path: "/", title: "The log says completed. The file is empty.", summary: "Real production outages, rebuilt as systems you run on your own machine.", facts: "refaultlab.apexvoid.net" };
+  return [home, interview, ...labs.sort((a, b) => a.id.localeCompare(b.id))];
 };
 
 export const stamp = ({ title, summary, facts }) => createHash("sha256").update(JSON.stringify([title, summary, facts])).digest("hex").slice(0, 16);

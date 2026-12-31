@@ -6,7 +6,7 @@ import test from "node:test";
 import { cards, stamp } from "../scripts/og-data.mjs";
 
 const DIST = new URL("../dist/", import.meta.url);
-const labs = cards().filter((card) => card.id !== "home");
+const labs = cards().filter((card) => card.lab);
 const escape = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 test("each preview image exists and shows the current text", () => {
@@ -17,12 +17,18 @@ test("each preview image exists and shows the current text", () => {
   }
 });
 
-test("each lab page names its lab before any script runs", () => {
-  for (const lab of labs) {
-    const page = readFileSync(new URL(`labs/${lab.id}.html`, DIST), "utf8");
-    assert.ok(page.includes(`<title>${escape(lab.title)} | Refault</title>`), `${lab.id}: title`);
-    for (const content of [lab.summary, `https://refaultlab.apexvoid.net/og/${lab.id}.png`, `https://refaultlab.apexvoid.net/labs/${lab.id}`]) {
-      assert.ok(page.includes(`content="${escape(content)}"`), `${lab.id}: ${content}`);
-    }
+const named = (file, title, { id, summary, path }) => {
+  const page = readFileSync(new URL(file, DIST), "utf8");
+  assert.ok(page.includes(`<title>${escape(title)} | Refault</title>`), `${id}: title`);
+  for (const content of [summary, `https://refaultlab.apexvoid.net/og/${id}.png`, `https://refaultlab.apexvoid.net${path}`]) {
+    assert.ok(page.includes(`content="${escape(content)}"`), `${id}: ${content}`);
   }
+};
+
+test("each lab page names its lab before any script runs", () => {
+  for (const lab of labs) named(`labs/${lab.id}.html`, lab.title, lab);
+});
+
+test("the interview page has its own title and preview", () => {
+  named("interview.html", "Interview practice", cards().find((card) => card.id === "interview"));
 });

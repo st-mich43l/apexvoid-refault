@@ -40,6 +40,14 @@ export function Home() {
         </RuledList>
       </section>
 
+      <section className="wrap interview-offer" aria-labelledby="interview-title">
+        <div>
+          <h2 id="interview-title">Practise the interview</h2>
+          <p>Systems questions and design reviews against a clock, here in your browser. Nothing to install, and your answers stay with you.</p>
+        </div>
+        <Button href="/interview">Start practising</Button>
+      </section>
+
       <section className="wrap run">
         <div className="run-text">
           <h2>Runs on your machine</h2>
