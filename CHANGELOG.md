@@ -172,6 +172,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- On Windows, saving progress or an interview could fail with "Access is denied"
+  when something else had the file open for a moment. It now waits and tries
+  again.
 - In `refault ui`, what you typed or pasted into a new terminal before it had
   connected was lost. It is now kept and sent.
 - Two `refault` commands running at the same time no longer undo each other's

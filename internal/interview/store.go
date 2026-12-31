@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+
+	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
 // Store keeps each interview in a folder of its own, apart from the learner's
@@ -40,7 +42,7 @@ func (s Store) Save(r *Record) error {
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.file(r.ID))
+	return state.Replace(tmp, s.file(r.ID))
 }
 
 // Load reads one interview.
