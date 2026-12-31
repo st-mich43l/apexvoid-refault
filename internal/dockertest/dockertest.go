@@ -1,0 +1,136 @@
+// Package dockertest is a stand-in for the docker command, for tests on every
+// system. The test binary itself plays docker: call Main first in TestMain.
+package dockertest
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+const variable = "REFAULT_FAKE_DOCKER"
+
+// Main plays docker, and exits, when the test binary was started under that name.
+func Main() {
+	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
+	if dir := os.Getenv(variable); dir != "" && name == "docker" {
+		os.Exit(play(dir, os.Args[1:]))
+	}
+}
+
+// Docker is the stand-in of one test. What it does is set by files in a folder.
+type Docker struct {
+	t   testing.TB
+	dir string
+}
+
+// Install puts the stand-in first on PATH for the length of a test.
+//
+// Settings, each a file in the folder:
+//
+//	check    the exit status of anything run in a service (default 0)
+//	strict   nothing can be run in a service before "up"
+//	version  what the pg_dump version probe prints
+//	size     what the newest-file probe prints
+//	slow     how long "up" takes, as a Go duration
+func Install(t testing.TB) *Docker {
+	t.Helper()
+	bin, dir := t.TempDir(), t.TempDir()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(bin, "docker")
+	if runtime.GOOS == "windows" {
+		target += ".exe"
+	}
+	if err := link(self, target); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(variable, dir)
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	return &Docker{t, dir}
+}
+
+func link(from, to string) error {
+	if os.Link(from, to) == nil {
+		return nil
+	}
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.OpenFile(to, os.O_CREATE|os.O_WRONLY, 0o755)
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(out, in)
+	if closeErr := out.Close(); err == nil {
+		err = closeErr
+	}
+	return err
+}
+
+// Dir is where the settings are.
+func (d *Docker) Dir() string { return d.dir }
+
+// Set changes one setting.
+func (d *Docker) Set(name, value string) {
+	d.t.Helper()
+	if err := os.WriteFile(filepath.Join(d.dir, name), []byte(value), 0o644); err != nil {
+		d.t.Fatal(err)
+	}
+}
+
+// Calls is every command line docker was given, one a line.
+func (d *Docker) Calls() string {
+	b, _ := os.ReadFile(filepath.Join(d.dir, "calls"))
+	return string(b)
+}
+
+func play(dir string, args []string) int {
+	read := func(name string) (string, bool) {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		return string(b), err == nil
+	}
+	calls, err := os.OpenFile(filepath.Join(dir, "calls"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err == nil {
+		fmt.Fprintln(calls, strings.Join(args, " "))
+		calls.Close()
+	}
+	line := " " + strings.Join(args, " ") + " "
+	switch {
+	case strings.Contains(line, " up "):
+		if value, ok := read("slow"); ok {
+			wait, _ := time.ParseDuration(value)
+			time.Sleep(wait)
+		}
+		_ = os.WriteFile(filepath.Join(dir, "up"), nil, 0o600)
+	case strings.Contains(line, " exec "):
+		if _, strict := read("strict"); strict {
+			if _, up := read("up"); !up {
+				fmt.Fprintln(os.Stderr, `service "backup" is not running`)
+				return 1
+			}
+		}
+		script := args[len(args)-1]
+		for text, name := range map[string]string{"pg_dump --version": "version", "newest file": "size"} {
+			if value, ok := read(name); ok && strings.Contains(script, text) {
+				fmt.Print(value)
+				return 0
+			}
+		}
+		fmt.Println("output")
+		value, _ := read("check")
+		status, _ := strconv.Atoi(strings.TrimSpace(value))
+		return status
+	}
+	return 0
+}

@@ -1,2 +1,2 @@
-# Lab scripts run in Linux containers, so they must keep LF endings on Windows.
+# Scripts run inside Linux containers, and tests compare text byte for byte.
 * text=auto eol=lf

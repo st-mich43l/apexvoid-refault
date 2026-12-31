@@ -1,0 +1,319 @@
+$ refault help
+refault: real production outages, rebuilt as labs you run and fix
+
+Usage: refault <command> [arguments]
+
+Work on a lab
+  list                 Show every lab and your progress
+  list --role <role>   Show the path of labs for a role, and your progress
+  start <lab>          Start a lab, or resume it with your edits (--yes agrees
+                       to a lab that needs wide permissions)
+  brief                Show what happened and what must be true at the end
+  shell [service]      Open a shell inside the running lab
+  logs [service]       Show recent logs
+  questions            List the questions about this outage
+  answer <id> <value>  Answer one; --reveal instead of a value shows the answer
+  predict "<cause>"    Write down what you think is wrong
+  hint                 Show the next hint (needs a prediction first)
+  check                Replay the failure and test your fix
+  solution [--yes]     Compare your files with the reference fix
+
+Practise an interview
+  interview            Start one; "refault interview help" shows its commands
+
+Manage it
+  status               Show your progress and the running containers
+  stop                 Stop the lab and keep your work
+  reset [--yes]        Delete your edits and lab data, back to the broken state
+  version              Print the version
+$ refault version
+test
+$ refault nonsense
+[error] unknown command "nonsense". Run `refault help` to see them all
+$ refault check
+[error] no lab started yet. Run `refault list`, then `refault start <lab>`
+$ refault list
+sample  (devops, about 10 min, 100 MB of memory, not started)
+  A lab that only tests use.
+wide  (devops, about 10 min, 100 MB of memory, not started)
+  A lab that only tests use.
+  Needs a container with wide permissions. `refault start` asks first.
+$ refault start
+[error] usage: refault start <lab> [--yes]
+$ refault start no-such-lab
+[error] no lab called "no-such-lab". Run `refault list` to see them all
+$ refault nonsense again
+[error] unknown command "nonsense". Run `refault help` to see them all
+$ refault start sample
+
+# The sample lab
+
+Something is wrong with sample. Find out what.
+
+Your files: $HOME/labs/sample
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault brief
+# The sample lab
+
+Something is wrong with sample. Find out what.
+$ refault status
+The sample lab
+  1. Investigate  to do  0 of 2 answered
+  2. Predict      to do  no prediction yet
+  3. Diagnose     to do  0 of 1 answered
+  4. Fix          to do  the checks have not passed
+  5. Prevent      to do  0 of 1 answered
+  6. Compare      to do  reference not shown
+
+$ refault list
+sample  (devops, about 10 min, 100 MB of memory, in progress)
+  A lab that only tests use.
+wide  (devops, about 10 min, 100 MB of memory, not started)
+  A lab that only tests use.
+  Needs a container with wide permissions. `refault start` asks first.
+$ refault questions
+Investigate
+  [open] size: How big is it?
+  [open] version: Which version?
+Diagnose
+  [locked] cause: Why?
+      Write down a cause first (refault predict "..."), or pass the checks.
+Prevent
+  [locked] signal: What would warn you?
+      Write down a cause first (refault predict "..."), or pass the checks.
+
+Answer with `refault answer <id> <value>`. For a choice, the value is the option's name.
+$ refault answer
+[error] usage: refault answer <id> <value>, or refault answer <id> --reveal
+$ refault answer nothing 1
+[error] no question called "nothing". Run `refault questions` to see them
+$ refault answer cause old
+[error] "cause" is locked. Write down a cause first (refault predict "..."), or pass the checks
+$ refault answer cause --reveal
+[error] "cause" is locked. Write down a cause first (refault predict "..."), or pass the checks
+$ refault answer size 9
+Not that. That does not match what your lab shows. Look again.
+Try again, or see it with `refault answer size --reveal`.
+$ refault answer size 0
+Right.
+It is empty.
+$ refault answer version --reveal
+Answer: 15
+It is old.
+$ refault hint
+[error] write down a cause first, even a rough one: refault predict "..."
+$ refault predict
+[error] say what you think is wrong, for example: refault predict "the disk is full"
+$ refault predict the client is old
+Saved. Now find evidence for it, or against it. `refault questions` shows what is open.
+$ refault hint
+Hint 1 of 2
+Look at the file sizes.
+$ refault hint
+Hint 2 of 2
+Look at the versions.
+$ refault hint
+No more hints. `refault solution` shows the reference fix.
+$ refault questions
+Investigate
+  [answered] size: How big is it?
+  [shown] version: Which version?
+Diagnose
+  [open] cause: Why?
+      disk             The disk is full.
+      old              The client is old.
+      clock            The clock stopped.
+Prevent
+  [open] signal: What would warn you?
+      log              More logging.
+      age              Alert on the age of the last result.
+      cpu              Alert on CPU.
+
+Answer with `refault answer <id> <value>`. For a choice, the value is the option's name.
+$ refault answer cause nonsense
+[error] that is not one of the options. `refault questions` lists them
+$ refault answer cause disk
+Not that. Look at the free space.
+Try again, or see it with `refault answer cause --reveal`.
+$ refault answer cause old
+Right.
+The client is old.
+$ refault logs
+$ refault logs app
+$ refault solution
+Your fix has not passed the checks. Seeing the reference now is recorded as "solved after seeing the answer". Continue? [y/N] Nothing shown.
+$ refault solution   <<< "n\n"
+Your fix has not passed the checks. Seeing the reference now is recorded as "solved after seeing the answer". Continue? [y/N] Nothing shown.
+$ refault check
+Applying your changes and replaying the failure...
+FAIL  The first thing works
+      output
+FAIL  The second thing works
+      output
+
+2 of 2 checks failed.
+[error] checks failed
+$ refault check
+Applying your changes and replaying the failure...
+[error] could not run in "app": exit status 125
+output
+$ refault check
+Applying your changes and replaying the failure...
+PASS  The first thing works
+PASS  The second thing works
+
+All checks passed.
+Result: solved after seeing the answer
+Your prediction was: the client is old
+Still to answer: signal. See `refault questions`.
+Then `refault solution` compares your files with the reference and tells what happened.
+$ refault check
+Applying your changes and replaying the failure...
+PASS  The first thing works
+PASS  The second thing works
+
+All checks passed.
+Result: solved after seeing the answer
+Your prediction was: the client is old
+Still to answer: signal. See `refault questions`.
+Then `refault solution` compares your files with the reference and tells what happened.
+$ refault status
+The sample lab
+  1. Investigate  done   1 of 2 answered, 1 shown
+  2. Predict      done   prediction saved
+  3. Diagnose     done   1 of 1 answered
+  4. Fix          done   the checks passed
+  5. Prevent      to do  0 of 1 answered
+  6. Compare      to do  reference not shown
+Result: solved after seeing the answer
+
+$ refault questions
+Investigate
+  [answered] size: How big is it?
+  [shown] version: Which version?
+Diagnose
+  [answered] cause: Why?
+Prevent
+  [open] signal: What would warn you?
+      log              More logging.
+      age              Alert on the age of the last result.
+      cpu              Alert on CPU.
+
+Answer with `refault answer <id> <value>`. For a choice, the value is the option's name.
+$ refault list
+sample  (devops, about 10 min, 100 MB of memory, solved after seeing the answer on DATE, hints used: 2)
+  A lab that only tests use.
+wide  (devops, about 10 min, 100 MB of memory, not started)
+  A lab that only tests use.
+  Needs a container with wide permissions. `refault start` asks first.
+$ refault solution
+Your fix passed. The reference is one other way to do it.
+
+== app/config.txt
+It tries again.
+
+--- yours/app/config.txt
++++ reference/app/config.txt
+@@ -1,2 +1,2 @@
+-retries=5
++retries=3
+ name=sample
+
+## What was broken
+
+The sample was broken on purpose.
+$ refault stop
+Stopped. Your work is kept. Resume with `refault start sample`.
+$ refault start sample
+
+# The sample lab
+
+Something is wrong with sample. Find out what.
+
+Your files: $HOME/labs/sample
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault reset   <<< "n\n"
+This deletes your edits in $HOME/labs/sample and all lab data. Continue? [y/N] Nothing changed.
+$ refault reset   <<< "y\n"
+This deletes your edits in $HOME/labs/sample and all lab data. Continue? [y/N] 
+# The sample lab
+
+Something is wrong with sample. Find out what.
+
+Your files: $HOME/labs/sample
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault solution   <<< "y\n"
+Your fix has not passed the checks. Seeing the reference now is recorded as "solved after seeing the answer". Continue? [y/N] 
+== app/config.txt
+It tries again.
+
+--- yours/app/config.txt
++++ reference/app/config.txt
+@@ -1,2 +1,2 @@
+-retries=0
++retries=3
+ name=sample
+
+## What was broken
+
+The sample was broken on purpose.
+$ refault reset --yes
+
+# The sample lab
+
+Something is wrong with sample. Find out what.
+
+Your files: $HOME/labs/sample
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault solution --yes
+
+== app/config.txt
+It tries again.
+
+--- yours/app/config.txt
++++ reference/app/config.txt
+@@ -1,2 +1,2 @@
+-retries=0
++retries=3
+ name=sample
+
+## What was broken
+
+The sample was broken on purpose.
+$ refault stop
+Stopped. Your work is kept. Resume with `refault start sample`.
+$ refault start wide   <<< "n\n"
+This lab needs a container with wide permissions on your computer. It is not a
+privileged container, but the difference is small: a program that set out to
+break out of it could probably take control of your computer. Start it only
+where you accept that. You are asked once for each lab.
+Start it? [y/N] Nothing was started.
+$ refault start wide   <<< "y\n"
+This lab needs a container with wide permissions on your computer. It is not a
+privileged container, but the difference is small: a program that set out to
+break out of it could probably take control of your computer. Start it only
+where you accept that. You are asked once for each lab.
+Start it? [y/N] 
+# The wide lab
+
+Something is wrong with wide. Find out what.
+
+Your files: $HOME/labs/wide
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault start wide
+
+# The wide lab
+
+Something is wrong with wide. Find out what.
+
+Your files: $HOME/labs/wide
+Look around with `refault shell`, answer `refault questions`, and write down a cause with `refault predict`.
+$ refault list
+sample  (devops, about 10 min, 100 MB of memory, in progress)
+  A lab that only tests use.
+wide  (devops, about 10 min, 100 MB of memory, in progress)
+  A lab that only tests use.
+  Needs a container with wide permissions. `refault start` asks first.
+$ refault stop
+Stopped. The containers and their data are removed, and your files are kept.
+`refault start wide` builds the lab again from them.

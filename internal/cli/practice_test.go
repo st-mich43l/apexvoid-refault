@@ -3,10 +3,10 @@ package cli
 import (
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
@@ -15,32 +15,13 @@ import (
 // can run inside it before `up`.
 func fakeLab(t *testing.T) string {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("the Docker stub is a shell script")
-	}
-	bin, system := t.TempDir(), t.TempDir()
-	stub := `#!/bin/sh
-for last; do :; done
-case " $* " in
-*" up "*) : > "` + system + `/up" ;;
-*" exec "*)
-    [ -e "` + system + `/up" ] || { echo 'service "backup" is not running' >&2; exit 1; }
-    case "$last" in
-    *"pg_dump --version"*) cat "` + system + `/version" ;;
-    *"newest file"*) cat "` + system + `/size" ;;
-    *) echo output; exit "$(cat "` + system + `/check")" ;;
-    esac ;;
-esac
-`
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(stub), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fake := dockertest.Install(t)
 	t.Setenv("REFAULT_HOME", t.TempDir())
-	set(t, system, "version", "15")
-	set(t, system, "size", "0")
-	set(t, system, "check", "1")
-	return system
+	fake.Set("strict", "")
+	fake.Set("version", "15")
+	fake.Set("size", "0")
+	fake.Set("check", "1")
+	return fake.Dir()
 }
 
 func set(t *testing.T, dir, name, value string) {
