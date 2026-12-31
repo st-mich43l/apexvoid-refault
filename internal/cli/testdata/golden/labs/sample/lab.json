@@ -1,0 +1,113 @@
+{
+  "id": "sample",
+  "title": "The sample lab",
+  "summary": "A lab that only tests use.",
+  "track": "devops",
+  "level": "entry",
+  "minutes": 10,
+  "skills": [
+    "testing"
+  ],
+  "source": {
+    "name": "none",
+    "url": "https://example.com"
+  },
+  "shell": "app",
+  "memory": 100,
+  "checks": [
+    {
+      "id": "first",
+      "title": "The first thing works",
+      "service": "app",
+      "script": "01.sh"
+    },
+    {
+      "id": "second",
+      "title": "The second thing works",
+      "service": "app",
+      "script": "02.sh"
+    }
+  ],
+  "hints": [
+    "Look at the file sizes.",
+    "Look at the versions."
+  ],
+  "questions": [
+    {
+      "id": "size",
+      "stage": "evidence",
+      "type": "value",
+      "prompt": "How big is it?",
+      "probe": {
+        "service": "app",
+        "script": "size.sh"
+      },
+      "explanation": "It is empty."
+    },
+    {
+      "id": "version",
+      "stage": "evidence",
+      "type": "value",
+      "prompt": "Which version?",
+      "probe": {
+        "service": "app",
+        "script": "version.sh"
+      },
+      "explanation": "It is old."
+    },
+    {
+      "id": "cause",
+      "stage": "cause",
+      "type": "choice",
+      "prompt": "Why?",
+      "explanation": "The client is old.",
+      "options": [
+        {
+          "id": "disk",
+          "text": "The disk is full.",
+          "feedback": "Look at the free space."
+        },
+        {
+          "id": "old",
+          "text": "The client is old.",
+          "correct": true
+        },
+        {
+          "id": "clock",
+          "text": "The clock stopped.",
+          "feedback": "Look at the times."
+        }
+      ]
+    },
+    {
+      "id": "signal",
+      "stage": "prevention",
+      "type": "choice",
+      "prompt": "What would warn you?",
+      "explanation": "Alert on the result.",
+      "options": [
+        {
+          "id": "log",
+          "text": "More logging.",
+          "feedback": "Nobody reads it."
+        },
+        {
+          "id": "age",
+          "text": "Alert on the age of the last result.",
+          "correct": true
+        },
+        {
+          "id": "cpu",
+          "text": "Alert on CPU.",
+          "feedback": "The CPU is fine."
+        }
+      ]
+    }
+  ],
+  "solution": [
+    {
+      "file": "app/config.txt",
+      "why": "It tries again."
+    }
+  ]
+}

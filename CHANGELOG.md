@@ -163,6 +163,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- Two `refault` commands running at the same time no longer undo each other's
+  progress: the state file is locked, and read again before each change.
+
 - The deploy pins an `ansible-library` revision that defines `apexvoid-refault-web`.
 - "The fix that came undone" keeps its Argo CD settings. The install was wiping
   them, so each repair of a change made by hand waited longer than the last, up to

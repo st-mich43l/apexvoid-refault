@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
@@ -16,13 +17,8 @@ const labID = "backups-that-never-ran"
 // fakeDocker puts a stand-in for docker on PATH. Checks exit with checkStatus.
 func fakeDocker(t *testing.T, checkStatus string) (home string) {
 	t.Helper()
-	bin := t.TempDir()
-	script := "#!/bin/sh\ncase \" $* \" in *' exec '*) echo output; exit " + checkStatus + ";; esac\nexit 0\n"
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	dockertest.Install(t).Set("check", checkStatus)
 	home = t.TempDir()
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("REFAULT_HOME", home)
 	return home
 }

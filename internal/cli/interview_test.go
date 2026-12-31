@@ -13,42 +13,32 @@ import (
 	"time"
 
 	refault "github.com/st-mich43l/apexvoid-refault"
+	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
 	"github.com/st-mich43l/apexvoid-refault/internal/interview"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 )
 
 // desk runs interview commands with a clock and a choice the test controls.
 type desk struct {
-	t     *testing.T
-	home  string
-	past  time.Duration // How far the clock has moved.
-	pick  int
-	seen  strings.Builder // Everything printed.
-	check string          // Exit status of the fake checks.
+	t      *testing.T
+	home   string
+	past   time.Duration // How far the clock has moved.
+	pick   int
+	seen   strings.Builder // Everything printed.
+	docker *dockertest.Docker
 }
 
 func newDesk(t *testing.T) *desk {
 	t.Helper()
-	d := &desk{t: t, check: "0"}
-	d.home = fakeDocker(t, "0")
-	bin := filepath.SplitList(os.Getenv("PATH"))[0]
-	// Records every call, and fails checks when the file "fail" exists.
-	script := "#!/bin/sh\necho \"$*\" >> " + bin + "/calls\ncase \" $* \" in *' exec '*) echo output; [ -f " + bin + "/fail ] && exit 1;; esac\nexit 0\n"
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
+	d := &desk{t: t}
+	d.docker = dockertest.Install(t)
+	d.home = t.TempDir()
+	t.Setenv("REFAULT_HOME", d.home)
 	return d
 }
 
 func (d *desk) failChecks(fail bool) {
-	marker := filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "fail")
-	if fail {
-		if err := os.WriteFile(marker, nil, 0o600); err != nil {
-			d.t.Fatal(err)
-		}
-		return
-	}
-	_ = os.Remove(marker)
+	d.docker.Set("check", map[bool]string{true: "1", false: "0"}[fail])
 }
 
 func (d *desk) run(input string, args ...string) (string, error) {
@@ -186,23 +176,21 @@ func TestAWholeInterview(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(d.home, "interviews", "1")); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("something of the deleted interview is left: %v", err)
 	}
-	calls, err := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
-	if err != nil || !strings.Contains(string(calls), "down --volumes --remove-orphans --rmi local") {
-		t.Fatalf("the containers and images were not removed: %v\n%s", err, calls)
+	if calls := d.docker.Calls(); !strings.Contains(calls, "down --volumes --remove-orphans --rmi local") {
+		t.Fatalf("the containers and images were not removed:\n%s", calls)
 	}
 }
 
 func TestTimeRunsOutDuringACheck(t *testing.T) {
 	d := newDesk(t)
 	d.must("", begin...)
-	bin := filepath.SplitList(os.Getenv("PATH"))[0]
 	d.past = 44 * time.Minute
 	// The fake check takes "two minutes": the clock jumps while it runs.
 	start := time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC)
 	var out bytes.Buffer
 	app := &App{In: strings.NewReader(""), Out: &out, clock: func() interview.Reading {
 		past := d.past
-		if calls, _ := os.ReadFile(filepath.Join(bin, "calls")); strings.Contains(string(calls), " exec ") {
+		if strings.Contains(d.docker.Calls(), " exec ") {
 			past += 2 * time.Minute
 		}
 		return interview.Reading{Wall: start.Add(past), Uptime: time.Hour + past, Boot: "a"}
@@ -295,11 +283,8 @@ func TestSurpriseSaysNothingAboutTheLab(t *testing.T) {
 					if err != nil {
 						t.Fatal(err)
 					}
-					calls, err := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
-					if round.Runs && err != nil {
-						t.Fatal(err)
-					}
-					everything := d.seen.String() + string(guide) + string(calls)
+					calls := d.docker.Calls()
+					everything := d.seen.String() + string(guide) + calls
 					err = filepath.WalkDir(filepath.Join(d.home, "interviews"), func(name string, _ fs.DirEntry, err error) error {
 						everything += "\n" + strings.TrimPrefix(name, d.home)
 						return err
@@ -367,7 +352,7 @@ func TestADesignReviewRunsNothing(t *testing.T) {
 	if !strings.Contains(report, "nothing was measured") || strings.Contains(report, "Tell it as a story") {
 		t.Errorf("report:\n%s", report)
 	}
-	calls, _ := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
+	calls := d.docker.Calls()
 	if len(calls) > 0 {
 		t.Errorf("docker was called:\n%s", calls)
 	}
@@ -391,7 +376,7 @@ func TestSystemsQuestions(t *testing.T) {
 	}
 	d.must("", "list")
 	d.must("", "delete", "1", "--yes")
-	calls, _ := os.ReadFile(filepath.Join(filepath.SplitList(os.Getenv("PATH"))[0], "calls"))
+	calls := d.docker.Calls()
 	if len(calls) > 0 {
 		t.Errorf("docker was called:\n%s", calls)
 	}

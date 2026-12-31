@@ -7,27 +7,19 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"testing/fstest"
 
 	refault "github.com/st-mich43l/apexvoid-refault"
+	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
 // A lab with wide permissions, with a stand-in for docker that records its calls.
 func TestWidePermissionsNeedConsentAndAreRemovedOnStop(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the Docker stub is a shell script")
-	}
-	bin, home := t.TempDir(), t.TempDir()
-	calls := filepath.Join(bin, "calls")
-	stub := "#!/bin/sh\necho \"$*\" >> \"" + calls + "\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(stub), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	fake := dockertest.Install(t)
+	home := t.TempDir()
 	t.Setenv("REFAULT_HOME", home)
 
 	command := func(input string, args ...string) string {
@@ -39,10 +31,6 @@ func TestWidePermissionsNeedConsentAndAreRemovedOnStop(t *testing.T) {
 		}
 		return out.String()
 	}
-	called := func() string {
-		b, _ := os.ReadFile(calls)
-		return string(b)
-	}
 
 	wants(t, command("", "list"), "2000 MB of memory", "Needs a container with wide permissions")
 
@@ -50,8 +38,8 @@ func TestWidePermissionsNeedConsentAndAreRemovedOnStop(t *testing.T) {
 	for _, answer := range []string{"", "n\n", "maybe\n"} {
 		wants(t, command(answer, "start", "cluster-proof"), "take control of your computer", "Nothing was started.")
 	}
-	if strings.Contains(called(), " up ") {
-		t.Fatalf("containers were started without consent:\n%s", called())
+	if strings.Contains(fake.Calls(), " up ") {
+		t.Fatalf("containers were started without consent:\n%s", fake.Calls())
 	}
 	if _, err := os.Stat(filepath.Join(home, "labs", "cluster-proof")); err == nil {
 		t.Fatal("files were unpacked without consent")
@@ -70,8 +58,8 @@ func TestWidePermissionsNeedConsentAndAreRemovedOnStop(t *testing.T) {
 	}
 
 	wants(t, command("", "stop"), "removed", "your files are kept")
-	if !strings.Contains(called(), "down --volumes --remove-orphans") {
-		t.Fatalf("stop did not remove the volumes:\n%s", called())
+	if !strings.Contains(fake.Calls(), "down --volumes --remove-orphans") {
+		t.Fatalf("stop did not remove the volumes:\n%s", fake.Calls())
 	}
 }
 
@@ -134,17 +122,8 @@ func withChecks(t *testing.T, set json.RawMessage, checks ...string) map[string]
 }
 
 func TestAnInterviewAsksBeforeItStartsWidePermissions(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("the Docker stub is a shell script")
-	}
-	bin, home := t.TempDir(), t.TempDir()
-	calls := filepath.Join(bin, "calls")
-	stub := "#!/bin/sh\necho \"$*\" >> \"" + calls + "\"\n"
-	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(stub), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	t.Setenv("REFAULT_HOME", home)
+	fake := dockertest.Install(t)
+	t.Setenv("REFAULT_HOME", t.TempDir())
 	catalogue := proofWithInterview(t)
 
 	command := func(input string, args ...string) string {
@@ -156,10 +135,6 @@ func TestAnInterviewAsksBeforeItStartsWidePermissions(t *testing.T) {
 		}
 		return out.String()
 	}
-	called := func() string {
-		b, _ := os.ReadFile(calls)
-		return string(b)
-	}
 	start := []string{"--level", "mid", "--round", "troubleshooting"}
 
 	out := command("n\n", start...)
@@ -167,14 +142,14 @@ func TestAnInterviewAsksBeforeItStartsWidePermissions(t *testing.T) {
 	if strings.Contains(out, proofID) || strings.Contains(out, "Cluster proof") {
 		t.Fatalf("the question names the lab:\n%s", out)
 	}
-	if strings.Contains(called(), " up ") {
-		t.Fatalf("containers were started without consent:\n%s", called())
+	if strings.Contains(fake.Calls(), " up ") {
+		t.Fatalf("containers were started without consent:\n%s", fake.Calls())
 	}
 	wants(t, command("", "list"), "No interviews yet")
 
 	wants(t, command("", append(start, "--yes")...), "Interview 1:")
 	wants(t, command("", "finish"), "finished")
-	if !strings.Contains(called(), "down --volumes --remove-orphans") {
-		t.Fatalf("finishing did not remove the volumes:\n%s", called())
+	if !strings.Contains(fake.Calls(), "down --volumes --remove-orphans") {
+		t.Fatalf("finishing did not remove the volumes:\n%s", fake.Calls())
 	}
 }
