@@ -69,10 +69,29 @@ In a troubleshooting or code change interview you get a lab you have not passed,
 | `--round` | Labs | Levels |
 | --- | --- | --- |
 | `troubleshooting` | The labs marked 🎤 | `entry`, `mid`, `senior`, `staff` |
-| `code-change` | The Python and Go labs marked 🎤 | `entry`, `mid`, `senior` |
+| `code-change` | The labs marked 🎤 whose code is Python, Go or Node.js | `entry`, `mid`, `senior` |
 | `design-review` | The labs marked 🎤 | `mid`, `senior`, `staff` |
 | `systems` | None: five questions, one each on Linux, networks, databases, containers and observability | `entry`, `mid`, `senior`, `staff` |
 | `incident-story` | One you have finished | `entry`, `mid`, `senior`, `staff` |
+
+### 🧭 Prepare for a role
+
+A role path is an ordered list of labs towards one kind of job.
+
+```bash
+refault list --role devops                    # the path, and how far you are
+refault interview --role devops --level mid   # a round and a surprise lab from it
+```
+
+| `--role` | Path | Labs | Rounds that matter most |
+| --- | --- | ---: | --- |
+| `devops` | DevOps Engineer | 8 | troubleshooting, systems, incident story |
+| `sre` | Site Reliability Engineer | 8 | troubleshooting, design review, incident story |
+| `platform` | Platform Engineer | 8 | troubleshooting, design review, code change |
+| `voice` | Voice/VoIP Engineer | 1 | troubleshooting, systems, incident story |
+| `architect` | Solutions Architect | 5 | design review, systems, incident story |
+
+Without `--round`, the interview takes the path's round you have practised least at that level and that has something to ask. An incident story waits until you have passed a lab of the path. The Voice path has too few labs to prepare anybody, and says so. [What each path covers, and what is missing](docs/roles.md).
 
 Systems questions, design review and incident story run nothing and need no Docker. A systems question links the documentation behind it once you have answered. A design review gives you a system, numbers invented for the exercise and five questions. Its opening has to say what broke, so it gives away that lab's cause for a later troubleshooting interview.
 
@@ -101,16 +120,16 @@ What the checks measure and how you rate your own answers are never added into o
 | Lab | Focus | Level | ⏱️ Time | 💾 Memory |
 | --- | --- | --- | ---: | ---: |
 | [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | 🐧 Servers and containers | 🟢 Entry | 25 min | 100 MB |
-| [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟢 Entry | 30 min | 2000 MB |
-| [Slower with every deploy](labs/worse-after-every-deploy/BRIEF.md) | 🔁 Ansible | 🟢 Entry | 30 min | 600 MB |
+| [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) 🎤 🔑 | ☸️ Kubernetes | 🟢 Entry | 30 min | 2000 MB |
+| [Slower with every deploy](labs/worse-after-every-deploy/BRIEF.md) 🎤 | 🔁 Ansible | 🟢 Entry | 30 min | 600 MB |
 | [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 100 MB |
 | [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 200 MB |
-| [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) | 🏗️ OpenTofu (Terraform) | 🟡 Mid | 40 min | 900 MB |
-| [Down at every sale](labs/down-at-every-sale/BRIEF.md) 🔑 | ☸️ Kubernetes | 🟡 Mid | 45 min | 2000 MB |
-| [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) 🔑 | 🐙 Argo CD | 🟡 Mid | 45 min | 2000 MB |
-| [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) | 📨 Kafka and Python | 🟡 Mid | 45 min | 1300 MB |
-| [Cut off in mid-sentence](labs/cut-off-in-mid-sentence/BRIEF.md) | ☎️ SIP | 🔴 Senior | 60 min | 200 MB |
-| [Orders missing after the switch](labs/orders-missing-after-the-switch/BRIEF.md) | 🐘 PostgreSQL | 🔴 Senior | 60 min | 300 MB |
+| [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) 🎤 | 🏗️ OpenTofu (Terraform) | 🟡 Mid | 40 min | 900 MB |
+| [Down at every sale](labs/down-at-every-sale/BRIEF.md) 🎤 🔑 | ☸️ Kubernetes | 🟡 Mid | 45 min | 2000 MB |
+| [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) 🎤 🔑 | 🐙 Argo CD | 🟡 Mid | 45 min | 2000 MB |
+| [The queue that never shrinks](labs/the-queue-that-never-shrinks/BRIEF.md) 🎤 | 📨 Kafka and Python | 🟡 Mid | 45 min | 1300 MB |
+| [Cut off in mid-sentence](labs/cut-off-in-mid-sentence/BRIEF.md) 🎤 | ☎️ SIP | 🔴 Senior | 60 min | 200 MB |
+| [Orders missing after the switch](labs/orders-missing-after-the-switch/BRIEF.md) 🎤 | 🐘 PostgreSQL | 🔴 Senior | 60 min | 300 MB |
 
 ### 🐍 Python (4)
 
@@ -119,7 +138,7 @@ What the checks measure and how you rate your own answers are never added into o
 | [Busy, scan again](labs/small-transactions-empty-pool/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 400 MB |
 | [The blip that would not end](labs/retries-that-made-it-worse/BRIEF.md) 🎤 | 🟡 Mid | 45 min | 300 MB |
 | [The rollback made it worse](labs/the-rollback-made-it-worse/BRIEF.md) | 🔴 Senior | 50 min | 200 MB |
-| [Everyone signed out](labs/everyone-signed-out/BRIEF.md) | 🔴 Senior | 50 min | 200 MB |
+| [Everyone signed out](labs/everyone-signed-out/BRIEF.md) 🎤 | 🔴 Senior | 50 min | 200 MB |
 
 ### 🐹 Go (4)
 
@@ -133,7 +152,7 @@ What the checks measure and how you rate your own answers are never added into o
 
 | Lab | Focus | Level | ⏱️ Time | 💾 Memory |
 | --- | --- | --- | ---: | ---: |
-| [The same message, three times](labs/same-message-three-times/BRIEF.md) | 🪝 Webhooks | 🟡 Mid | 45 min | 200 MB |
+| [The same message, three times](labs/same-message-three-times/BRIEF.md) 🎤 | 🪝 Webhooks | 🟡 Mid | 45 min | 200 MB |
 
 ## 📦 Repository
 
@@ -152,7 +171,7 @@ What the checks measure and how you rate your own answers are never added into o
 | `interviews/` | Interview material that is not about one lab |
 | `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
 | `web/` | The website, in React and TypeScript |
-| `docs/` | [Roadmap](docs/ROADMAP.md) |
+| `docs/` | [Roadmap](docs/ROADMAP.md) and [role paths](docs/roles.md) |
 | `deploy/` | [How to deploy the website](deploy/README.md), and a Compose file for local preview |
 | `deployment-template/` | The production Compose template, rendered by Ansible |
 

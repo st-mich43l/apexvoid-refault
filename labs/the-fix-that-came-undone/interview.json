@@ -1,0 +1,545 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Wrenfield Museum sells timed tickets online. The shop runs on Kubernetes, and the team ships it through a Git repository that Argo CD watches. Last night nobody could buy a ticket, and an engineer fixed it shortly after two. This morning the fault is back, and nobody has touched anything. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "rebuilt",
+        "in-charge"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The fault is back and nobody touched anything. Where do you look?",
+          "followUps": [
+            "What would make you wake the engineer?"
+          ],
+          "examples": {
+            "notYet": "Repeats last night's fix straight away.",
+            "good": "Reads the night notes and compares what runs now with what the engineer set.",
+            "strong": "Confirms the symptom, reads the notes, then asks the cluster and the delivery tool what changed the setting and when."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why did the fault come back? What did you see that tells you so?",
+          "followUps": [
+            "Nobody touched it. Then what did?"
+          ],
+          "examples": {
+            "notYet": "Says the fix was wrong.",
+            "good": "Says Argo CD put back what is in Git, which still had the old address.",
+            "strong": "Adds that the fix was made only in the cluster, that automated sync with self-healing treats that as drift, and points to the record of it."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change to make it last?",
+          "followUps": [
+            "Why not turn automated sync off?"
+          ],
+          "examples": {
+            "notYet": "Set the address in the cluster again.",
+            "good": "Put the new address in the repository and saw it applied.",
+            "strong": "Committed the fix, saw the tool apply it, checked a ticket can be bought, and confirmed a rebuild from Git would still work."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should the team do the next time something cannot wait?",
+          "followUps": [
+            "How does that end?"
+          ],
+          "examples": {
+            "notYet": "Says to be quicker to commit.",
+            "good": "Pauses automated sync, fixes, then commits and turns it back on.",
+            "strong": "Writes a route that starts and ends clearly, refuses to end while Git lacks the change, and says when it may be used."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the engineer who was on call what happened.",
+          "followUps": [
+            "They say the fix worked. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Says they should have known.",
+            "good": "Says the fix worked and was then undone by the delivery tool.",
+            "strong": "Says their diagnosis was right and the route was missing, and asks them to help write it."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Wrenfield Museum sells timed tickets online. The shop runs on Kubernetes, and the team ships it through a Git repository that Argo CD watches. Last night nobody could buy a ticket, and an engineer fixed it shortly after two. This morning the fault is back, and nobody has touched anything.",
+      "checks": [
+        "rebuilt",
+        "in-charge",
+        "emergency",
+        "caught-up"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you find out who changed production when everyone says they did not?",
+          "followUps": [
+            "Which record settles it?"
+          ],
+          "examples": {
+            "notYet": "Asks around.",
+            "good": "Reads the Argo CD history and events.",
+            "strong": "Lines up the night notes, the sync history and the Git log, and reads which actor wrote the old value back."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why was a correct fix reverted, and why silently?",
+          "followUps": [
+            "Is the tool wrong?"
+          ],
+          "examples": {
+            "notYet": "Says Argo CD is broken.",
+            "good": "Says Git is the source of truth and the fix was not in it.",
+            "strong": "Explains self-healing as doing its job, that the gap was a fix beside the repository and no agreed way to make one."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through the lasting fix and the emergency route.",
+          "followUps": [
+            "What exactly does your route switch off?"
+          ],
+          "examples": {
+            "notYet": "Edits the cluster and disables sync.",
+            "good": "Commits the fix and writes start and end scripts around automated sync.",
+            "strong": "Scopes the pause, checks that cluster and repository agree before ending, fails loudly if not, and says what stays unprotected meanwhile."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What can the delivery tool not tell you about changes made by hand?",
+          "followUps": [
+            "How do you cover that?"
+          ],
+          "examples": {
+            "notYet": "Says synced means unchanged.",
+            "good": "Says extra settings it does not manage may stay while it shows synced.",
+            "strong": "Says it compares only what Git sets, so the route must also record what was done, and suggests a way to find extras."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Write the runbook entry in a few sentences.",
+          "followUps": [
+            "What must somebody half asleep not get wrong?"
+          ],
+          "examples": {
+            "notYet": "Writes the commands only.",
+            "good": "Says when to use it, the steps and how to close it.",
+            "strong": "Starts with when not to use it, gives start, note, commit, end, and names who is told that automation is paused."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Wrenfield Museum sells timed tickets online. The shop runs on Kubernetes, and the team ships it through a Git repository that Argo CD watches. Last night nobody could buy a ticket, and an engineer fixed it shortly after two. This morning the fault is back, and nobody has touched anything. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "rebuilt",
+        "in-charge",
+        "emergency",
+        "caught-up"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Tickets are down again this morning. What do you do first, and second?",
+          "followUps": [
+            "What do you tell the business?"
+          ],
+          "examples": {
+            "notYet": "Investigates for an hour first.",
+            "good": "Restores sales, then makes it last.",
+            "strong": "Restores quickly by a route that will not be reverted, states that it is temporary, commits it, and then finds how it was undone."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Argo CD and the engineer both did the right thing. Where is the fault?",
+          "followUps": [
+            "What would you change first?"
+          ],
+          "examples": {
+            "notYet": "Says the engineer's mistake.",
+            "good": "Says there was no safe way to act outside Git.",
+            "strong": "Frames it as two sources of truth at night with no rule between them, and a tool that corrects without telling anyone."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend keeping self-healing on.",
+          "followUps": [
+            "What argues for turning it off?"
+          ],
+          "examples": {
+            "notYet": "Says GitOps requires it.",
+            "good": "Says it stops quiet drift, and the route covers emergencies.",
+            "strong": "Weighs silent hand-made changes against silent reverts, adds notification on reverts, and states when a team might choose otherwise."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "Compare pausing sync with a sync window.",
+          "followUps": [
+            "Which would you choose for twenty teams?"
+          ],
+          "examples": {
+            "notYet": "Knows one only.",
+            "good": "Says both stop correction for a while.",
+            "strong": "Compares scope, who may do it, what it leaves changed afterwards, and how each is noticed if forgotten."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "What should change in how on-call works?",
+          "followUps": [
+            "How do you check it happens?"
+          ],
+          "examples": {
+            "notYet": "Adds a rule to commit fixes.",
+            "good": "Adds the route to on-call training and alerts on paused sync.",
+            "strong": "Makes the route practised, pauses expiring or alerted, handover must state them, and a drill proves it."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Wrenfield Museum sells timed tickets online. The shop runs on Kubernetes, and the team ships it through a Git repository that Argo CD watches. Last night nobody could buy a ticket, and an engineer fixed it shortly after two. This morning the fault is back, and nobody has touched anything. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "rebuilt",
+        "in-charge",
+        "emergency",
+        "caught-up"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other places where a fix can be silently undone?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Asks teams if they use GitOps.",
+            "good": "Lists applications with self-healing and no emergency route.",
+            "strong": "Includes every reconciler, configuration management and autoscalers too, and tests with a harmless hand-made change."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "Says an Argo CD setting.",
+            "good": "Says automation enforcing an old intent.",
+            "strong": "Names the class of controllers that reconcile to a stored intent, and the need for a visible, sanctioned way to change the intent fast."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for emergency changes, and what does it cost?",
+          "followUps": [
+            "How does a team with no time meet it?"
+          ],
+          "examples": {
+            "notYet": "Forbids manual changes.",
+            "good": "Requires a documented pause and reconcile route.",
+            "strong": "Sets outcomes: fast, visible, expiring, reconciled, with a shared implementation, and prices the practice time."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that the route still works?",
+          "followUps": [
+            "What if it is never used?"
+          ],
+          "examples": {
+            "notYet": "Assumes it does.",
+            "good": "Drills it.",
+            "strong": "Schedules drills with a pass mark, watches long pauses and reverted changes, and shows missing drills as failing."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to leadership why a fix can undo itself, and what you want to do.",
+          "followUps": [
+            "They ask why not remove the automation."
+          ],
+          "examples": {
+            "notYet": "Talks about controllers.",
+            "good": "Says automation protects consistency and needs an emergency door.",
+            "strong": "Puts it as lost sales for a night, explains what the automation prevents daily, and asks for a small, named piece of work."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Wrenfield Museum delivers its ticket shop with Argo CD. A fix made directly in the cluster at night was reverted by automated sync, because the repository still held the old value. Redesign how urgent changes are made so that they neither wait nor vanish, and tell me what you give up.",
+      "numbers": [
+        "About 30 changes a week reach production.",
+        "A reviewed change takes 20 minutes from commit to running.",
+        "Tickets worth a day's takings are sold each weekend hour.",
+        "One engineer is on call at night.",
+        "Syncing corrects a difference within a minute."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Who decides what production should look like, at noon and at two in the morning?",
+          "followUps": [
+            "What is out of scope?"
+          ],
+          "examples": {
+            "notYet": "Says whoever is on call.",
+            "good": "Says Git, with a named exception.",
+            "strong": "Defines the source of truth, the exception, who may invoke it and how it returns."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through an urgent change in your design.",
+          "followUps": [
+            "Where could it be undone?"
+          ],
+          "examples": {
+            "notYet": "Says change the cluster.",
+            "good": "Pause, change, commit, resume.",
+            "strong": "Gives each step with its check, makes the pause visible, and refuses to resume while they differ."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What can still go wrong?",
+          "followUps": [
+            "How would you notice?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Names a forgotten pause.",
+            "strong": "Names forgotten pauses, unmanaged extras and a broken Git server, and how each shows up."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does your design give up?",
+          "followUps": [
+            "Who agrees?"
+          ],
+          "examples": {
+            "notYet": "Says nothing.",
+            "good": "Says drift is not corrected while paused.",
+            "strong": "States what is unprotected, for how long, and why that is smaller than a fix reverted unseen."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you introduce it?",
+          "followUps": [
+            "How do you train people who were not there?"
+          ],
+          "examples": {
+            "notYet": "Sends an email.",
+            "good": "Writes a runbook and tries it.",
+            "strong": "Tries it on a harmless change with the on-call rota, adds alerts, and reviews the first real use."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Wrenfield Museum delivers its ticket shop with Argo CD. A fix made directly in the cluster at night was reverted by automated sync, because the repository still held the old value. Redesign how urgent changes are made so that they neither wait nor vanish, and tell me what you give up.",
+      "numbers": [
+        "About 30 changes a week reach production.",
+        "A reviewed change takes 20 minutes from commit to running.",
+        "Tickets worth a day's takings are sold each weekend hour.",
+        "One engineer is on call at night.",
+        "Syncing corrects a difference within a minute."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What properties must an emergency route have?",
+          "followUps": [
+            "Which matters most?"
+          ],
+          "examples": {
+            "notYet": "Says speed.",
+            "good": "Says fast and reversible.",
+            "strong": "Lists fast, scoped, visible, expiring and reconciled, ranks them, and shows where the current design lacked each."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign delivery so that urgent fixes neither wait nor vanish.",
+          "followUps": [
+            "What if Git is down?"
+          ],
+          "examples": {
+            "notYet": "Removes automation.",
+            "good": "Adds a fast commit path and a pause.",
+            "strong": "Offers a fast reviewed path as the normal way, a pause for when that cannot serve, and a stated answer when Git or the tool is unavailable."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Where does your design rely on memory?",
+          "followUps": [
+            "How would you remove it?"
+          ],
+          "examples": {
+            "notYet": "Says nowhere.",
+            "good": "Says ending the pause.",
+            "strong": "Finds them, ending, noting extras, telling others, and replaces each with expiry, alerts or checks."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare a fast path through Git with changing the cluster directly.",
+          "followUps": [
+            "When is each right?"
+          ],
+          "examples": {
+            "notYet": "Always the cluster.",
+            "good": "Git when it is quick enough.",
+            "strong": "Measures the real time of each, includes review at night, and sets the rule by impact and time."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it works before a bad night?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "Waits.",
+            "good": "Runs a drill.",
+            "strong": "Drills with a timed target, checks the refusal to end early, and records who could not complete it and why."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Wrenfield Museum delivers its ticket shop with Argo CD. A fix made directly in the cluster at night was reverted by automated sync, because the repository still held the old value. Redesign how urgent changes are made so that they neither wait nor vanish, and tell me what you give up.",
+      "numbers": [
+        "About 30 changes a week reach production.",
+        "A reviewed change takes 20 minutes from commit to running.",
+        "Tickets worth a day's takings are sold each weekend hour.",
+        "One engineer is on call at night.",
+        "Syncing corrects a difference within a minute."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Across teams, which controllers can overrule a person in an emergency?",
+          "followUps": [
+            "Which would you leave alone?"
+          ],
+          "examples": {
+            "notYet": "Argo CD only.",
+            "good": "Lists delivery tools and configuration management.",
+            "strong": "Maps every reconciler by what it can revert, and limits effort to where a revert would harm users."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would the platform give every team for emergencies?",
+          "followUps": [
+            "What stays theirs?"
+          ],
+          "examples": {
+            "notYet": "A document.",
+            "good": "A shared pause with alerts.",
+            "strong": "A shared, recorded, expiring pause with a check before resume, leaving the decision and the commit to teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could that shared route be abused or go wrong?",
+          "followUps": [
+            "How would you contain it?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "People use it to skip review.",
+            "strong": "Watches frequency, requires a reason, expires it, and treats routine use as a sign the normal path is too slow."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What does the standard cost and what does it buy?",
+          "followUps": [
+            "Who pays?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Practice time against reverted fixes.",
+            "strong": "Prices drills and platform work against hours of repeat outage and lost trust in the automation."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to use it instead of turning automation off.",
+          "followUps": [
+            "A team has already turned it off."
+          ],
+          "examples": {
+            "notYet": "Forbids it.",
+            "good": "Shows them the route.",
+            "strong": "Understands why they did, fixes that, makes the route easier than disabling, and makes disabled automation visible."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Tickets failed at night, were fixed, and failed again by morning with nobody touching anything.",
+    "found": "The fix was made in the cluster only, and the delivery tool put back what the repository said.",
+    "changed": "Committed the fix and wrote a way to pause automatic syncing that cannot end while the repository lacks the change.",
+    "next": "Alert when syncing is paused or a change is reverted, and practise the route."
+  }
+}

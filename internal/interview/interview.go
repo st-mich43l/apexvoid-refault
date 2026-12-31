@@ -94,6 +94,7 @@ type Record struct {
 	Level    string             `json:"level"`
 	Round    string             `json:"round"`
 	Lab      string             `json:"lab"`
+	Role     string             `json:"role,omitempty"` // The role path it was drawn from.
 	Seen     bool               `json:"seen,omitempty"` // Every lab had been passed, so this one was known.
 	Started  time.Time          `json:"started"`
 	Finished *time.Time         `json:"finished,omitempty"`

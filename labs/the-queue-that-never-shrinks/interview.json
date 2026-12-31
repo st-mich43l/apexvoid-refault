@@ -1,0 +1,773 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Marigold & Fern sells tea by post. The shop puts every order on a Kafka topic, and two senders take orders from it and ask the mail service to send each customer a confirmation. This morning some customers have had the same confirmation several times, while others who ordered hours ago have had nothing. Both senders are running, and mail is going out all the time. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "once",
+        "steady"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Restarts the senders.",
+            "good": "Reads the sender log and asks the mail service what customers received.",
+            "strong": "Compares what was sent with what was ordered, then asks Kafka how far the group has got."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why are some written to again and others not at all? What did you see that tells you so?",
+          "followUps": [
+            "Both senders are working hard. How can nothing move forward?"
+          ],
+          "examples": {
+            "notYet": "Says Kafka delivers duplicates.",
+            "good": "Says a batch takes too long, the group takes it away, and it starts again.",
+            "strong": "Adds that the work is done but never recorded, so the same orders are sent again and those behind them never get a turn."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change, and how did you try it?",
+          "followUps": [
+            "Why not simply add a third sender?"
+          ],
+          "examples": {
+            "notYet": "Added senders.",
+            "good": "Took smaller batches and made a repeat harmless.",
+            "strong": "Also killed a sender half way and slowed the mail service, and counted what each customer received."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have warned the team?",
+          "followUps": [
+            "Who should get it?"
+          ],
+          "examples": {
+            "notYet": "Says check the senders are running.",
+            "good": "Alerts when orders wait too long.",
+            "strong": "Alerts on how far behind the group is and on progress standing still, not only on processes."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell customer service what happened.",
+          "followUps": [
+            "They ask which customers to apologise to. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Talks about partitions.",
+            "good": "Says some got repeats and some are late, and when it will clear.",
+            "strong": "Says who was affected and how to find them, what is fixed, and what cannot be undone."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Marigold & Fern sells tea by post. The shop puts every order on a Kafka topic, and two senders take orders from it and ask the mail service to send each customer a confirmation. This morning some customers have had the same confirmation several times, while others who ordered hours ago have had nothing. Both senders are running, and mail is going out all the time.",
+      "checks": [
+        "once",
+        "steady",
+        "killed",
+        "joined"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you show what the consumer group is doing?",
+          "followUps": [
+            "What number tells you it is stuck?"
+          ],
+          "examples": {
+            "notYet": "Checks the containers are up.",
+            "good": "Describes the group: offsets, lag and members.",
+            "strong": "Watches lag and offsets over time with the rebalance messages in the sender log, and ties them to batch duration."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain the loop from the first poll to the duplicate email.",
+          "followUps": [
+            "What had to be recorded, and when?"
+          ],
+          "examples": {
+            "notYet": "Says rebalancing is bad.",
+            "good": "The batch outlasts the poll interval, the commit fails, the batch is redelivered.",
+            "strong": "Gives the numbers that collide, why more senders repeat the same loss, and why recording first would lose orders instead."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your fix, and one you rejected.",
+          "followUps": [
+            "What happens if a sender dies between sending and recording?"
+          ],
+          "examples": {
+            "notYet": "Raises the time limit.",
+            "good": "Smaller batches and an idempotency key per order.",
+            "strong": "Sizes the batch from the slow case against the limit, keys on the order, and rejects commit-first and a longer limit with reasons."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you watch in production?",
+          "followUps": [
+            "What value would page somebody?"
+          ],
+          "examples": {
+            "notYet": "Processor use.",
+            "good": "Lag and rebalances.",
+            "strong": "Watches the age of the oldest unsent order, batch duration against the limit, and duplicates the mail service refused."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to the mail service's owner what you now rely on.",
+          "followUps": [
+            "What if they forget keys after an hour?"
+          ],
+          "examples": {
+            "notYet": "Says nothing is needed.",
+            "good": "Says it relies on them ignoring a repeated key.",
+            "strong": "States how long keys must be remembered, what happens if not, and asks them to confirm it in writing."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Marigold & Fern sells tea by post. The shop puts every order on a Kafka topic, and two senders take orders from it and ask the mail service to send each customer a confirmation. This morning some customers have had the same confirmation several times, while others who ordered hours ago have had nothing. Both senders are running, and mail is going out all the time. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "once",
+        "steady",
+        "killed",
+        "joined"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Customers are getting repeats right now. What do you do first?",
+          "followUps": [
+            "What would stopping the senders cost?"
+          ],
+          "examples": {
+            "notYet": "Debugs while mail goes out.",
+            "good": "Stops the repeats before finding the cause.",
+            "strong": "Chooses between pausing and patching by customer harm, keeps offsets and logs, and says what is told to support."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Why does a system with two healthy senders make no progress?",
+          "followUps": [
+            "Which assumption was wrong?"
+          ],
+          "examples": {
+            "notYet": "Says the senders crashed.",
+            "good": "Says processing time exceeded the group's limit.",
+            "strong": "Names the hidden contract, batch time under poll interval, and how mail slowness broke it without any code change."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your choice of batch size, limit and commit point.",
+          "followUps": [
+            "When would you pause partitions instead?"
+          ],
+          "examples": {
+            "notYet": "Has no reason for the numbers.",
+            "good": "Derives them from send time and the slow case.",
+            "strong": "States what each number trades, repeats on crash against commit load, and what pausing would add in complexity."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you require of every consumer the team writes?",
+          "followUps": [
+            "How would you test it?"
+          ],
+          "examples": {
+            "notYet": "Says to set longer limits.",
+            "good": "Idempotent handling and lag alerts.",
+            "strong": "Requires safe repeats, a bounded batch time, a kill test and a slow-dependency test before release."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review. What do you want people to leave with?",
+          "followUps": [
+            "Someone says Kafka should deliver exactly once."
+          ],
+          "examples": {
+            "notYet": "Agrees and looks for a setting.",
+            "good": "Says delivery and sending mail cannot be one step.",
+            "strong": "Explains the gap plainly, moves the talk to making repeats harmless, and assigns the checks to owners."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Marigold & Fern sells tea by post. The shop puts every order on a Kafka topic, and two senders take orders from it and ask the mail service to send each customer a confirmation. This morning some customers have had the same confirmation several times, while others who ordered hours ago have had nothing. Both senders are running, and mail is going out all the time. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "once",
+        "steady",
+        "killed",
+        "joined"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How would you find other consumers one slow day away from this?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Reads each consumer.",
+            "good": "Lists consumers with batch time near the limit.",
+            "strong": "Gets batch durations and limits from metrics, tests the slow case where unknown, and ranks by effect on customers."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "A Kafka setting.",
+            "good": "Work redone because completion was not recorded in time.",
+            "strong": "Names leases and time limits everywhere, job locks and visibility timeouts, and the need for repeat-safe effects."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for consumers, and what does it cost?",
+          "followUps": [
+            "How does an old service meet it?"
+          ],
+          "examples": {
+            "notYet": "A fixed setting for all.",
+            "good": "Repeat-safe effects and lag alerts.",
+            "strong": "Sets outcomes, provides a library and a test, prices the key storage and migration, and allows dated exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year it still holds?",
+          "followUps": [
+            "What would you drop if nobody acted?"
+          ],
+          "examples": {
+            "notYet": "Code review.",
+            "good": "Lag and duplicate metrics.",
+            "strong": "Runs kill and slow tests in the pipeline, publishes batch time against limit, and names who acts."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Ask leadership for the time. What will you leave unfixed?",
+          "followUps": [
+            "They give you a tenth."
+          ],
+          "examples": {
+            "notYet": "Asks for everything.",
+            "good": "Ties it to customers written to twice or not at all.",
+            "strong": "Ranks the queues by customer harm, asks for a first result, and names the accepted risks and their owner."
+          }
+        }
+      ]
+    }
+  },
+  "codeChange": {
+    "entry": {
+      "opening": "Marigold & Fern sells tea by post. A Python sender takes orders from a Kafka topic and asks a mail service to confirm each one. You have not seen this code before. Customers get the same confirmation several times while others get nothing. Read it first, then change it.",
+      "checks": [
+        "once",
+        "steady"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the sender. What does it do with one batch, step by step?",
+          "followUps": [
+            "Where does the time go?"
+          ],
+          "examples": {
+            "notYet": "Says it sends email.",
+            "good": "Poll, send each, then commit.",
+            "strong": "Traces the batch, the commit at the end, and works out how long a full batch takes."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change.",
+          "followUps": [
+            "Why that batch size?"
+          ],
+          "examples": {
+            "notYet": "Changed numbers until it passed.",
+            "good": "Smaller batch and a key per order.",
+            "strong": "Explains each line, derives the size from the slow case, and says why the order number is the key."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know it works?",
+          "followUps": [
+            "What would the checks miss?"
+          ],
+          "examples": {
+            "notYet": "The checks passed.",
+            "good": "Killed a sender and counted messages.",
+            "strong": "Lists what was tried, slow, kill and join, and what was not."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could your change break?",
+          "followUps": [
+            "How would you notice?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "More commits.",
+            "strong": "Names commit load, the reliance on the mail service's keys, and how each would show."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain the change to the person who reviews it.",
+          "followUps": [
+            "They suggest committing first. What do you say?"
+          ],
+          "examples": {
+            "notYet": "Says it is fixed.",
+            "good": "Says what changed and why.",
+            "strong": "Gives the failure, the fix and why committing first trades repeats for losses."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Marigold & Fern sells tea by post. A Python sender takes orders from a Kafka topic and asks a mail service to confirm each one. You have not seen this code before. Customers get the same confirmation several times while others get nothing. Read it first, then change it.",
+      "checks": [
+        "once",
+        "steady",
+        "killed",
+        "joined"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What would you have stopped?",
+          "followUps": [
+            "Which setting and which code interact?"
+          ],
+          "examples": {
+            "notYet": "Style comments.",
+            "good": "The batch of 500 against a 10 second limit.",
+            "strong": "Finds that interaction and the missing key, and says why each looked reasonable when written."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your design and one you rejected.",
+          "followUps": [
+            "Would you move sending to another thread?"
+          ],
+          "examples": {
+            "notYet": "Has one idea.",
+            "good": "Compares a longer limit with smaller batches.",
+            "strong": "Compares batching, pausing and a longer limit by repeats, hang detection and complexity."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before release?",
+          "followUps": [
+            "What would make you roll back?"
+          ],
+          "examples": {
+            "notYet": "Tests pass.",
+            "good": "A slow mail test and a kill test.",
+            "strong": "Wants per-customer counts under kill and slowness, lag during a canary, and a rollback condition."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Throughput for safety.",
+            "strong": "States the commit cost and key dependency with the owners who must accept them."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of your change.",
+          "followUps": [
+            "What would a reader in a year need?"
+          ],
+          "examples": {
+            "notYet": "Says fixes duplicates.",
+            "good": "Says cause and fix.",
+            "strong": "Gives symptom, mechanism, numbers, tests run and the limit that remains."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Marigold & Fern sells tea by post. A Python sender takes orders from a Kafka topic and asks a mail service to confirm each one. You have not seen this code before. Customers get the same confirmation several times while others get nothing. Read it first, then change it.",
+      "checks": [
+        "once",
+        "steady",
+        "killed",
+        "joined"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the sender and its settings as if you own them from today.",
+          "followUps": [
+            "What else worries you?"
+          ],
+          "examples": {
+            "notYet": "Only the bug.",
+            "good": "The batch limit and missing idempotency.",
+            "strong": "Also looks at shutdown, commit failures, errors from the mail service and a message that always fails."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Which change is smallest, and which is right?",
+          "followUps": [
+            "When would you do the larger one?"
+          ],
+          "examples": {
+            "notYet": "Only one size of change.",
+            "good": "Settings now, structure later.",
+            "strong": "Ships the smallest safe change with its limit stated, and describes the larger with the trigger for it."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How would you test the timing in the pipeline?",
+          "followUps": [
+            "How do you keep that test honest?"
+          ],
+          "examples": {
+            "notYet": "Manually.",
+            "good": "A slow fake mail service.",
+            "strong": "Builds a slow and killable fake, asserts counts and progress, and keeps it fast and deterministic."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What happens to orders already being redone when you deploy?",
+          "followUps": [
+            "Who could receive one more copy?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Some may be repeated.",
+            "strong": "Explains that earlier sends had no key, estimates the repeats, and proposes how to limit them."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain to the mail team what you need from them.",
+          "followUps": [
+            "They cannot keep keys for long."
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Ignore repeated keys.",
+            "strong": "Gives the duration needed, the volume of keys, and a fallback if they cannot."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Marigold & Fern sends order confirmations from a Kafka topic. A batch took longer than a consumer may go without polling, so work was redone over and over, some customers were written to many times and others not at all. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "About 40,000 orders a day, with a morning peak of 3,000 an hour.",
+        "One email takes 50 ms, and 200 ms on a slow day.",
+        "A consumer may go 10 seconds without asking for more.",
+        "Two senders and six partitions.",
+        "The mail service remembers a key for 24 hours."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What must be true for a confirmation: at least once, at most once, or once?",
+          "followUps": [
+            "What can Kafka promise by itself?"
+          ],
+          "examples": {
+            "notYet": "Says once, Kafka does it.",
+            "good": "Says at least once with safe repeats.",
+            "strong": "Separates delivery from effect, says what is promised to customers and by which part."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through your design and where an order can be twice.",
+          "followUps": [
+            "Where is progress recorded?"
+          ],
+          "examples": {
+            "notYet": "Draws producers and consumers only.",
+            "good": "Small batches, commit after send, keys.",
+            "strong": "Marks each crash point, what repeats or is lost there, and what stops it."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "The mail service is four times slower. What happens?",
+          "followUps": [
+            "And if it is down for an hour?"
+          ],
+          "examples": {
+            "notYet": "Says more consumers.",
+            "good": "Batches still fit and lag grows.",
+            "strong": "Bounds batch time, shows lag growing without repeats, says when to pause and how it catches up."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "More commits and key storage.",
+            "strong": "States the throughput, the storage, the dependency on keys, and what happens when they expire."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you move to it with orders waiting?",
+          "followUps": [
+            "How do you avoid writing to people again?"
+          ],
+          "examples": {
+            "notYet": "Restarts everything.",
+            "good": "Deploys keys first.",
+            "strong": "Orders the steps, handles the backlog already sent without keys, and says how to verify."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Marigold & Fern sends order confirmations from a Kafka topic. A batch took longer than a consumer may go without polling, so work was redone over and over, some customers were written to many times and others not at all. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "About 40,000 orders a day, with a morning peak of 3,000 an hour.",
+        "One email takes 50 ms, and 200 ms on a slow day.",
+        "A consumer may go 10 seconds without asking for more.",
+        "Two senders and six partitions.",
+        "The mail service remembers a key for 24 hours."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Where should the duty not to repeat live?",
+          "followUps": [
+            "What if you do not own the mail service?"
+          ],
+          "examples": {
+            "notYet": "In Kafka.",
+            "good": "In the receiver of the effect.",
+            "strong": "Places it at the effect, and if that is not possible designs a send record and states the window that remains."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign it for ten times the orders.",
+          "followUps": [
+            "What limits you first?"
+          ],
+          "examples": {
+            "notYet": "Adds consumers.",
+            "good": "Adds partitions and consumers, keeps batches bounded.",
+            "strong": "Works from mail rate, partitions and batch time, keeps order per customer if needed, and protects the mail service."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Which failure does your design still not handle?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "None.",
+            "good": "A poisonous order blocking a partition.",
+            "strong": "Names poisonous messages, key expiry and lost producers, with a signal and an action for each."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Compare pausing partitions with small batches.",
+          "followUps": [
+            "When is pausing worth it?"
+          ],
+          "examples": {
+            "notYet": "Knows one.",
+            "good": "Pausing keeps polling during long work.",
+            "strong": "Compares complexity, rebalance behaviour and repeats, and chooses by how long one message can take."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it before customers do?",
+          "followUps": [
+            "What is the pass mark?"
+          ],
+          "examples": {
+            "notYet": "Watches production.",
+            "good": "Kills consumers in testing.",
+            "strong": "Runs kill, join and slow tests at real volume with counts per customer, and stated pass marks."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Marigold & Fern sends order confirmations from a Kafka topic. A batch took longer than a consumer may go without polling, so work was redone over and over, some customers were written to many times and others not at all. Redesign it so that this cannot happen again, and tell me what you give up.",
+      "numbers": [
+        "About 40,000 orders a day, with a morning peak of 3,000 an hour.",
+        "One email takes 50 ms, and 200 ms on a slow day.",
+        "A consumer may go 10 seconds without asking for more.",
+        "Two senders and six partitions.",
+        "The mail service remembers a key for 24 hours."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Which flows in a company need this care, and which do not?",
+          "followUps": [
+            "Who decides?"
+          ],
+          "examples": {
+            "notYet": "All.",
+            "good": "Those with effects on customers or money.",
+            "strong": "Classes flows by what a repeat or loss costs, and agrees it with the owners of those costs."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What would the platform provide to every consumer?",
+          "followUps": [
+            "What stays with the team?"
+          ],
+          "examples": {
+            "notYet": "A guide.",
+            "good": "A library with safe defaults.",
+            "strong": "Provides bounded batches, lag alerts and a key store, and leaves the meaning of a repeat with the team."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "How could the shared library fail many teams at once?",
+          "followUps": [
+            "How would you contain it?"
+          ],
+          "examples": {
+            "notYet": "It cannot.",
+            "good": "A bad default.",
+            "strong": "Plans staged upgrades, visible settings, an opt-out, and watches for rebalances across services."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "Kafka's own exactly-once features or repeat-safe effects?",
+          "followUps": [
+            "When would you choose the former?"
+          ],
+          "examples": {
+            "notYet": "Always the features.",
+            "good": "Features cover Kafka to Kafka, not email.",
+            "strong": "States what transactions cover, what they cost, and why effects outside Kafka still need keys."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get teams to adopt it.",
+          "followUps": [
+            "A team has never had an incident."
+          ],
+          "examples": {
+            "notYet": "Mandates it.",
+            "good": "Offers the library.",
+            "strong": "Makes it the easiest path, shows each team its own batch time against limit, and records accepted risk."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Some customers got the same confirmation several times while others waited hours, with both senders busy.",
+    "found": "A batch took longer than a sender may go without asking for more, so the group gave it away before it was recorded.",
+    "changed": "Took small batches and gave each email a key, so a repeat is ignored.",
+    "next": "Alert on the age of the oldest unsent order and test with a slow mail service."
+  }
+}

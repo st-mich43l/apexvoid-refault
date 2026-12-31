@@ -1,0 +1,773 @@
+{
+  "troubleshooting": {
+    "entry": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps: library, lunch, timetable and grades. At eight this morning pupils and teachers were signed out of several apps at once. Some signed in again and carried on. For others signing in again did not help. Nobody deployed anything. Look first, and tell me what you see as you go. Asking me for help is fine.",
+      "checks": [
+        "signed-in",
+        "trust"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Where would you look first, and what would you expect to find there?",
+          "followUps": [
+            "What would make you stop and ask a colleague?"
+          ],
+          "examples": {
+            "notYet": "Restarts the apps.",
+            "good": "Reads what an app refused and compares it with a fresh sign-in.",
+            "strong": "Compares a failing app with a working one, and reads what each token says about who signed it."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "In your own words, why are people signed out? What did you see that tells you so?",
+          "followUps": [
+            "Why does signing in again help in only some apps?"
+          ],
+          "examples": {
+            "notYet": "Says passwords are wrong.",
+            "good": "Says a key that tokens depend on is no longer published.",
+            "strong": "Adds that two apps are still signed for with that key, and that something removed it although it was marked."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What did you change to get people back in?",
+          "followUps": [
+            "Why not turn off the signature check?"
+          ],
+          "examples": {
+            "notYet": "Turned checking off.",
+            "good": "Published the key again and saw old sessions work.",
+            "strong": "Restored the same key from its history, tested that made-up tokens are still refused, and made the job respect what is in use."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What should have stopped or announced this?",
+          "followUps": [
+            "Who should get the warning?"
+          ],
+          "examples": {
+            "notYet": "Says watch the apps.",
+            "good": "Alerts on refused tokens and checks before removing keys.",
+            "strong": "Has the job refuse to remove a key in use, and alerts when refusals jump."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Tell the school office what happened.",
+          "followUps": [
+            "They ask whether accounts were broken into."
+          ],
+          "examples": {
+            "notYet": "Talks about keys and tokens only.",
+            "good": "Says a housekeeping job removed something still needed.",
+            "strong": "Says nobody got in who should not, what users will see now, and why it will not repeat tonight."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps: library, lunch, timetable and grades. At eight this morning pupils and teachers were signed out of several apps at once. Some signed in again and carried on. For others signing in again did not help. Nobody deployed anything.",
+      "checks": [
+        "signed-in",
+        "trust",
+        "work",
+        "needed"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "How do you work out what differs between the apps that recover and those that do not?",
+          "followUps": [
+            "What does the token header tell you?"
+          ],
+          "examples": {
+            "notYet": "Tries passwords.",
+            "good": "Decodes tokens and reads the published keys.",
+            "strong": "Lines up key ids in tokens, published keys and signing settings, and finds the history of the removal."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "Explain both symptoms with one chain of events.",
+          "followUps": [
+            "The service still had something. What?"
+          ],
+          "examples": {
+            "notYet": "Explains one.",
+            "good": "The key was unpublished while still used for signing.",
+            "strong": "Shows the private half remained, so the service kept signing what no app would accept, and why the job removed it."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Walk me through your repair and the change to the job.",
+          "followUps": [
+            "What does your job now check before removing?"
+          ],
+          "examples": {
+            "notYet": "Makes a new key.",
+            "good": "Republishes the old one and respects the mark and use.",
+            "strong": "Requires not marked, not named in signing and no unexpired token, and keeps retiring the rest."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "What would you watch from now on?",
+          "followUps": [
+            "How soon would you know?"
+          ],
+          "examples": {
+            "notYet": "Server uptime.",
+            "good": "Token refusals by key id.",
+            "strong": "Watches refusals by key and app, keys about to be removed with their last use, and the job's decisions."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to app owners what you need from them.",
+          "followUps": [
+            "Some cache keys for a day."
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Asks how long they cache.",
+            "strong": "Asks cache times and which keys they see, and explains how that sets the pace of rotation and repair."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps: library, lunch, timetable and grades. At eight this morning pupils and teachers were signed out of several apps at once. Some signed in again and carried on. For others signing in again did not help. Nobody deployed anything. Treat it as live: tell me what you would protect first.",
+      "checks": [
+        "signed-in",
+        "trust",
+        "work",
+        "needed"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "The whole school is locked out. What do you do first, and what do you refuse to do?",
+          "followUps": [
+            "Someone asks you to disable checks for an hour."
+          ],
+          "examples": {
+            "notYet": "Disables checks.",
+            "good": "Restores the key before investigating further.",
+            "strong": "Takes the reversible restore, stops tonight's job, refuses anything that lets strangers in, and says why."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "How did a correct safety mark fail to protect the key?",
+          "followUps": [
+            "What was the job's idea of unused?"
+          ],
+          "examples": {
+            "notYet": "Says someone forgot.",
+            "good": "The job looked only at age.",
+            "strong": "Names the gap between intent recorded and behaviour, and that age says nothing about use."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "Defend your definition of an unused key.",
+          "followUps": [
+            "What would still get past it?"
+          ],
+          "examples": {
+            "notYet": "Old means unused.",
+            "good": "Marked, signing and unexpired tokens.",
+            "strong": "States each condition and its source, adds reports from verifiers and a delay between unpublish and delete."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How should keys be rotated here?",
+          "followUps": [
+            "What happens when a key leaks?"
+          ],
+          "examples": {
+            "notYet": "Never.",
+            "good": "Publish new, switch, wait, retire.",
+            "strong": "Gives the stages with waits tied to token life and cache time, a reversible retire, and a separate emergency path."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Lead the review of this outage.",
+          "followUps": [
+            "Someone says the migration was the mistake."
+          ],
+          "examples": {
+            "notYet": "Agrees.",
+            "good": "Says the migration was fine; the job was blind to it.",
+            "strong": "Keeps both in view without blame and ends with checks that hold whatever the next migration is."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps: library, lunch, timetable and grades. At eight this morning pupils and teachers were signed out of several apps at once. Some signed in again and carried on. For others signing in again did not help. Nobody deployed anything. Fix it as you would any fault. Afterwards I want to hear what it says beyond this one system.",
+      "checks": [
+        "signed-in",
+        "trust",
+        "work",
+        "needed"
+      ],
+      "questions": [
+        {
+          "id": "first-look",
+          "skill": "investigation",
+          "prompt": "Which other automated jobs delete things that may be in use?",
+          "followUps": [
+            "Where would you not trust the answer?"
+          ],
+          "examples": {
+            "notYet": "Keys only.",
+            "good": "Lists cleanup jobs.",
+            "strong": "Finds deletion by age across keys, images, records and accounts, and asks each what proves disuse."
+          }
+        },
+        {
+          "id": "why",
+          "skill": "cause",
+          "prompt": "What is the general failure here?",
+          "followUps": [
+            "Where else would you expect it?"
+          ],
+          "examples": {
+            "notYet": "A key bug.",
+            "good": "Deleting by age.",
+            "strong": "Names trust distributed from one place, automation without a use check, and fast spread of removal."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "fix",
+          "prompt": "What standard would you set for automated deletion, and what does it cost?",
+          "followUps": [
+            "How does an old job meet it?"
+          ],
+          "examples": {
+            "notYet": "No automated deletion.",
+            "good": "Check use and be reversible.",
+            "strong": "Requires proof of disuse, a reversible stage, limits on how much at once, prices it and allows dated exceptions."
+          }
+        },
+        {
+          "id": "warning",
+          "skill": "prevention",
+          "prompt": "How would you know in a year that it holds?",
+          "followUps": [
+            "What if the check is never exercised?"
+          ],
+          "examples": {
+            "notYet": "Code review.",
+            "good": "Tests with a marked item.",
+            "strong": "Plants items that must survive and ones that must go, in each job's pipeline, and reviews failures."
+          }
+        },
+        {
+          "id": "tell",
+          "skill": "communication",
+          "prompt": "Explain to leadership why one job locked everyone out, and what you want.",
+          "followUps": [
+            "They ask why sign-in is one service."
+          ],
+          "examples": {
+            "notYet": "Talks cryptography.",
+            "good": "Says one trust point spreads mistakes fast.",
+            "strong": "Gives the benefit and the risk of one sign-in, asks for bounded safeguards and states the remaining risk."
+          }
+        }
+      ]
+    }
+  },
+  "codeChange": {
+    "entry": {
+      "opening": "Fernhollow Academy's sign-in service runs a Python job every night that retires old signing keys. This morning many people were signed out of apps, and some cannot sign in again. You have not seen this code before. Read it first, then repair today's damage and change it.",
+      "checks": [
+        "signed-in",
+        "trust"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the nightly job. What does it decide, and from what?",
+          "followUps": [
+            "What does it not look at?"
+          ],
+          "examples": {
+            "notYet": "Says it cleans up.",
+            "good": "Removes keys older than a limit.",
+            "strong": "Names the one input it uses and the facts in the data it ignores."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your change.",
+          "followUps": [
+            "Why those conditions?"
+          ],
+          "examples": {
+            "notYet": "Removed the job.",
+            "good": "Keeps marked and used keys.",
+            "strong": "Explains each condition and shows that an unused old key is still retired."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you know it works?",
+          "followUps": [
+            "What did you not try?"
+          ],
+          "examples": {
+            "notYet": "Checks passed.",
+            "good": "Ran it against marked and unused keys.",
+            "strong": "Lists cases tried, including a key with an unexpired token, and what remains."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What could your change break?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Keys may never go.",
+            "strong": "Names keys piling up and how a report would show why each is kept."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain your change to the reviewer.",
+          "followUps": [
+            "They ask why not delete the job."
+          ],
+          "examples": {
+            "notYet": "It is safer now.",
+            "good": "Old keys must be retired.",
+            "strong": "Gives why retiring matters, what the job now proves, and the limit of that proof."
+          }
+        }
+      ]
+    },
+    "mid": {
+      "opening": "Fernhollow Academy's sign-in service runs a Python job every night that retires old signing keys. This morning many people were signed out of apps, and some cannot sign in again. You have not seen this code before. Read it first, then repair today's damage and change it.",
+      "checks": [
+        "signed-in",
+        "trust",
+        "work",
+        "needed"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read it as a reviewer. What would you have stopped?",
+          "followUps": [
+            "Why did it pass review before?"
+          ],
+          "examples": {
+            "notYet": "Style.",
+            "good": "Deletion by age alone.",
+            "strong": "Sees age used as a stand-in for use, the ignored mark and no way to preview."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Walk me through your design and one you rejected.",
+          "followUps": [
+            "Would an allow list do?"
+          ],
+          "examples": {
+            "notYet": "One idea.",
+            "good": "Compares a mark with evidence of use.",
+            "strong": "Compares manual marks with facts from signing and issued tokens, and combines them."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "What evidence would you want before it runs tonight?",
+          "followUps": [
+            "What makes you stop it?"
+          ],
+          "examples": {
+            "notYet": "Tests pass.",
+            "good": "A dry run.",
+            "strong": "Wants a listing of decisions with reasons on real data, a canary key and a stop condition."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "What did you trade away?",
+          "followUps": [
+            "Who should agree?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Keys kept longer.",
+            "strong": "States exposure time for a leaked key and who accepts it."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Write the description of the change.",
+          "followUps": [
+            "What would a reader in a year need?"
+          ],
+          "examples": {
+            "notYet": "Says fixed job.",
+            "good": "Cause and conditions.",
+            "strong": "Gives the incident, the rule, how to override it and what it cannot know."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Fernhollow Academy's sign-in service runs a Python job every night that retires old signing keys. This morning many people were signed out of apps, and some cannot sign in again. You have not seen this code before. Read it first, then repair today's damage and change it.",
+      "checks": [
+        "signed-in",
+        "trust",
+        "work",
+        "needed"
+      ],
+      "questions": [
+        {
+          "id": "reading",
+          "skill": "reading",
+          "prompt": "Read the job and the repair as if you own them from today.",
+          "followUps": [
+            "What else worries you?"
+          ],
+          "examples": {
+            "notYet": "Only the bug.",
+            "good": "No dry run and no limit.",
+            "strong": "Also looks at partial writes, clocks, concurrent runs and how much one run may remove."
+          }
+        },
+        {
+          "id": "change",
+          "skill": "change",
+          "prompt": "Which change is smallest, and which is right?",
+          "followUps": [
+            "When would you do more?"
+          ],
+          "examples": {
+            "notYet": "One size.",
+            "good": "Checks now, staged removal later.",
+            "strong": "Ships the safe minimum and names the trigger for two-stage removal and verifier reports."
+          }
+        },
+        {
+          "id": "proof",
+          "skill": "proof",
+          "prompt": "How do you test a job whose mistake shows only in other systems?",
+          "followUps": [
+            "Which fake do you need?"
+          ],
+          "examples": {
+            "notYet": "Manually.",
+            "good": "Tokens signed by each key.",
+            "strong": "Tests with real verification against its output, including expiry edges."
+          }
+        },
+        {
+          "id": "risk",
+          "skill": "risk",
+          "prompt": "How do you make a wrong run cheap to undo?",
+          "followUps": [
+            "What must be kept?"
+          ],
+          "examples": {
+            "notYet": "Backups.",
+            "good": "Keep public halves.",
+            "strong": "Separates unpublish from delete, keeps history, limits per run and writes the restore command."
+          }
+        },
+        {
+          "id": "communication",
+          "skill": "communication",
+          "prompt": "Explain to app owners what they should report to you.",
+          "followUps": [
+            "They have no time."
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Which key ids they accept.",
+            "strong": "Asks for last-seen key ids, shows the small work and what you do without it."
+          }
+        }
+      ]
+    }
+  },
+  "designReview": {
+    "mid": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps. A nightly job stopped publishing a signing key that was still in use and marked to be kept, so apps refused sessions and some could not sign in again. Redesign how keys are kept and retired, and tell me what you give up.",
+      "numbers": [
+        "About 900 pupils and 80 staff.",
+        "Most sign in between 8:00 and 8:30.",
+        "A session lasts two weeks.",
+        "Apps keep a copy of the published keys for up to 5 minutes.",
+        "Housekeeping runs every night."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "Who trusts whom here, and for how long?",
+          "followUps": [
+            "What is out of scope?"
+          ],
+          "examples": {
+            "notYet": "Users trust the service.",
+            "good": "Apps trust published keys until cached copies expire.",
+            "strong": "Maps signer, publisher, verifiers, token life and cache time, and what each depends on."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Walk me through a safe key rotation.",
+          "followUps": [
+            "Where can you turn back?"
+          ],
+          "examples": {
+            "notYet": "Swap keys.",
+            "good": "Publish, switch, wait, retire.",
+            "strong": "Gives the waits and why, keeps retire reversible and checks use before delete."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "What else could sign everyone out?",
+          "followUps": [
+            "How would you see it?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Service down or wrong key published.",
+            "strong": "Lists publisher errors, clock trouble and bad configuration, with a signal for each."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "What did you give up?",
+          "followUps": [
+            "Who agrees?"
+          ],
+          "examples": {
+            "notYet": "Nothing.",
+            "good": "Keys live longer.",
+            "strong": "States how long a leaked key stays trusted under the design and the emergency answer."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you put it in place mid-migration?",
+          "followUps": [
+            "What comes first?"
+          ],
+          "examples": {
+            "notYet": "All at once.",
+            "good": "Protect the job first.",
+            "strong": "Stops unsafe removal, finishes the migration by app, then retires with checks."
+          }
+        }
+      ]
+    },
+    "senior": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps. A nightly job stopped publishing a signing key that was still in use and marked to be kept, so apps refused sessions and some could not sign in again. Redesign how keys are kept and retired, and tell me what you give up.",
+      "numbers": [
+        "About 900 pupils and 80 staff.",
+        "Most sign in between 8:00 and 8:30.",
+        "A session lasts two weeks.",
+        "Apps keep a copy of the published keys for up to 5 minutes.",
+        "Housekeeping runs every night."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What must survive the failure of the sign-in service itself?",
+          "followUps": [
+            "What may stop?"
+          ],
+          "examples": {
+            "notYet": "Everything.",
+            "good": "Existing sessions keep working.",
+            "strong": "Separates new sign-ins from existing ones and states targets for each."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "Redesign key management so removal cannot surprise anyone.",
+          "followUps": [
+            "Who can override?"
+          ],
+          "examples": {
+            "notYet": "Manual only.",
+            "good": "Stages and use checks.",
+            "strong": "Adds stated lifecycle per key, use evidence, two-stage removal, rate limits and a recorded override."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Weigh one sign-in service against one per app.",
+          "followUps": [
+            "What does each failure look like?"
+          ],
+          "examples": {
+            "notYet": "No view.",
+            "good": "One is simple and shared-fate.",
+            "strong": "Compares blast radius, user experience and operating cost and picks for a school."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "A key has leaked. Does your design cope?",
+          "followUps": [
+            "How fast, and what breaks?"
+          ],
+          "examples": {
+            "notYet": "Same process.",
+            "good": "Faster path that signs people out.",
+            "strong": "Defines an emergency revoke, what users see, how caches delay it and who decides."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "How do you prove it works?",
+          "followUps": [
+            "How often?"
+          ],
+          "examples": {
+            "notYet": "Waits.",
+            "good": "Rotates in testing.",
+            "strong": "Rehearses rotation and revocation on a schedule with pass marks and published results."
+          }
+        }
+      ]
+    },
+    "staff": {
+      "opening": "Fernhollow Academy has one sign-in service for four apps. A nightly job stopped publishing a signing key that was still in use and marked to be kept, so apps refused sessions and some could not sign in again. Redesign how keys are kept and retired, and tell me what you give up.",
+      "numbers": [
+        "About 900 pupils and 80 staff.",
+        "Most sign in between 8:00 and 8:30.",
+        "A session lasts two weeks.",
+        "Apps keep a copy of the published keys for up to 5 minutes.",
+        "Housekeeping runs every night."
+      ],
+      "questions": [
+        {
+          "id": "scope",
+          "skill": "scope",
+          "prompt": "What across the company depends on one point of trust?",
+          "followUps": [
+            "Which of them worry you?"
+          ],
+          "examples": {
+            "notYet": "Sign-in only.",
+            "good": "Certificates and keys too.",
+            "strong": "Lists shared trust roots, ranks by spread and recovery time."
+          }
+        },
+        {
+          "id": "design",
+          "skill": "design",
+          "prompt": "What identity standard would you set?",
+          "followUps": [
+            "What stays with app teams?"
+          ],
+          "examples": {
+            "notYet": "One library.",
+            "good": "Rotation and verification rules.",
+            "strong": "Sets lifecycle, cache limits and verification behaviour, provides them, and leaves session choices to teams."
+          }
+        },
+        {
+          "id": "failure",
+          "skill": "failure",
+          "prompt": "Build the key service or buy it?",
+          "followUps": [
+            "What would change your mind?"
+          ],
+          "examples": {
+            "notYet": "Build.",
+            "good": "Buy for most.",
+            "strong": "Weighs control and on-call skill against cost, and says what must be asked of a supplier."
+          }
+        },
+        {
+          "id": "trade-offs",
+          "skill": "trade-offs",
+          "prompt": "How can your safeguards themselves cause an outage?",
+          "followUps": [
+            "What then?"
+          ],
+          "examples": {
+            "notYet": "They cannot.",
+            "good": "A stuck rotation.",
+            "strong": "Sees that blocking removal can block urgent revocation, and designs the recorded override."
+          }
+        },
+        {
+          "id": "rollout",
+          "skill": "rollout",
+          "prompt": "Get it funded after the incident has been forgotten.",
+          "followUps": [
+            "They give you a tenth."
+          ],
+          "examples": {
+            "notYet": "Asks for all.",
+            "good": "Ties it to a morning of lockout.",
+            "strong": "Ranks by lost teaching and recovery time, asks for a first result and names accepted risks."
+          }
+        }
+      ]
+    }
+  },
+  "story": {
+    "saw": "Users were signed out of several apps at once, and signing in again helped only some.",
+    "found": "A nightly job stopped publishing a key that sessions and two apps' sign-ins still used, although it was marked to be kept.",
+    "changed": "Published the same key again from its history and made the job check the mark, the signing settings and unexpired tokens.",
+    "next": "Alert on refused tokens by key, and remove keys in two reversible steps."
+  }
+}

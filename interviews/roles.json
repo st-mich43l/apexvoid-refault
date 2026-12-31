@@ -1,0 +1,72 @@
+[
+  {
+    "id": "devops",
+    "name": "DevOps Engineer",
+    "why": "DevOps work is mostly keeping delivery and servers working: deployments, containers, infrastructure as code and the scheduled jobs around them.",
+    "rounds": ["troubleshooting", "systems", "incident-story"],
+    "labs": [
+      "tills-offline-at-midnight",
+      "worse-after-every-deploy",
+      "new-version-never-arrives",
+      "backups-that-never-ran",
+      "disk-that-filled-itself",
+      "a-small-tidy-up",
+      "the-fix-that-came-undone",
+      "down-at-every-sale"
+    ]
+  },
+  {
+    "id": "sre",
+    "name": "Site Reliability Engineer",
+    "why": "SRE interviews turn on how you restore a live service under load, what you would have alerted on and how you keep the failure from coming back.",
+    "rounds": ["troubleshooting", "design-review", "incident-story"],
+    "labs": [
+      "disk-that-filled-itself",
+      "backups-that-never-ran",
+      "small-transactions-empty-pool",
+      "retries-that-made-it-worse",
+      "down-at-every-sale",
+      "the-queue-that-never-shrinks",
+      "the-rollback-made-it-worse",
+      "orders-missing-after-the-switch"
+    ]
+  },
+  {
+    "id": "platform",
+    "name": "Platform Engineer",
+    "why": "Platform engineers own the paths other teams ship through, so these are failures of releases, automation and shared services.",
+    "rounds": ["troubleshooting", "design-review", "code-change"],
+    "labs": [
+      "worse-after-every-deploy",
+      "new-version-never-arrives",
+      "a-small-tidy-up",
+      "the-fix-that-came-undone",
+      "down-at-every-sale",
+      "everyone-signed-out",
+      "the-rollback-made-it-worse",
+      "the-address-book-went-blank"
+    ]
+  },
+  {
+    "id": "voice",
+    "name": "Voice/VoIP Engineer",
+    "why": "Voice work starts with reading a signalling trace and finding where the messages of a call really go.",
+    "rounds": ["troubleshooting", "systems", "incident-story"],
+    "labs": [
+      "cut-off-in-mid-sentence"
+    ]
+  },
+  {
+    "id": "architect",
+    "name": "Solutions Architect",
+    "why": "Architecture interviews ask what a design gives up, and each of these is a failure that a different design would have prevented.",
+    "rounds": ["design-review", "systems", "incident-story"],
+    "labs": [
+      "retries-that-made-it-worse",
+      "same-message-three-times",
+      "everyone-signed-out",
+      "the-address-book-went-blank",
+      "orders-missing-after-the-switch"
+    ]
+  }
+]
