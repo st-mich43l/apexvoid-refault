@@ -77,6 +77,29 @@ jobs:
       - run: go test -count=1 -v -run Cluster ./internal/cli
         env: { REFAULT_CLUSTER_TEST: "1" }
 
+  ui: # The screens of refault ui: the committed build, and a lab fixed in a browser.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The screens in the binary are the ones this source builds
+        run: |
+          cd web
+          npm ci
+          npm run build:ui
+          git add --all --intent-to-add ../internal/ui/dist
+          git diff --exit-code --stat ../internal/ui/dist
+      - name: A lab fixed in the browser, on real Docker
+        run: cd web && node --test --test-timeout=900000 test/ui.test.mjs
+        env: { SCREENSHOTS: "${{ runner.temp }}/screens" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: refault-ui-screens, path: "${{ runner.temp }}/screens", retention-days: 14 }
+
   web:
     runs-on: ubuntu-latest
     steps:
@@ -90,7 +113,7 @@ jobs:
       - name: The published files give no answers away, and every lab can be shared
         run: |
           docker compose -f deploy/compose.yaml cp web:/usr/share/nginx/html web/dist
-          node --test web/test/spoilers.test.mjs web/test/previews.test.mjs
+          node --test web/test/spoilers.test.mjs web/test/previews.test.mjs web/test/public.test.mjs
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: The website follows the same rules as the command line

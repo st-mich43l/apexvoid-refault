@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:ui": "tsc --noEmit && vite build -c vite.ui.config.ts",
     "preview": "vite preview",
     "og": "node scripts/og-images.mjs",
-    "test": "node --test test/rules.test.mjs test/spoilers.test.mjs test/previews.test.mjs",
+    "test": "node --test test/rules.test.mjs test/spoilers.test.mjs test/previews.test.mjs test/public.test.mjs",
     "test:pages": "node --test --test-concurrency=1 test/pages.test.mjs test/practice.test.mjs test/case.test.mjs"
   },
   "dependencies": {
