@@ -55,7 +55,15 @@
 .ui-work .problem { margin: 0 24px 12px; }
 .ui-work .problem .button { background: var(--graphite); color: #fff; }
 .ui-work .problem .button-secondary { background: transparent; color: var(--graphite); border-color: var(--graphite); }
-.editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; border-block: 1px solid var(--on-dark-rule); background: #101a20; color: var(--on-dark); padding: 14px 24px; font: 400 0.8125rem/1.65 var(--mono); tab-size: 4; white-space: pre; }
+.editor { flex: 1; min-height: 0; border-block: 1px solid var(--on-dark-rule); }
+.terminals { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.shell-list { list-style: none; margin: 0; padding: 0 24px 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.shell-list li { display: flex; border: 1px solid var(--on-dark-rule); border-radius: var(--radius-control); }
+.shell-list button { min-height: 32px; min-width: 32px; padding: 0 10px; border: 0; background: none; color: var(--on-dark-muted); font: 400 0.8125rem var(--mono); cursor: pointer; }
+.shell-list button[aria-current] { background: var(--on-dark); color: var(--graphite); font-weight: 600; }
+.shell-area { flex: 1; min-height: 0; padding: 8px 12px 4px 24px; border-top: 1px solid var(--on-dark-rule); background: #101a20; overflow: hidden; }
+.shell { height: 100%; }
+kbd { font: 400 0.8125rem var(--mono); }
 .desk-pane pre, .desk-pane p + p { margin-top: 10px; }
 .desk-pane > pre:first-child { margin-top: 0; }
 .desk-pane > p { max-width: 46rem; }
