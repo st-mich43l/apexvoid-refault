@@ -49,6 +49,9 @@ Manage it
   stop                 Stop the lab and keep your work
   reset [--yes]        Delete your edits and lab data, back to the broken state
   version              Print the version
+
+In your browser
+  ui [--no-open]       The lab on one page: brief, terminal, files and checks
 `
 
 type App struct {
@@ -107,6 +110,8 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.start(ctx, rest)
 	case "interview": // Separate from the learner's labs and their progress.
 		return a.interview(ctx, rest)
+	case "ui":
+		return a.ui(ctx, rest)
 	case "verify-lab": // For CI: proves the broken state fails and the fix passes.
 		return a.verify(ctx, rest)
 	}
@@ -485,8 +490,7 @@ func (a *App) solution(_ context.Context, l *lab.Lab, args []string) error {
 		return err
 	}
 	if !s.Passed() && !(len(args) > 0 && args[0] == "--yes") {
-		if !a.confirm("Your fix has not passed the checks. Seeing the reference now is recorded as \"" +
-			practice.SolvedAfterAnswer + "\". Continue?") {
+		if !a.confirm(runner.ConfirmSolution) {
 			fmt.Fprintln(a.Out, "Nothing shown.")
 			return nil
 		}
@@ -522,7 +526,7 @@ func (a *App) confirm(question string) bool {
 
 func (a *App) reset(ctx context.Context, l *lab.Lab, args []string) error {
 	if len(args) == 0 || args[0] != "--yes" {
-		if !a.confirm(fmt.Sprintf("This deletes your edits in %s and all lab data. Continue?", a.runner.Workspace(l.ID))) {
+		if !a.confirm(runner.ConfirmReset(a.runner.Workspace(l.ID))) {
 			fmt.Fprintln(a.Out, "Nothing changed.")
 			return nil
 		}

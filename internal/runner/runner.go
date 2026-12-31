@@ -100,6 +100,16 @@ func (r *Runner) Session(l *lab.Lab) (practice.Session, error) {
 	return practice.Session{Lab: l, Progress: p, Probe: r.Project(l).Probe}, nil
 }
 
+// ConfirmSolution is what a learner confirms to see the reference before the
+// checks have passed.
+const ConfirmSolution = "Your fix has not passed the checks. Seeing the reference now is recorded as \"" +
+	practice.SolvedAfterAnswer + "\". Continue?"
+
+// ConfirmReset is what a learner confirms before Reset.
+func ConfirmReset(workspace string) string {
+	return fmt.Sprintf("This deletes your edits in %s and all lab data. Continue?", workspace)
+}
+
 // Consent is what a learner agrees to before a lab with wide permissions runs.
 // The subject names the lab, or whatever stands for it.
 func Consent(subject string) string {

@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The screens of refault ui are embedded in the binary, so go install needs no Node.
+!internal/ui/dist/
 /refault
 *.exe
 .env

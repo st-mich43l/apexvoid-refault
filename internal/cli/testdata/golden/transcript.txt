@@ -26,6 +26,9 @@ Manage it
   stop                 Stop the lab and keep your work
   reset [--yes]        Delete your edits and lab data, back to the broken state
   version              Print the version
+
+In your browser
+  ui [--no-open]       The lab on one page: brief, terminal, files and checks
 $ refault version
 test
 $ refault nonsense

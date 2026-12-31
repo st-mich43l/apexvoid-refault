@@ -114,3 +114,48 @@ func lastLine(b []byte) string {
 	lines := strings.Split(strings.TrimSpace(string(b)), "\n")
 	return lines[len(lines)-1]
 }
+
+// Services lists the services of the lab, whether or not they run.
+func (p Project) Services(ctx context.Context) ([]string, error) {
+	return p.list(ctx, "config", "--services")
+}
+
+// Running lists the services that are running.
+func (p Project) Running(ctx context.Context) ([]string, error) {
+	return p.list(ctx, "ps", "--services", "--status", "running")
+}
+
+// Container returns the id of the running container of a service.
+func (p Project) Container(ctx context.Context, service string) (string, error) {
+	ids, err := p.list(ctx, "ps", "--quiet", "--status", "running", service)
+	if err != nil {
+		return "", err
+	}
+	if len(ids) == 0 {
+		return "", fmt.Errorf("%q is not running", service)
+	}
+	return ids[0], nil
+}
+
+// list runs a command that prints one item a line.
+func (p Project) list(ctx context.Context, args ...string) ([]string, error) {
+	var out, problems bytes.Buffer
+	c := p.command(ctx, args...)
+	c.Stdout, c.Stderr = &out, &problems
+	if err := c.Run(); err != nil {
+		return nil, fmt.Errorf("docker compose %s: %w\n%s", args[0], err, strings.TrimSpace(problems.String()))
+	}
+	return strings.Fields(out.String()), nil
+}
+
+// RecentLogs returns the last lines of the services, without colour.
+func (p Project) RecentLogs(ctx context.Context, lines int, services ...string) (string, error) {
+	var out bytes.Buffer
+	args := append([]string{"logs", "--no-color", "--tail", fmt.Sprint(lines)}, services...)
+	c := p.command(ctx, args...)
+	c.Stdout, c.Stderr = &out, &out
+	if err := c.Run(); err != nil {
+		return "", fmt.Errorf("could not read the logs: %w\n%s", err, strings.TrimSpace(out.String()))
+	}
+	return out.String(), nil
+}
