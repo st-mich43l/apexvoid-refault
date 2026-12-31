@@ -8,6 +8,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `internal/interview/testdata/web.json`, shared cases that hold the website's
+  rules to the command line's.
 - `docs/design/`: the design reference for the website and `refault ui`.
 - Roadmap milestones for the premium design and for interview practice at four levels.
 - `docs/ROADMAP.md`: the milestones to 1.0, with the rules and acceptance criteria for each.

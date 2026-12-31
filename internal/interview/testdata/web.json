@@ -1,0 +1,392 @@
+{
+  "about": "The rules that the command line and the website both follow. internal/interview and web/src/interview/rules.ts read this file in their tests.",
+  "levels": [
+    {
+      "id": "entry",
+      "name": "Entry",
+      "who": "First role, up to about two years"
+    },
+    {
+      "id": "mid",
+      "name": "Mid",
+      "who": "Owns services and joins on-call"
+    },
+    {
+      "id": "senior",
+      "name": "Senior",
+      "who": "Leads incidents"
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "who": "Sets direction across teams"
+    }
+  ],
+  "rounds": [
+    {
+      "id": "troubleshooting",
+      "name": "Troubleshooting",
+      "what": "Find and fix a live failure while you explain your thinking",
+      "minutes": 45,
+      "levels": [
+        "entry",
+        "mid",
+        "senior",
+        "staff"
+      ],
+      "skills": [
+        "investigation",
+        "cause",
+        "fix",
+        "prevention",
+        "communication"
+      ]
+    },
+    {
+      "id": "code-change",
+      "name": "Code change",
+      "what": "Read unfamiliar code, change it, and prove the change",
+      "minutes": 45,
+      "levels": [
+        "entry",
+        "mid",
+        "senior"
+      ],
+      "skills": [
+        "reading",
+        "change",
+        "proof",
+        "risk",
+        "communication"
+      ]
+    },
+    {
+      "id": "systems",
+      "name": "Systems questions",
+      "what": "Linux, networks, databases and containers, with follow-ups",
+      "minutes": 30,
+      "levels": [
+        "entry",
+        "mid",
+        "senior",
+        "staff"
+      ],
+      "skills": [
+        "linux",
+        "networks",
+        "databases",
+        "containers",
+        "observability"
+      ]
+    },
+    {
+      "id": "design-review",
+      "name": "Design review",
+      "what": "Redesign a system so that its outage cannot repeat",
+      "minutes": 45,
+      "levels": [
+        "mid",
+        "senior",
+        "staff"
+      ],
+      "skills": [
+        "scope",
+        "design",
+        "failure",
+        "trade-offs",
+        "rollout"
+      ]
+    },
+    {
+      "id": "incident-story",
+      "name": "Incident story",
+      "what": "Tell what happened, what you did and what you learned",
+      "minutes": 30,
+      "levels": [
+        "entry",
+        "mid",
+        "senior",
+        "staff"
+      ],
+      "skills": [
+        "saw",
+        "found",
+        "changed",
+        "next"
+      ]
+    }
+  ],
+  "clock": [
+    {
+      "name": "runs while the page is closed, and stops counting at the limit",
+      "steps": [
+        {
+          "at": 60,
+          "do": "tick"
+        },
+        {
+          "at": 5000,
+          "do": "tick"
+        }
+      ],
+      "used": 1800,
+      "left": 0,
+      "over": true,
+      "pauses": 0
+    },
+    {
+      "name": "a pause is not counted, and is recorded",
+      "steps": [
+        {
+          "at": 100,
+          "do": "pause",
+          "ok": true
+        },
+        {
+          "at": 400,
+          "do": "resume",
+          "ok": true
+        },
+        {
+          "at": 500,
+          "do": "tick"
+        }
+      ],
+      "used": 200,
+      "left": 1600,
+      "over": false,
+      "pauses": 1
+    },
+    {
+      "name": "a paused clock cannot be paused again",
+      "steps": [
+        {
+          "at": 10,
+          "do": "pause",
+          "ok": true
+        },
+        {
+          "at": 20,
+          "do": "pause",
+          "ok": false
+        }
+      ],
+      "used": 10,
+      "left": 1790,
+      "over": false,
+      "pauses": 1
+    },
+    {
+      "name": "a clock set back counts nothing",
+      "steps": [
+        {
+          "at": 100,
+          "do": "tick"
+        },
+        {
+          "at": 40,
+          "do": "tick"
+        }
+      ],
+      "used": 100,
+      "left": 1700,
+      "over": false,
+      "pauses": 0
+    },
+    {
+      "name": "after the time, resuming needs the choice to go on without the clock",
+      "steps": [
+        {
+          "at": 2000,
+          "do": "resume",
+          "ok": false
+        },
+        {
+          "at": 2000,
+          "do": "continue",
+          "ok": true
+        },
+        {
+          "at": 2300,
+          "do": "tick"
+        }
+      ],
+      "used": 2100,
+      "left": 0,
+      "over": false,
+      "pauses": 0
+    }
+  ],
+  "draw": [
+    {
+      "name": "one for each area, in the order of the areas, preferring those not asked",
+      "pool": [
+        {
+          "id": "n1",
+          "skill": "networks"
+        },
+        {
+          "id": "l1",
+          "skill": "linux"
+        },
+        {
+          "id": "l2",
+          "skill": "linux"
+        },
+        {
+          "id": "d1",
+          "skill": "databases"
+        },
+        {
+          "id": "o1",
+          "skill": "observability"
+        },
+        {
+          "id": "c1",
+          "skill": "containers"
+        }
+      ],
+      "asked": [
+        "l1",
+        "n1"
+      ],
+      "pick": 0,
+      "want": [
+        "l2",
+        "n1",
+        "d1",
+        "c1",
+        "o1"
+      ]
+    }
+  ],
+  "lab": [
+    {
+      "name": "one not practised",
+      "candidates": [
+        "a",
+        "b",
+        "c"
+      ],
+      "done": [
+        "a"
+      ],
+      "previous": "",
+      "pick": 0,
+      "want": "b",
+      "seen": false
+    },
+    {
+      "name": "not the last one again",
+      "candidates": [
+        "a",
+        "b"
+      ],
+      "done": [
+        "a",
+        "b"
+      ],
+      "previous": "a",
+      "pick": 0,
+      "want": "b",
+      "seen": true
+    },
+    {
+      "name": "the only one, even if it was last",
+      "candidates": [
+        "a"
+      ],
+      "done": [
+        "a"
+      ],
+      "previous": "a",
+      "pick": 0,
+      "want": "a",
+      "seen": true
+    }
+  ],
+  "report": {
+    "questions": [
+      {
+        "id": "q1",
+        "skill": "linux",
+        "examples": {
+          "notYet": "n1",
+          "good": "g1",
+          "strong": "s1"
+        }
+      },
+      {
+        "id": "q2",
+        "skill": "networks",
+        "examples": {
+          "notYet": "n2",
+          "good": "g2",
+          "strong": "s2"
+        }
+      },
+      {
+        "id": "q3",
+        "skill": "databases",
+        "examples": {
+          "notYet": "n3",
+          "good": "g3",
+          "strong": "s3"
+        }
+      },
+      {
+        "id": "q4",
+        "skill": "containers",
+        "examples": {
+          "notYet": "n4",
+          "good": "g4",
+          "strong": "s4"
+        }
+      },
+      {
+        "id": "q5",
+        "skill": "observability",
+        "examples": {
+          "notYet": "n5",
+          "good": "g5",
+          "strong": "s5"
+        }
+      }
+    ],
+    "answers": {
+      "q1": "not yet",
+      "q2": "good",
+      "q3": "strong",
+      "q4": ""
+    },
+    "want": [
+      {
+        "skill": "linux",
+        "answered": true,
+        "rating": "not yet",
+        "nextMark": "good",
+        "nextStep": "g1"
+      },
+      {
+        "skill": "networks",
+        "answered": true,
+        "rating": "good",
+        "nextMark": "strong",
+        "nextStep": "s2"
+      },
+      {
+        "skill": "databases",
+        "answered": true,
+        "rating": "strong"
+      },
+      {
+        "skill": "containers",
+        "answered": true
+      },
+      {
+        "skill": "observability",
+        "answered": false
+      }
+    ]
+  }
+}
