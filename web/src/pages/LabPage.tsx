@@ -13,7 +13,7 @@ import { TextLink } from "../ui/TextLink";
 type Step = { name: string; text: string; lines: string[] };
 
 const steps = (id: string): Step[] => [
-  { name: "Start", text: "Install the runner once, then start the lab.", lines: [INSTALL, `refault start ${id}`] },
+  { name: "Start", text: "With the runner installed as above, start the lab.", lines: [`refault start ${id}`] },
   { name: "Investigate", text: "Answer questions about what the running system shows.", lines: ["refault questions"] },
   { name: "Predict", text: "Write down the cause before you see any options.", lines: ['refault predict "what you think is wrong"'] },
   { name: "Diagnose", text: "Choose the cause with refault answer cause and an option. A wrong choice points you to evidence against it. When you are stuck, ask for a hint.", lines: ["refault hint"] },
@@ -46,10 +46,16 @@ export function LabPage({ lab }: { lab: Lab }) {
         <div className="actions" id="work">
           <Panel tone="graphite">
             <h2>Fix it on your computer</h2>
+            <div className="in-browser">
+              <h3>In your browser</h3>
+              <p>Install the runner once, then open it and start this lab. The brief, a terminal, your files and the checks are on one page.</p>
+              <CommandBlock lines={[INSTALL, "refault ui"]} />
+            </div>
+            <h3>Or with commands</h3>
             <RuledList items={steps(lab.id)} itemKey={(step) => step.name} className="steps">
               {(step) => (
                 <>
-                  <h3>{step.name}</h3>
+                  <h4>{step.name}</h4>
                   <p>{step.text}</p>
                   {step.lines.length > 0 && <CommandBlock lines={step.lines} />}
                 </>

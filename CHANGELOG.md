@@ -9,11 +9,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - `refault ui [--no-open]`: fix a lab in your browser, on your own computer. All
-  labs with their progress, then the brief and the six steps beside the files,
-  the logs and the checks, and a side-by-side comparison once the checks pass.
-  Saving never overwrites a file that changed on disk, and leaving with unsaved
-  edits asks first. It listens on `127.0.0.1` only, and no other website can
-  reach it. The terminal is not in the screens yet: use `refault shell`.
+  labs with their progress, then the brief and the six steps beside terminals in
+  the running system, the files, the logs and the checks, and a side-by-side
+  comparison once the checks pass. The editor has line numbers, search and
+  colours. Saving never overwrites a file that changed on disk, and leaving with
+  unsaved edits asks first. It listens on `127.0.0.1` only, and no other website
+  can reach it.
 - Investigate a case on the website, at `/labs/<id>/investigate`, with nothing to
   install: recorded output, logs and files of the real broken lab, the evidence
   questions, a prediction, the cause, and then the repair and the post-mortem.
@@ -133,6 +134,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The website and the README show `refault ui` as the first way to fix a lab,
+  and the commands as the second.
 - README: badges and icons, links to the website and documents, and the labs grouped
   by track with their level, time and memory.
 - CI verifies the labs in three jobs at once, so that its time limit still holds as
