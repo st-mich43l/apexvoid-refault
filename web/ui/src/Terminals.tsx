@@ -35,8 +35,11 @@ function create(service: string, leave: () => void, changed: () => void): Shell 
   term.loadAddon(fit);
   const shell: Shell = { id: ++made, service, host, term, fit, ended: false };
   const send = (data: string | Uint8Array<ArrayBuffer>) => shell.socket?.readyState === WebSocket.OPEN && shell.socket.send(data);
-  term.onData((data) => void send(new TextEncoder().encode(data)));
-  term.onBinary((data) => void send(Uint8Array.from(data, (c) => c.charCodeAt(0))));
+  // What is typed or pasted while the connection opens is kept, and sent in order.
+  const early: Uint8Array<ArrayBuffer>[] = [];
+  const type = (data: Uint8Array<ArrayBuffer>) => (shell.socket?.readyState === WebSocket.CONNECTING ? void early.push(data) : void send(data));
+  term.onData((data) => type(new TextEncoder().encode(data)));
+  term.onBinary((data) => type(Uint8Array.from(data, (c) => c.charCodeAt(0))));
   term.onResize(({ cols, rows }) => void send(JSON.stringify({ cols, rows })));
   term.attachCustomKeyEventHandler((event) => {
     if (!event.ctrlKey || !event.shiftKey) return true;
@@ -61,6 +64,7 @@ function create(service: string, leave: () => void, changed: () => void): Shell 
   shell.socket.onopen = () => {
     opened = true;
     void send(JSON.stringify({ cols: term.cols, rows: term.rows }));
+    early.splice(0).forEach(send); // After the size, so that the first command sees it.
   };
   shell.socket.onmessage = (event) => term.write(new Uint8Array(event.data as ArrayBuffer));
   shell.socket.onclose = () => {

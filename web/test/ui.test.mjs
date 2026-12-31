@@ -198,7 +198,8 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await tab.getByRole("combobox", { name: "Service" }).first().selectOption("db");
   await tab.getByRole("button", { name: "New terminal" }).click();
   await tab.getByRole("button", { name: "db 2", exact: true }).waitFor();
-  await screen(tab).getByText(/[#$]/).first().waitFor();
+  await screen(tab).getByText("pasted-2").waitFor({ state: "detached" }); // The new terminal is in place.
+  // Typed at once, perhaps before its connection is open: nothing may be lost.
   await type(tab, "echo in-$(cat /etc/hostname | wc -l)-db", "in-1-db");
   assert.notEqual(marked(LAB, "db"), "0");
   await tab.getByRole("button", { name: "Close terminal db 2" }).click();
