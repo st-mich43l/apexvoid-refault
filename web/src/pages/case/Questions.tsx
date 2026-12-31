@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { choices, marks } from "virtual:case";
 import type { Choices as ChoiceContent, Evidence } from "../../case/content";
+import { Answered, ChoiceForm, Hints, Step, ValueForm } from "../../case/parts";
 import * as rules from "../../case/rules";
 import type { Key, Progress, Sure } from "../../case/rules";
 import type { Lab } from "../../labs";
 import { Button } from "../../ui/Button";
-import { Choices } from "../../ui/Choices";
 import { Field } from "../../ui/Field";
 import { useLoaded } from "./CasePage";
 import { Review } from "./Review";
-import { Text } from "./Text";
+import { Text } from "../../case/Text";
 
 type Act = <T>(rule: (progress: Progress) => T) => T;
 
@@ -44,7 +44,10 @@ export function Questions({ lab, evidence, progress, act, children }: { lab: Lab
           <Step number={3} title="What is the cause?" done={causeDone} state={unlocked ? "" : "after your prediction"} closed={!unlocked}>
             {failed && <p role="alert">The options could not be loaded. Reload the page and try again.</p>}
             {cause && <Choice question={cause} progress={progress} act={act} />}
-            {more && !causeDone && <Hints hints={more.hints} progress={progress} act={act} />}
+            {more && !causeDone && (
+              // The later hints are about the repair, which happens on the learner's computer.
+              <Hints hints={more.hints.slice(0, progress.hintsUsed)} total={more.hints.length} onMore={() => act((one) => rules.hint(one, more.hints.length))} note="Hints are written for the running lab. Look for the same command in the evidence." />
+            )}
           </Step>
 
           <Step number={4} title="How would you catch it earlier?" done={prevention !== undefined && rules.settled(progress, prevention.id)} state={causeDone ? "" : "after the cause"} closed={!causeDone}>
@@ -59,63 +62,39 @@ export function Questions({ lab, evidence, progress, act, children }: { lab: Lab
   );
 }
 
-function Step({ number, title, done, state, closed = false, children }: { number: number; title: string; done: boolean; state: string; closed?: boolean; children: ReactNode }) {
-  return (
-    <div className={closed ? "step closed" : "step"}>
-      <div className="step-head">
-        <span className="step-number" aria-hidden="true">{number}</span>
-        <h2>{title}</h2>
-        <span className="muted">{done ? (state && state !== "saved" ? `${state}, done` : state || "done") : state}</span>
-      </div>
-      {!closed && <div className="step-body">{children}</div>}
-    </div>
-  );
-}
-
-/** Says what happened to the last answer. It is always there, so that a screen reader hears a change. */
-const Said = ({ children }: { children?: ReactNode }) => <div className="said" role="status">{children}</div>;
-
 function Value({ lab, question, progress, act }: { lab: string; question: { id: string; prompt: string }; progress: Progress; act: Act }) {
   const record = progress.answers[question.id];
   const settled = rules.settled(progress, question.id);
-  const [text, setText] = useState("");
   const [said, setSaid] = useState("");
   const [asked, setAsked] = useState(false); // The marks load with the first answer.
   const { value: keys, failed } = useLoaded<Key[]>(marks[lab], asked || settled);
   const key = keys?.find((one) => one.id === question.id);
-  const waiting = useRef(false);
+  const waiting = useRef("");
 
-  const mark = () => {
-    if (!key) return void ([waiting.current] = [true], setAsked(true));
-    waiting.current = false;
+  const mark = (text: string) => {
+    if (!key) return void ([waiting.current] = [text], setAsked(true));
+    waiting.current = "";
     const result = act((one) => rules.answer(one, key, text));
     if (result && !result.correct) setSaid(`“${text.trim()}” is not it. Look at the evidence again.`);
   };
   useEffect(() => {
-    if (key && waiting.current) mark();
+    if (key && waiting.current) mark(waiting.current);
   }, [key]);
 
   if (settled) {
     return (
-      <div className="answered">
-        <h3>{question.prompt}</h3>
-        <Said>
-          {key && (
-            <p><strong>{record.revealed ? "Shown" : "Right"}: {key.accept![0]}.</strong> <Text>{key.explanation}</Text></p>
-          )}
-        </Said>
-      </div>
+      <Answered prompt={question.prompt}>
+        {key && <p><strong>{record.revealed ? "Shown" : "Right"}: {key.accept![0]}.</strong> <Text>{key.explanation}</Text></p>}
+      </Answered>
     );
   }
   return (
-    <form className="value" onSubmit={(event) => { event.preventDefault(); if (text.trim()) mark(); }}>
-      <Field label={question.prompt}>{(props) => <input {...props} type="text" value={text} autoComplete="off" spellCheck={false} onChange={(event) => setText(event.target.value)} />}</Field>
-      <Said>{failed ? <p>The answer could not be checked. Reload the page and try again.</p> : said && <p>{said}</p>}</Said>
-      <div className="buttons">
-        <button type="submit" className="button" disabled={text.trim() === ""}>Answer</button>
-        {record && key && <Button tone="secondary" onClick={() => act((one) => rules.reveal(one, key))}>Show the answer</Button>}
-      </div>
-    </form>
+    <ValueForm
+      prompt={question.prompt}
+      said={failed ? <p>The answer could not be checked. Reload the page and try again.</p> : said && <p>{said}</p>}
+      onAnswer={mark}
+      reveal={record && key && <Button tone="secondary" onClick={() => act((one) => rules.reveal(one, key))}>Show the answer</Button>}
+    />
   );
 }
 
@@ -154,42 +133,23 @@ function Predict({ progress, act }: { progress: Progress; act: Act }) {
 }
 
 function Choice({ question, progress, act }: { question: Key & { prompt: string }; progress: Progress; act: Act }) {
-  const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState("");
   const record = progress.answers[question.id];
   if (rules.settled(progress, question.id)) {
     return (
-      <div className="answered">
-        <h3>{question.prompt}</h3>
-        <Said>
-          <p><strong>{record.revealed ? "Shown" : "Right"}: {question.options!.find((one) => one.correct)!.text}</strong></p>
-          <p><Text>{question.explanation}</Text></p>
-        </Said>
-      </div>
+      <Answered prompt={question.prompt}>
+        <p><strong>{record.revealed ? "Shown" : "Right"}: {question.options!.find((one) => one.correct)!.text}</strong></p>
+        <p><Text>{question.explanation}</Text></p>
+      </Answered>
     );
   }
   return (
-    <div className="choice-question">
-      <Choices legend={question.prompt} name={question.id} value={value} onChange={(next) => { setValue(next); setFeedback(""); }} options={question.options!.map((one) => ({ value: one.id, label: one.text }))} />
-      <Said>{feedback && <p><strong>Not that.</strong> <Text>{feedback}</Text></p>}</Said>
-      <div className="buttons">
-        <Button disabled={value === ""} onClick={() => setFeedback(act((one) => rules.answer(one, question, value))?.feedback ?? "")}>Answer</Button>
-        {record && <Button tone="secondary" onClick={() => act((one) => rules.reveal(one, question))}>Show the answer</Button>}
-      </div>
-    </div>
-  );
-}
-
-function Hints({ hints, progress, act }: { hints: string[]; progress: Progress; act: Act }) {
-  const used = progress.hintsUsed;
-  // The later hints are about the repair, which happens on the learner's computer.
-  return (
-    <div className="hints">
-      <div role="status">{used > 0 && <ol>{hints.slice(0, used).map((hint) => <li key={hint}><Text>{hint}</Text></li>)}</ol>}</div>
-      {used > 0 && <p className="muted">Hints are written for the running lab. Look for the same command in the evidence.</p>}
-      {used < hints.length
-        ? <Button tone="secondary" onClick={() => act((one) => rules.hint(one, hints.length))}>{used === 0 ? "Give me a hint" : `Another hint (${used} of ${hints.length} used)`}</Button>
-        : <p className="muted">There are no more hints.</p>}
-    </div>
+    <ChoiceForm
+      question={question}
+      said={feedback && <p><strong>Not that.</strong> <Text>{feedback}</Text></p>}
+      onChange={() => setFeedback("")}
+      onAnswer={(value) => setFeedback(act((one) => rules.answer(one, question, value))?.feedback ?? "")}
+      reveal={record && <Button tone="secondary" onClick={() => act((one) => rules.reveal(one, question))}>Show the answer</Button>}
+    />
   );
 }

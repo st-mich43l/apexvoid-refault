@@ -1,2 +1,5 @@
 # Scripts run inside Linux containers, and tests compare text byte for byte.
 * text=auto eol=lf
+
+# Built from web/ui by `npm run build:ui`, and checked by CI.
+internal/ui/dist/** linguist-generated=true

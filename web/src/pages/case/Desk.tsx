@@ -1,6 +1,7 @@
 import { marked } from "marked";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useRef, useState } from "react";
 import type { Evidence } from "../../case/content";
+import { Find, Lines } from "../../case/parts";
 import { briefFor, type Lab } from "../../labs";
 
 const BRIEF = "brief";
@@ -90,33 +91,4 @@ export function Desk({ lab, evidence, seen, onOpen }: { lab: Lab; evidence: Evid
       </div>
     </section>
   );
-}
-
-const matches = (line: string, wanted: string) => wanted !== "" && line.toLowerCase().includes(wanted.toLowerCase());
-
-function Find({ text, find, wanted, onChange }: { text: string; find: string; wanted: string; onChange: (text: string) => void }) {
-  const count = useMemo(() => text.split("\n").filter((line) => matches(line, wanted)).length, [text, wanted]);
-  return (
-    <div className="desk-find">
-      <label>Find <input type="search" value={find} onChange={(event) => onChange(event.target.value)} spellCheck={false} /></label>
-      <span role="status">{wanted === "" ? "" : count === 1 ? "1 line" : `${count} lines`}</span>
-    </div>
-  );
-}
-
-function Lines({ text, wanted, numbered }: { text: string; wanted: string; numbered: boolean }) {
-  const lines = useMemo(() => text.replace(/\n$/, "").split("\n"), [text]);
-  if (text.trim() === "") return <p className="desk-empty">{numbered ? "This file is empty." : "It printed nothing."}</p>;
-  return (
-    <pre className={numbered ? "numbered" : undefined}>
-      {lines.map((line, i) => (
-        <span key={i} className={matches(line, wanted) ? "line hit" : "line"}>{matches(line, wanted) ? <Marked line={line} wanted={wanted} /> : line}{"\n"}</span>
-      ))}
-    </pre>
-  );
-}
-
-function Marked({ line, wanted }: { line: string; wanted: string }) {
-  const at = line.toLowerCase().indexOf(wanted.toLowerCase());
-  return <>{line.slice(0, at)}<mark>{line.slice(at, at + wanted.length)}</mark>{line.slice(at + wanted.length)}</>;
 }

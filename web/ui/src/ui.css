@@ -1,0 +1,96 @@
+/* The screens of `refault ui`, after docs/design/interview-room.html. */
+.problem { padding: 14px 18px; border-radius: var(--radius-control); background: var(--signal); color: var(--graphite); display: grid; gap: 8px; justify-items: start; overflow-wrap: anywhere; }
+.problem code { font-weight: 600; }
+.problem :focus-visible { outline-color: var(--graphite); }
+.notices { display: grid; gap: 8px; padding: 12px var(--gutter) 0; }
+.facts { display: flex; flex-wrap: wrap; gap: 0 20px; color: var(--slate); font-size: 0.9375rem; }
+
+.ask-first { max-width: min(36rem, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--graphite); border-radius: var(--radius-panel); background: var(--paper); color: var(--graphite); }
+.ask-first::backdrop { background: rgba(23, 36, 44, 0.6); }
+.ask-first p { margin-bottom: 20px; overflow-wrap: anywhere; }
+
+.picker { padding-block: 32px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 40px; padding-block: 22px; }
+.pick > div:first-child { flex: 1 1 420px; min-width: 0; }
+.pick h2 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -0.015em; }
+.pick .progress { margin-top: 4px; font-size: 0.9375rem; font-weight: 600; }
+.pick .progress::first-letter { text-transform: uppercase; }
+.job { display: grid; gap: 10px; min-width: 0; }
+.job pre, .results pre { max-height: 320px; overflow: auto; padding: 14px 16px; border-radius: var(--radius-control); background: var(--graphite); color: var(--on-dark); font-size: 0.8125rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* A lab fills the window, and each side scrolls on its own, so that Check is always in view. */
+#root:has(.ui-page:not([hidden])) { height: 100vh; display: flex; flex-direction: column; }
+.ui-page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.ui-page[hidden] { display: none; }
+.ui-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 12px 28px; border-bottom: 1px solid var(--rule); }
+.ui-head h1 { flex: 1 1 260px; min-width: 0; font-size: 1.25rem; line-height: 1.3; font-stretch: 110%; letter-spacing: -0.015em; }
+.ui-head .wordmark { margin: 0; }
+.ui-head .button { min-height: 44px; padding-inline: 18px; }
+.ui-room { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); }
+.ui-side { min-width: 0; min-height: 0; overflow-y: auto; padding: 24px 28px 48px; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 20px; }
+.ui-side .lead { font-size: 1.0625rem; }
+.brief { border-block: 1px solid var(--rule); }
+.brief summary { min-height: 44px; padding-block: 10px; font-weight: 650; cursor: pointer; }
+.brief .prose { border-top: 0; padding: 0 0 18px; }
+.brief .prose h2 { margin-top: 1.4rem; font-size: 1.125rem; }
+.hints-title { margin-bottom: 8px; }
+.step > .hints { border-top: 0; padding-top: 0; }
+
+.ui-work { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--graphite); color: var(--on-dark); }
+.ui-work :focus-visible { outline-color: var(--signal); outline-offset: -3px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 0 28px; padding: 6px 24px 0; border-bottom: 1px solid var(--on-dark-rule); }
+.tabs button { min-height: 48px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--on-dark-muted); font: inherit; cursor: pointer; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--signal); color: #fff; font-weight: 600; }
+.panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.panel-body[hidden] { display: none; }
+.files { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tool-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 12px 24px; font-size: 0.9375rem; }
+.tool-row > .pick-one { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.tool-row .desk-find { margin: 0; }
+.ui-work select { flex: 1; min-width: 0; max-width: 26rem; min-height: 40px; padding: 6px 10px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--graphite); color: #fff; font: 400 0.875rem var(--mono); }
+.ui-work .button { min-height: 40px; padding-inline: 18px; background: var(--on-dark); color: var(--graphite); }
+.ui-work .button-secondary { background: transparent; color: var(--on-dark); border-color: var(--control); }
+.ui-work .button-signal { min-height: 48px; background: var(--signal); }
+.ui-work .button:disabled { background: transparent; border-color: var(--on-dark-rule); color: var(--on-dark-muted); cursor: default; }
+.ui-work .problem { margin: 0 24px 12px; }
+.ui-work .problem .button { background: var(--graphite); color: #fff; }
+.ui-work .problem .button-secondary { background: transparent; color: var(--graphite); border-color: var(--graphite); }
+.editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; border-block: 1px solid var(--on-dark-rule); background: #101a20; color: var(--on-dark); padding: 14px 24px; font: 400 0.8125rem/1.65 var(--mono); tab-size: 4; white-space: pre; }
+.desk-pane pre, .desk-pane p + p { margin-top: 10px; }
+.desk-pane > pre:first-child { margin-top: 0; }
+.desk-pane > p { max-width: 46rem; }
+.results { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--on-dark-rule); }
+.results li { padding: 12px 0; border-bottom: 1px solid var(--on-dark-rule); overflow-wrap: anywhere; }
+.results .failed strong { color: var(--signal); }
+.results pre { background: #101a20; }
+.ui-work .job pre { background: #101a20; }
+.ui-work .job { margin-bottom: 16px; }
+.check-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 14px 24px; border-top: 1px solid var(--on-dark-rule); background: var(--graphite); }
+.check-bar > div { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.check-bar .muted { color: var(--on-dark-muted); }
+
+.compare { padding-block: 28px 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 32px; }
+.compare-head h1 { font-size: 2rem; line-height: 1.15; }
+.compare section { min-width: 0; border-top: 1px solid var(--graphite); padding-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.compare h2 { font-size: 1.25rem; overflow-wrap: anywhere; }
+.compare .prose { border-top: 0; padding-top: 0; }
+.sides { overflow: auto; max-height: 70vh; background: var(--paper); border-radius: var(--radius-control); }
+.sides table { width: 100%; border-collapse: collapse; font: 400 0.8125rem/1.6 var(--mono); tab-size: 4; }
+.sides th { position: sticky; top: 0; background: var(--paper); border-bottom: 1px solid var(--rule); font: 650 0.875rem var(--sans); text-align: left; }
+.sides th, .sides td { width: 50%; min-width: 16rem; padding: 1px 12px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sides td + td, .sides th + th { border-left: 1px solid var(--rule); }
+.sides .removed { background: #f4dcd9; }
+.sides .added { background: #d5e8df; }
+
+@media (max-width: 900px) {
+  #root:has(.ui-page:not([hidden])) { height: auto; }
+  .ui-room { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .ui-side { overflow: visible; }
+  .ui-side, .ui-head { padding-inline: 16px; }
+  .ui-work { min-height: 70vh; }
+  .ui-work .panel-body { flex: none; height: 62vh; }
+  /* Check stays in reach while the page scrolls. */
+  .check-bar { position: fixed; inset: auto 0 0 0; padding-inline: 16px; }
+  .ui-page { padding-bottom: 92px; }
+}
