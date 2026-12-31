@@ -32,7 +32,7 @@ from pathlib import Path
 
 LABS = Path(__file__).resolve().parent.parent / "labs"
 PATIENCE = 200  # seconds to wait for what an exhibit has to show
-LINES = 200  # the most lines kept of one output, the last ones
+LINES = 200  # the most lines kept of one output that sets no tail, the last ones
 ESCAPES = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|\r")
 
 
@@ -75,26 +75,28 @@ class Lab:
 
     def output(self, exhibit):
         if "logs" in exhibit:
-            done = self.compose("logs", "--no-color", "--tail", str(exhibit["tail"]), exhibit["logs"])
+            # All of it, and shortened here, so that what is left out can be counted.
+            done = self.compose("logs", "--no-color", exhibit["logs"])
         else:
             done = self.execute(exhibit.get("service", self.lab["shell"]), exhibit["run"])
-        return ESCAPES.sub("", done.stdout).rstrip()
+        return shorten(ESCAPES.sub("", done.stdout).rstrip(), exhibit.get("tail", LINES))
 
     def record(self, exhibit, values):
         patterns = [exhibit["until"]] if "until" in exhibit else []
         patterns += [proof.replace("{value}", re.escape(values.get(question, ""))) for question, proof in exhibit.get("proves", {}).items()]
         end = time.monotonic() + PATIENCE
         while True:
-            text = self.output(exhibit)
-            missing = [pattern for pattern in patterns if not re.search(pattern, text, re.M)]
+            kept, left_out = self.output(exhibit)
+            # What proves an answer has to be in the part that is kept.
+            missing = [pattern for pattern in patterns if not re.search(pattern, kept, re.M)]
             if not missing or time.monotonic() > end:
-                return text, missing
+                return kept, left_out, missing
             time.sleep(1)
 
 
-def shorten(text):
+def shorten(text, most):
     lines = text.split("\n")
-    return "\n".join(lines[-LINES:]), max(0, len(lines) - LINES)
+    return "\n".join(lines[-most:]), max(0, len(lines) - most)
 
 
 def record(name):
@@ -108,15 +110,9 @@ def record(name):
         lab.compose("up", "--detach", "--wait", "--wait-timeout", "120")
         values, outputs = lab.probes(), {}
         for exhibit in lab.case["exhibits"]:
-            text, missing = lab.record(exhibit, values)
-            kept, left_out = shorten(text)
+            kept, left_out, missing = lab.record(exhibit, values)
             outputs[exhibit["id"]] = {"output": kept, "leftOut": left_out}
             problems += [f"{name}: {exhibit['id']} never showed /{pattern}/" for pattern in missing]
-            # What proves an answer has to be in the part that is kept.
-            if not missing and left_out:
-                for question, proof in exhibit.get("proves", {}).items():
-                    if not re.search(proof.replace("{value}", re.escape(values.get(question, ""))), kept, re.M):
-                        problems.append(f"{name}: {exhibit['id']} lost the answer to {question} when it was shortened")
         for question, proof in lab.case.get("fromFiles", {}).items():
             if not re.search(proof["match"], (lab.folder / "workspace" / proof["file"]).read_text(), re.M):
                 problems.append(f"{name}: {proof['file']} does not answer {question}")
