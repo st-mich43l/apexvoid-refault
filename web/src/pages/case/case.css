@@ -52,6 +52,8 @@
 .step { border-bottom: 1px solid var(--rule); padding-block: 20px; }
 .step-head { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: baseline; }
 .step-number { font-weight: 650; font-variant-numeric: tabular-nums; }
+.step-toggle { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; min-height: 32px; }
+.step-toggle[aria-expanded="false"]::after { content: " +"; }
 .step h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 620; font-stretch: 106%; letter-spacing: -0.01em; }
 .step.closed h2, .step.closed .step-number { color: var(--slate); font-weight: 500; }
 .step-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 0 4px 28px; }

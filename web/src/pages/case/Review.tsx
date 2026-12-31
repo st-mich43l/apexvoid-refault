@@ -11,7 +11,7 @@ import { CommandBlock } from "../../ui/CommandBlock";
 import { Panel } from "../../ui/Panel";
 import { useLoaded } from "./CasePage";
 import { SURE } from "./Questions";
-import { Text } from "./Text";
+import { Text } from "../../case/Text";
 
 const HEADLINE: Record<Outcome, string> = {
   investigated: "Investigated",
