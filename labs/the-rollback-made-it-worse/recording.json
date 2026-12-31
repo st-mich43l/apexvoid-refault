@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-31T04:25Z",
+  "recordedAt": "2026-12-31T09:40Z",
   "expected": {},
   "outputs": {
     "visitors": {
@@ -8,7 +8,7 @@
     },
     "platform": {
       "output": "platform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store",
-      "leftOut": 0
+      "leftOut": 27
     },
     "status": {
       "output": "100%  build 5e2d  v41",
