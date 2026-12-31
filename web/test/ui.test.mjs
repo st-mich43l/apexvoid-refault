@@ -1,7 +1,7 @@
-// Fixes a real lab in Google Chrome against `refault ui` and real Docker, as a
+// Fixes real labs in Google Chrome against `refault ui` and real Docker, as a
 // learner would. It builds the binary, uses a home folder of its own, and removes
-// the lab's containers and data afterwards. It starts and removes the Compose
-// project refault-backups-that-never-ran, so do not run it beside a real one.
+// each lab's containers and data afterwards. It refuses to run when a Compose
+// project it would use is already there.
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,9 +14,12 @@ import { check } from "./browser.mjs";
 
 const REPO = fileURLToPath(new URL("../..", import.meta.url));
 const LAB = "backups-that-never-ran";
-const PROJECT = `refault-${LAB}`;
-const lab = JSON.parse(readFileSync(join(REPO, "labs", LAB, "lab.json"), "utf8"));
-const file = (kind, name) => readFileSync(join(REPO, "labs", LAB, kind, name), "utf8");
+const GO_LAB = "up-and-down-every-minute";
+const CLUSTER_LAB = "new-version-never-arrives"; // Kubernetes, with wide permissions.
+const read = (id, ...path) => readFileSync(join(REPO, "labs", id, ...path), "utf8");
+const about = (id) => JSON.parse(read(id, "lab.json"));
+const lab = about(LAB);
+const file = (kind, name) => read(LAB, kind, name);
 
 const work = mkdtempSync(join(tmpdir(), "refault-ui-test-"));
 const home = join(work, "home");
@@ -56,10 +59,13 @@ async function visit(address) {
   return { context, tab, errors };
 }
 
-const compose = (...args) => execFileSync("docker", ["compose", "-p", PROJECT, "-f", join(home, "labs", LAB, "compose.yaml"), ...args], { encoding: "utf8" });
+const composeOf = (id, ...args) => execFileSync("docker", ["compose", "-p", `refault-${id}`, "-f", join(home, "labs", id, "compose.yaml"), ...args], { encoding: "utf8" });
+const compose = (...args) => composeOf(LAB, ...args);
 
 before(async () => {
-  assert.equal(execFileSync("docker", ["ps", "-aq", "--filter", `label=com.docker.compose.project=${PROJECT}`], { encoding: "utf8" }), "", `${PROJECT} already exists on this computer; this test would remove it`);
+  for (const id of [LAB, GO_LAB, CLUSTER_LAB]) {
+    assert.equal(execFileSync("docker", ["ps", "-aq", "--filter", `label=com.docker.compose.project=refault-${id}`], { encoding: "utf8" }), "", `refault-${id} already exists on this computer; this test would remove it`);
+  }
   execFileSync("go", ["build", "-o", binary, "./cmd/refault"], { cwd: REPO, stdio: "inherit" });
   browser = await chromium.launch({ channel: "chrome" });
 });
@@ -67,10 +73,12 @@ before(async () => {
 after(async () => {
   await browser?.close();
   for (const server of servers) server.kill("SIGINT");
-  try {
-    compose("down", "--volumes", "--remove-orphans");
-  } catch {
-    // Nothing was started.
+  for (const id of [LAB, GO_LAB, CLUSTER_LAB]) {
+    try {
+      composeOf(id, "down", "--volumes", "--remove-orphans");
+    } catch {
+      // Nothing was started.
+    }
   }
   rmSync(work, { recursive: true, force: true });
 });
@@ -89,6 +97,14 @@ async function checkInView(tab) {
   }
   await tab.setViewportSize(size);
 }
+/** Waits for something that the page cannot show. */
+async function until(done, otherwise) {
+  for (let i = 0; i < 40; i++) {
+    if (done()) return;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert.fail(otherwise);
+}
 const focusAgain = (tab) => tab.evaluate(() => window.dispatchEvent(new Event("focus")));
 
 async function choose(tab, question, option) {
@@ -97,10 +113,22 @@ async function choose(tab, question, option) {
   await tab.locator(".choice-question", { has: group }).getByRole("button", { name: "Answer", exact: true }).click();
 }
 
+const editorOf = (tab, name) => tab.getByRole("textbox", { name, exact: true });
+const textOf = (editor) => editor.evaluate((content) => [...content.querySelectorAll(".cm-line")].map((line) => line.textContent).join("\n"));
+
+/** Commands typed in the open terminal, and what it shows. */
+const screen = (tab) => tab.locator(".shell-area .xterm-rows");
+async function type(tab, command, shows) {
+  await tab.locator(".shell-area .xterm-screen").click();
+  await tab.keyboard.type(command);
+  await tab.keyboard.press("Enter");
+  await screen(tab).getByText(shows).first().waitFor();
+}
+const marked = (id, service) => composeOf(id, "exec", "-T", service, "sh", "-c", "grep -l REFAULT_TERMINAL= /proc/[0-9]*/environ 2>/dev/null | wc -l").trim();
+
 async function save(tab, name, content) {
   await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(name);
-  const editor = tab.getByRole("textbox", { name, exact: true });
-  await editor.fill(content);
+  await editorOf(tab, name).fill(content);
   await tab.getByRole("button", { name: "Save", exact: true }).click();
   await tab.getByText(`Saved ${name}.`).waitFor();
 }
@@ -132,6 +160,56 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await tab.getByRole("heading", { name: lab.title }).waitFor();
   await check(tab, "ui-2-room");
   await checkInView(tab);
+
+  // A terminal is open in the service the lab names.
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await screen(tab).getByText(/[#$]/).first().waitFor();
+  await type(tab, "ls /backups", /\.dump/);
+  await check(tab, "ui-2b-terminal");
+
+  // A keyboard user can get out of it.
+  await tab.keyboard.press("Control+Shift+Enter");
+  assert.equal(await tab.evaluate(() => document.activeElement.id), "shell-service");
+
+  // It follows the size of the page.
+  const size = async (label) => {
+    const shown = new RegExp(`${label}=(\\d+x\\d+)`); // Its own label, so that an older line cannot answer.
+    await type(tab, `clear; echo ${label}=$(stty size | tr ' ' x)`, shown);
+    return (await screen(tab).innerText()).match(shown)[1];
+  };
+  const wide = await size("wide");
+  await tab.setViewportSize({ width: 1000, height: 700 });
+  await tab.waitForTimeout(300);
+  assert.notEqual(await size("narrow"), wide);
+  await tab.setViewportSize({ width: 1360, height: 900 });
+
+  // Copy and paste.
+  await type(tab, "clear; echo copied-$((40+2))", "copied-42");
+  const word = await screen(tab).getByText("copied-42", { exact: true }).boundingBox();
+  await tab.mouse.dblclick(word.x + 5, word.y + word.height / 2); // xterm takes the mouse on a layer above its text.
+  await tab.keyboard.press("Control+Shift+C");
+  assert.equal(await tab.evaluate(() => navigator.clipboard.readText()), "copied-42");
+  await tab.evaluate(() => navigator.clipboard.writeText("echo pasted-$((1+1))"));
+  await tab.keyboard.press("Control+Shift+V");
+  await tab.keyboard.press("Enter");
+  await screen(tab).getByText("pasted-2").waitFor();
+
+  // More than one terminal, and closing one ends its shell.
+  await tab.getByRole("combobox", { name: "Service" }).first().selectOption("db");
+  await tab.getByRole("button", { name: "New terminal" }).click();
+  await tab.getByRole("button", { name: "db 2", exact: true }).waitFor();
+  await screen(tab).getByText(/[#$]/).first().waitFor();
+  await type(tab, "echo in-$(cat /etc/hostname | wc -l)-db", "in-1-db");
+  assert.notEqual(marked(LAB, "db"), "0");
+  await tab.getByRole("button", { name: "Close terminal db 2" }).click();
+  await until(() => marked(LAB, "db") === "0", "the closed terminal's shell still runs");
+
+  // Closing the browser's tab, here by loading the page again, ends the others.
+  assert.notEqual(marked(LAB, "backup"), "0");
+  await tab.reload({ waitUntil: "networkidle" });
+  await tab.getByRole("button", { name: "Check my fix" }).waitFor();
+  await tab.getByRole("button", { name: "backup 2", exact: true }).waitFor({ state: "detached" });
+  await until(() => marked(LAB, "backup") === "1", "the shell of the closed page still runs");
 
   // Investigate: a wrong value, then the one the running lab shows.
   const [, version, cause, prevention] = lab.questions;
@@ -170,8 +248,9 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await workTab(tab, "Files").click();
   const script = "backup/backup.sh";
   await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(script);
-  const editor = tab.getByRole("textbox", { name: script, exact: true });
-  const opened = await editor.inputValue();
+  const editor = editorOf(tab, script);
+  await editor.waitFor();
+  const opened = readFileSync(join(home, "labs", LAB, script), "utf8");
   await editor.fill(`${opened}# mine\n`);
   await check(tab, "ui-5-files");
   const onDisk = join(home, "labs", LAB, script);
@@ -181,27 +260,35 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   assert.equal(readFileSync(onDisk, "utf8"), `${opened}# theirs\n`, "a save overwrote a change on disk");
   await check(tab, "ui-6-changed");
   await tab.getByRole("button", { name: "Keep my version" }).click();
-  assert.equal(await editor.inputValue(), `${opened}# mine\n`);
+  assert.equal(await textOf(editor), `${opened}# mine\n`);
   await tab.getByRole("button", { name: "Save", exact: true }).click();
   await tab.getByText(`Saved ${script}.`).waitFor();
   assert.equal(readFileSync(onDisk, "utf8"), `${opened}# mine\n`);
   writeFileSync(onDisk, `${opened}# theirs again\n`);
   await focusAgain(tab);
   await tab.getByRole("button", { name: "Reload it" }).click();
-  await tab.waitForFunction((name) => document.querySelector(`textarea[aria-label="${name}"]`).value.endsWith("# theirs again\n"), script);
+  await editor.getByText("# theirs again").waitFor();
 
   // Leaving with unsaved edits asks first.
   await editor.fill("unsaved");
   const [asked] = await Promise.all([tab.waitForEvent("dialog"), tab.evaluate(() => void setTimeout(() => location.reload(), 100))]);
   assert.equal(asked.type(), "beforeunload");
   await asked.dismiss();
-  assert.equal(await editor.inputValue(), "unsaved");
+  assert.equal(await textOf(editor), "unsaved");
   // The list of labs is another screen, not leaving: the edit is still there after it.
   await tab.getByRole("link", { name: "All labs" }).click();
   await tab.getByRole("link", { name: "Open" }).click();
   await workTab(tab, "Files").click();
   await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(script);
-  assert.equal(await editor.inputValue(), "unsaved");
+  assert.equal(await textOf(editor), "unsaved");
+  // Searching and leaving the editor work from the keyboard.
+  await editor.click();
+  await tab.keyboard.press("Control+f");
+  await tab.locator(".cm-search").getByRole("textbox", { name: "Find" }).waitFor();
+  await tab.keyboard.press("Escape");
+  await tab.keyboard.press("Escape");
+  await tab.keyboard.press("Tab");
+  assert.equal(await tab.evaluate(() => document.activeElement.classList.contains("cm-content")), false, "Tab is trapped in the editor");
 
   // Fix it with the reference, one saved file at a time, and check.
   for (const name of ["backup/backup.sh", "backup/check_backup.sh", "backup/Dockerfile"]) await save(tab, name, file("solution", name));
@@ -228,6 +315,30 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   assert.equal(await ended, 0);
   assert.match(server.said, /Stopped `refault ui`\./);
 });
+
+for (const [id, names, wide] of [
+  [GO_LAB, ["app/main.go", "app/worker.go"], false],
+  [CLUSTER_LAB, ["manifests/shop.yaml", "manifests/release.sh"], true],
+]) {
+  test(`${id}: from start to a passed check with the reference fix`, { timeout: 900_000 }, async () => {
+    const { server, address } = await serve();
+    const { context, tab, errors } = await visit(address);
+    if (await tab.getByRole("link", { name: "All labs" }).isVisible()) await tab.getByRole("link", { name: "All labs" }).click();
+    await tab.getByRole("button", { name: `Start ${about(id).title}` }).click();
+    if (wide) await tab.getByRole("button", { name: "I agree, start it" }).click();
+    await tab.getByRole("heading", { name: about(id).title, level: 1 }).waitFor({ timeout: 600_000 });
+    await tab.getByRole("button", { name: "Check my fix" }).and(tab.locator(":enabled")).waitFor({ timeout: 600_000 });
+    await workTab(tab, "Files").click();
+    for (const name of names) await save(tab, name, read(id, "solution", name));
+    for (const name of names) assert.equal(readFileSync(join(home, "labs", id, name), "utf8"), read(id, "solution", name), `${name} was not saved as typed`);
+    await runCheck(tab);
+    await tab.getByRole("heading", { name: "Your fix passed. Compare it." }).waitFor({ timeout: 600_000 });
+    assert.deepEqual(errors, []);
+    await context.close();
+    server.kill("SIGINT");
+    composeOf(id, "down", "--volumes", "--remove-orphans");
+  });
+}
 
 test("without Docker, the page says so and what to do", async () => {
   const { address } = await serve({ DOCKER_HOST: "tcp://127.0.0.1:1", DOCKER_CONTEXT: "" });

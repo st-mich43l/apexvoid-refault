@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../src/ui/Button";
 import { get, put, Refused, why, type File } from "./api";
+import { Editor } from "./Editor";
 
 /** An opened file: what was on disk then, and what the learner has made of it. */
 type Buffer = { base: string; hash: string; text: string; disk?: File | null };
@@ -113,26 +114,11 @@ export function Files({ lab, workspace, shown, tick, onDirty }: { lab: string; w
         </div>
       )}
       {buffer ? (
-        <textarea
-          className="editor"
-          aria-label={name}
-          value={buffer.text}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoComplete="off"
-          wrap="off"
-          onChange={(event) => set(name, { text: event.target.value })}
-          onKeyDown={(event) => {
-            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-              event.preventDefault();
-              void save();
-            }
-          }}
-        />
+        <Editor key={`${name} ${buffer.text.includes("\r\n")}`} path={name} value={buffer.text} onChange={(text) => set(name, { text })} onSave={() => void save()} />
       ) : (
         <p className="desk-empty tool-row">{said || (names.length === 0 ? "There are no files yet." : "Loading the file.")}</p>
       )}
-      <p className="desk-note">Your files are in <code>{workspace}</code>.</p>
+      <p className="desk-note">Your files are in <code>{workspace}</code>. Search with <kbd>Ctrl+F</kbd>. Leave the editor with <kbd>Escape</kbd>, then <kbd>Tab</kbd>.</p>
     </div>
   );
 }

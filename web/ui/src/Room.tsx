@@ -8,6 +8,7 @@ import { Compare } from "./Compare";
 import { Files, forget } from "./Files";
 import { Logs } from "./Logs";
 import { Steps } from "./Steps";
+import { closeShells, Terminals } from "./Terminals";
 
 const TABS = ["Terminal", "Files", "Logs", "Checks"] as const;
 type Tab = (typeof TABS)[number];
@@ -16,7 +17,7 @@ type Tab = (typeof TABS)[number];
 export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job | null; tick: number; onJob: (job: Job) => void; onStart: (id: string) => void }) {
   const [lab, setLab] = useState<Lab>();
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("Files");
+  const [tab, setTab] = useState<Tab>("Terminal");
   const [dirty, setDirty] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ text: string; yes: string; then: () => void }>();
   const [comparison, setComparison] = useState<Comparison>();
@@ -83,6 +84,7 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
     const started = await action("/api/reset", { confirm: agreed });
     if (!started) return;
     forget(id);
+    closeShells(id);
     setGeneration((before) => before + 1);
     show("Checks");
     onJob(started);
@@ -137,11 +139,7 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
           <section className="ui-work" aria-label="The system">
             <Tabs tab={tab} onChoose={setTab} />
             <Panel name="Terminal" tab={tab}>
-              <div className="desk-pane" tabIndex={0} role="region" aria-label="Terminal">
-                <p>The terminal comes with the next version. Until then, open a shell from your own terminal:</p>
-                <pre>refault shell</pre>
-                <p>It opens a shell in <code>{lab.shell}</code>. Name another service after it: {lab.services.join(", ")}.</p>
-              </div>
+              <Terminals lab={id} services={lab.services} preferred={lab.shell} shown={tab === "Terminal" && comparison === undefined} running={running && !busy} />
             </Panel>
             <Panel name="Files" tab={tab}>
               <Files key={generation} lab={id} workspace={lab.workspace} shown={tab === "Files" && !busy} tick={tick} onDirty={setDirty} />

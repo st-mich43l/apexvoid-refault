@@ -33,6 +33,16 @@ Each lab rebuilds a failure from a public outage report, or a known failure desc
 
 ```bash
 go install github.com/st-mich43l/apexvoid-refault/cmd/refault@latest
+refault ui
+```
+
+🖥️ **`refault ui`** opens Refault in your browser, served by the program on your own computer. Choose a lab, and the brief and its six steps sit beside a terminal in the running system, your files, the logs and the checks. A passed check shows your files beside the reference. It listens on `127.0.0.1` only, and no other website can reach it. `--no-open` prints the address instead, and Ctrl+C stops the server and leaves the lab running.
+
+### ⌨️ Or with commands
+
+The same lab, from your own terminal and editor. Both record the same progress.
+
+```bash
 refault start backups-that-never-ran
 ```
 
@@ -173,7 +183,7 @@ What the checks measure and how you rate your own answers are never added into o
 | | |
 | --- | --- |
 | 🌐 **Website** | [refaultlab.apexvoid.net](https://refaultlab.apexvoid.net) |
-| 💻 **Runner** | Go, with no dependencies outside the standard library |
+| 💻 **Runner** | Go, with one library outside the standard library, for the WebSocket of `refault ui` |
 | 🖥️ **Site** | React and TypeScript, built with Vite |
 | 🐳 **Labs run on** | Docker with Compose, on your own machine: no cloud account |
 | ✅ **CI** | [Tests, every lab verified broken and fixed, and the website](.github/workflows/ci.yml), also every night |
@@ -183,8 +193,8 @@ What the checks measure and how you rate your own answers are never added into o
 | --- | --- |
 | `labs/` | One folder per lab |
 | `interviews/` | Interview material that is not about one lab, and the role paths |
-| `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
-| `web/` | The website, in React and TypeScript |
+| `cmd/`, `internal/` | The runner, in Go |
+| `web/` | The website, and in `web/ui` the screens of `refault ui`, in React and TypeScript |
 | `docs/` | [Roadmap](docs/ROADMAP.md) and [role paths](docs/roles.md) |
 | `deploy/` | [How to deploy the website](deploy/README.md), and a Compose file for local preview |
 | `deployment-template/` | The production Compose template, rendered by Ansible |

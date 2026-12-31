@@ -75,7 +75,10 @@ footer p { border-top: 1px solid var(--rule); padding-top: 32px; }
 .actions .steps { border-top-color: var(--on-dark-rule); }
 .actions .steps > li { padding-block: 20px; border-bottom-color: var(--on-dark-rule); }
 .actions .steps > li:last-child { border-bottom: 0; padding-bottom: 0; }
-.steps h3 { font-size: 1.0625rem; }
+.in-browser { margin-bottom: 32px; }
+.actions h3 { font-size: 1.1875rem; margin-bottom: 8px; }
+.in-browser p { margin-bottom: 8px; color: var(--on-dark-muted); }
+.steps h4 { margin: 0; font-size: 1.0625rem; }
 .steps p { margin: 4px 0 8px; color: var(--on-dark-muted); }
 .actions .table { border-top: 1px solid var(--graphite); }
 .actions .table th { width: 8.5rem; }
