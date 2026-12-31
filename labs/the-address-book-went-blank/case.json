@@ -1,0 +1,53 @@
+{
+  "files": [
+    "applier/main.go",
+    "applier/client.go",
+    "store/store.py"
+  ],
+  "exhibits": [
+    {
+      "id": "clients",
+      "title": "What the programs get",
+      "logs": "clients",
+      "tail": 40,
+      "until": "(?i)no address"
+    },
+    {
+      "id": "store",
+      "title": "Log of the store",
+      "logs": "store",
+      "tail": 100,
+      "proves": {
+        "plan": "\\b{value}\\b"
+      }
+    },
+    {
+      "id": "applier-a",
+      "title": "Log of worker a",
+      "logs": "applier-a",
+      "tail": 40,
+      "proves": {
+        "status": "404"
+      }
+    },
+    {
+      "id": "applier-b",
+      "title": "Log of worker b",
+      "logs": "applier-b",
+      "tail": 40
+    },
+    {
+      "id": "records",
+      "title": "What each name points at",
+      "run": "python3 -c \"import urllib.request; print(urllib.request.urlopen('http://store:8500/records').read().decode())\"",
+      "proves": {
+        "writer": "\"api\": \\{[^}]*\"by\": \"(?:applier-)?{value}\""
+      }
+    },
+    {
+      "id": "plans",
+      "title": "Plans that exist",
+      "run": "python3 -c \"import urllib.request; print(urllib.request.urlopen('http://store:8500/plans').read().decode())\""
+    }
+  ]
+}

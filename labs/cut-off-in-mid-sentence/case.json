@@ -1,0 +1,65 @@
+{
+  "files": [
+    "proxy/kamailio.cfg",
+    "desk/pbx.conf"
+  ],
+  "exhibits": [
+    {
+      "id": "desk",
+      "title": "Log of the desk",
+      "logs": "desk",
+      "tail": 100,
+      "until": "(?i)dropped by the desk"
+    },
+    {
+      "id": "customers",
+      "title": "What Farrowline customers notice",
+      "logs": "farrowline",
+      "tail": 100,
+      "until": "\\d"
+    },
+    {
+      "id": "customers-elmtel",
+      "title": "What Elmtel customers notice",
+      "logs": "elmtel",
+      "tail": 100,
+      "until": "\\d"
+    },
+    {
+      "id": "proxy",
+      "title": "Requests the proxy saw",
+      "logs": "proxy",
+      "tail": 100
+    },
+    {
+      "id": "call-elmtel",
+      "title": "Ring through Elmtel",
+      "run": "call elmtel --seconds 40"
+    },
+    {
+      "id": "call-farrowline",
+      "title": "Ring through Farrowline",
+      "run": "call farrowline",
+      "proves": {
+        "lasts": "\\b3[123]\\b"
+      }
+    },
+    {
+      "id": "trace-customer",
+      "title": "What the customer’s phone sent and received",
+      "run": "tail -n 160 /traces/farrowline.log",
+      "until": "ACK sip",
+      "proves": {
+        "missing": "\\bACK\\b"
+      }
+    },
+    {
+      "id": "trace-desk",
+      "title": "What the desk sent and received",
+      "run": "tail -n 160 /traces/desk.log",
+      "proves": {
+        "ends": "\\bBYE\\b"
+      }
+    }
+  ]
+}

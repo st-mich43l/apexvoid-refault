@@ -1,0 +1,70 @@
+{
+  "files": [
+    "failover/agent.py",
+    "db/east.conf",
+    "db/west.conf",
+    "db/schema.sql",
+    "repair/repair.py"
+  ],
+  "exhibits": [
+    {
+      "id": "failover",
+      "title": "Log of the failover service",
+      "logs": "failover",
+      "tail": 100,
+      "until": "(?i)told|could not tell"
+    },
+    {
+      "id": "shop-east",
+      "title": "Log of the East shop server",
+      "logs": "shop-east",
+      "tail": 25,
+      "proves": {
+        "shop-east": "db-east"
+      }
+    },
+    {
+      "id": "shop-west",
+      "title": "Log of the West shop server",
+      "logs": "shop-west",
+      "tail": 25
+    },
+    {
+      "id": "role-east",
+      "title": "Ask db-east for its role",
+      "run": "psql -h db-east -U postgres shop -c 'SELECT pg_is_in_recovery()'",
+      "proves": {
+        "east-recovery": "^\\s*f\\s*$"
+      }
+    },
+    {
+      "id": "role-west",
+      "title": "Ask db-west for its role",
+      "run": "psql -h db-west -U postgres shop -c 'SELECT pg_is_in_recovery()'",
+      "proves": {
+        "west-recovery": "^\\s*f\\s*$"
+      }
+    },
+    {
+      "id": "orders-east",
+      "title": "Newest orders in db-east",
+      "run": "psql -h db-east -U postgres shop -c 'SELECT number, reference, item, taken_at::time(0) FROM orders ORDER BY taken_at DESC LIMIT 12'"
+    },
+    {
+      "id": "orders-west",
+      "title": "Newest orders in db-west",
+      "run": "psql -h db-west -U postgres shop -c 'SELECT number, reference, item, taken_at::time(0) FROM orders ORDER BY taken_at DESC LIMIT 12'"
+    },
+    {
+      "id": "receipts",
+      "title": "Newest receipts",
+      "run": "tail -n 12 /receipts/receipts.jsonl"
+    },
+    {
+      "id": "db-west",
+      "title": "Log of db-west",
+      "logs": "db-west",
+      "tail": 30
+    }
+  ]
+}

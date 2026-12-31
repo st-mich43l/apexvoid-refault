@@ -1,0 +1,79 @@
+{
+  "files": [
+    "signin/server.py",
+    "signin/signing.json",
+    "apps/app.py",
+    "apps/check_token.py",
+    "jobs/nightly.py",
+    "jobs/repair.py"
+  ],
+  "exhibits": [
+    {
+      "id": "desk",
+      "title": "People trying to get in",
+      "logs": "desk",
+      "tail": 100,
+      "until": "(?i)library"
+    },
+    {
+      "id": "library",
+      "title": "What the library refused",
+      "logs": "library",
+      "tail": 30
+    },
+    {
+      "id": "visit-library",
+      "title": "Open the library with last week’s session",
+      "run": "visit library",
+      "proves": {
+        "refused": "sk-4f1a"
+      }
+    },
+    {
+      "id": "visit-library-again",
+      "title": "Open the library after signing in",
+      "run": "visit library --sign-in"
+    },
+    {
+      "id": "visit-lunch-again",
+      "title": "Open lunch after signing in",
+      "run": "visit lunch --sign-in",
+      "proves": {
+        "still": "SIGNED OUT"
+      }
+    },
+    {
+      "id": "visit-timetable-again",
+      "title": "Open the timetable after signing in",
+      "run": "visit timetable --sign-in"
+    },
+    {
+      "id": "visit-grades-again",
+      "title": "Open grades after signing in",
+      "run": "visit grades --sign-in"
+    },
+    {
+      "id": "keys",
+      "title": "Keys the sign-in service publishes",
+      "run": "python -c \"import urllib.request; print(urllib.request.urlopen('http://signin:8000/keys').read().decode())\"",
+      "proves": {
+        "published": "sk-9c27"
+      }
+    },
+    {
+      "id": "history",
+      "title": "Key history",
+      "run": "cat /data/keys-history.json"
+    },
+    {
+      "id": "nightly-log",
+      "title": "Log of the nightly job",
+      "run": "cat /data/nightly.log"
+    },
+    {
+      "id": "data",
+      "title": "Files in /data",
+      "run": "ls -l /data"
+    }
+  ]
+}

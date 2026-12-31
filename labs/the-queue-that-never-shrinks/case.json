@@ -1,0 +1,56 @@
+{
+  "files": [
+    "sender/sender.py",
+    "sender/settings.py",
+    "sender/MAIL.md"
+  ],
+  "fromFiles": {
+    "batch": {
+      "file": "sender/settings.py",
+      "match": "BATCH_SIZE = 500"
+    }
+  },
+  "exhibits": [
+    {
+      "id": "sender",
+      "title": "What the senders do",
+      "logs": "sender",
+      "tail": 100,
+      "until": "(?s)could not record it.*could not record it"
+    },
+    {
+      "id": "orders",
+      "title": "New orders",
+      "logs": "orders",
+      "tail": 20
+    },
+    {
+      "id": "mail",
+      "title": "Log of the mail service",
+      "logs": "mail",
+      "tail": 20
+    },
+    {
+      "id": "stats",
+      "title": "What customers received",
+      "run": "wget -qO- mail:8000/stats",
+      "until": "\"more_than_once\": [1-9]",
+      "proves": {
+        "each": "\"milliseconds_each\": 50"
+      }
+    },
+    {
+      "id": "group",
+      "title": "The confirmations group",
+      "run": "/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server localhost:9092 --describe --group confirmations",
+      "proves": {
+        "recorded": "orders\\s+\\d+\\s+-\\s"
+      }
+    },
+    {
+      "id": "topics",
+      "title": "Topics",
+      "run": "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --describe --topic orders"
+    }
+  ]
+}

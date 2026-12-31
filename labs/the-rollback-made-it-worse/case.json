@@ -1,0 +1,61 @@
+{
+  "files": [
+    "live/deploy.log",
+    "live/routes.json",
+    "deploy/deploy.py",
+    "deploy/registry.py",
+    "platform/platform.py"
+  ],
+  "fromFiles": {
+    "parameter": {
+      "file": "platform/platform.py",
+      "match": "environment"
+    }
+  },
+  "exhibits": [
+    {
+      "id": "visitors",
+      "title": "What visitors get",
+      "logs": "visitors",
+      "tail": 25,
+      "until": "\\w"
+    },
+    {
+      "id": "platform",
+      "title": "Log of the platform",
+      "logs": "platform",
+      "tail": 25
+    },
+    {
+      "id": "status",
+      "title": "Where the traffic goes",
+      "run": "python deploy.py status",
+      "proves": {
+        "serving": "100%\\s+build 5e2d"
+      }
+    },
+    {
+      "id": "builds",
+      "title": "Builds the tool sees",
+      "run": "python deploy.py builds"
+    },
+    {
+      "id": "platform-builds",
+      "title": "What the platform says about its builds",
+      "run": "python -c \"import json, urllib.request; print(json.dumps(json.load(urllib.request.urlopen('http://platform:8000/builds')), indent=1))\"",
+      "proves": {
+        "environment": "staging"
+      }
+    },
+    {
+      "id": "ping-5e2d",
+      "title": "Ask build 5e2d if it can serve",
+      "run": "wget -qO- http://platform:8000/builds/5e2d/ping"
+    },
+    {
+      "id": "ping-c07a",
+      "title": "Ask build c07a if it can serve",
+      "run": "wget -qO- http://platform:8000/builds/c07a/ping"
+    }
+  ]
+}

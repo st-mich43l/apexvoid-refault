@@ -1,0 +1,55 @@
+{
+  "files": [
+    "gateway/run.sh",
+    "gateway/main.go",
+    "gateway/rules.go",
+    "publisher/publish.sh"
+  ],
+  "exhibits": [
+    {
+      "id": "gateway",
+      "title": "Log of the gateway",
+      "logs": "gateway",
+      "tail": 100,
+      "until": "(?s)panic.*panic",
+      "proves": {
+        "room": "\\b200\\b"
+      }
+    },
+    {
+      "id": "riders",
+      "title": "What riders see",
+      "logs": "riders",
+      "tail": 60,
+      "until": "(?s)FAILED.*unlocked"
+    },
+    {
+      "id": "publisher",
+      "title": "Log of the publisher",
+      "logs": "publisher",
+      "tail": 20,
+      "proves": {
+        "file-size": "\\b240 signals"
+      }
+    },
+    {
+      "id": "size",
+      "title": "The signals file now",
+      "run": "ls -l /rules/signals.json"
+    },
+    {
+      "id": "names",
+      "title": "Names in the signals file",
+      "run": "grep -o '\"name\": \"[a-z_]*\"' /rules/signals.json | sort | uniq -c | sort -rn | head -n 5; echo; echo entries: $(grep -o '\"name\"' /rules/signals.json | wc -l); echo different: $(grep -o '\"name\": \"[a-z_]*\"' /rules/signals.json | sort -u | wc -l)",
+      "until": "entries: 240",
+      "proves": {
+        "different-names": "^different: 120$"
+      }
+    },
+    {
+      "id": "memory",
+      "title": "Memory on the gateway",
+      "run": "free -m"
+    }
+  ]
+}

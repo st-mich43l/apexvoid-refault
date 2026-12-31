@@ -1,0 +1,47 @@
+{
+  "files": [
+    "inbox/server.js",
+    "inbox/relaypost.md"
+  ],
+  "exhibits": [
+    {
+      "id": "desk",
+      "title": "What the agents see",
+      "logs": "desk",
+      "tail": 100,
+      "until": "note 2[01]:",
+      "proves": {
+        "first": "(?s)\\A(?:(?!still with you).)*I need it by Friday"
+      }
+    },
+    {
+      "id": "relay",
+      "title": "What Relaypost did",
+      "logs": "relay",
+      "tail": 100,
+      "proves": {
+        "attempts": "\\b3\\b"
+      }
+    },
+    {
+      "id": "inbox",
+      "title": "Log of the inbox",
+      "logs": "inbox",
+      "tail": 100,
+      "proves": {
+        "spent": "after 7\\d\\d\\d ms"
+      }
+    },
+    {
+      "id": "customers",
+      "title": "Log of the customer system",
+      "logs": "customers",
+      "tail": 40
+    },
+    {
+      "id": "data",
+      "title": "Files the inbox keeps",
+      "run": "ls -la /data"
+    }
+  ]
+}

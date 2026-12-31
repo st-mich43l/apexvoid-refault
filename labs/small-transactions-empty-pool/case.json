@@ -1,0 +1,63 @@
+{
+  "files": [
+    "app/main.py",
+    "app/db.py",
+    "app/store.py",
+    "app/passes.py",
+    "app/signer.py",
+    "app/models.py"
+  ],
+  "exhibits": [
+    {
+      "id": "doors",
+      "title": "What the doors see",
+      "logs": "load",
+      "tail": 30,
+      "until": "(?s)turned away \\(.*turned away \\("
+    },
+    {
+      "id": "app",
+      "title": "Log of the app",
+      "logs": "app",
+      "tail": 100,
+      "until": "(?i)QueuePool",
+      "proves": {
+        "pool-size": "size 5"
+      }
+    },
+    {
+      "id": "connections",
+      "title": "Connections during a wave",
+      "run": "for i in $(seq 40); do n=$(psql -U postgres gatepost -Atc \"SELECT count(*) FROM pg_stat_activity WHERE usename = 'gatepost' AND state <> 'idle'\"); [ \"$n\" -ge 4 ] && break; sleep 0.2; done; psql -U postgres gatepost -c \"SELECT state, left(query, 60) AS query FROM pg_stat_activity WHERE usename = 'gatepost'\"",
+      "service": "db",
+      "until": "idle in transaction",
+      "proves": {
+        "connection-state": "idle in transaction"
+      }
+    },
+    {
+      "id": "limits",
+      "title": "What the server allows",
+      "run": "psql -U postgres gatepost -c 'SHOW max_connections'",
+      "service": "db"
+    },
+    {
+      "id": "tables",
+      "title": "Rows in each table",
+      "run": "psql -U postgres gatepost -c 'SELECT relname, n_live_tup FROM pg_stat_user_tables ORDER BY 1'",
+      "service": "db"
+    },
+    {
+      "id": "locks",
+      "title": "Queries that wait for a lock",
+      "run": "psql -U postgres gatepost -c \"SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'\"",
+      "service": "db"
+    },
+    {
+      "id": "db-log",
+      "title": "Log of the database",
+      "logs": "db",
+      "tail": 20
+    }
+  ]
+}

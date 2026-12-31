@@ -1,0 +1,49 @@
+{
+  "files": [
+    "manifests/shop.yaml",
+    "manifests/APP.md"
+  ],
+  "fromFiles": {
+    "needs": {
+      "file": "manifests/APP.md",
+      "match": "(?i)warehouse"
+    }
+  },
+  "exhibits": [
+    {
+      "id": "customers",
+      "title": "What customers get",
+      "logs": "customers",
+      "tail": 60,
+      "until": "(?s)record drop.*record drop"
+    },
+    {
+      "id": "pods",
+      "title": "Copies of the shop",
+      "run": "kubectl get pods -o wide",
+      "until": "shop\\S+\\s+\\d/\\d\\s+\\S+\\s+[1-9]"
+    },
+    {
+      "id": "describe",
+      "title": "One copy in detail",
+      "run": "kubectl describe pods -l app=shop",
+      "until": "Last State",
+      "proves": {
+        "address": "Liveness: +http-get http://:8080/health "
+      }
+    },
+    {
+      "id": "events",
+      "title": "Events in the cluster",
+      "run": "kubectl get events --sort-by=.lastTimestamp | tail -n 40",
+      "proves": {
+        "check": "failed liveness probe, will be restarted"
+      }
+    },
+    {
+      "id": "deployments",
+      "title": "What the cluster was asked to run",
+      "run": "kubectl get deployments,services"
+    }
+  ]
+}

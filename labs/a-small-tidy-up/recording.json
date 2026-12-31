@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-12-31T04:22Z",
+  "expected": {
+    "loans": "4213"
+  },
+  "outputs": {
+    "plan": {
+      "output": "postgresql_database.library: Refreshing state... [id=library]\npostgresql_role.app: Refreshing state... [id=library_app]\n\nOpenTofu used the selected providers to generate the following execution\nplan. Resource actions are indicated with the following symbols:\n  + create\n  - destroy\n\nOpenTofu will perform the following actions:\n\n  # postgresql_database.library will be destroyed\n  # (because postgresql_database.library is not in configuration)\n  - resource \"postgresql_database\" \"library\" {\n      - allow_connections      = true -> null\n      - alter_object_ownership = false -> null\n      - connection_limit       = -1 -> null\n      - encoding               = \"UTF8\" -> null\n      - id                     = \"library\" -> null\n      - is_template            = false -> null\n      - lc_collate             = \"en_US.utf8\" -> null\n      - lc_ctype               = \"en_US.utf8\" -> null\n      - name                   = \"library\" -> null\n      - owner                  = \"library_app\" -> null\n      - tablespace_name        = \"pg_default\" -> null\n      - template               = \"template0\" -> null\n    }\n\n  # postgresql_role.app will be destroyed\n  # (because postgresql_role.app is not in configuration)\n  - resource \"postgresql_role\" \"app\" {\n      - bypass_row_level_security           = false -> null\n      - connection_limit                    = -1 -> null\n      - create_database                     = false -> null\n      - create_role                         = false -> null\n      - encrypted_password                  = true -> null\n      - id                                  = \"library_app\" -> null\n      - idle_in_transaction_session_timeout = 0 -> null\n      - inherit                             = true -> null\n      - login                               = true -> null\n      - name                                = \"library_app\" -> null\n      - password                            = (sensitive value) -> null\n      - password_wo                         = (write-only attribute) -> null\n      - replication                         = false -> null\n      - roles                               = [] -> null\n      - search_path                         = [] -> null\n      - skip_drop_role                      = false -> null\n      - skip_reassign_owned                 = false -> null\n      - statement_timeout                   = 0 -> null\n      - superuser                           = false -> null\n      - valid_until                         = \"infinity\" -> null\n    }\n\n  # module.records.postgresql_database.loans will be created\n  + resource \"postgresql_database\" \"loans\" {\n      + allow_connections      = true\n      + alter_object_ownership = false\n      + connection_limit       = -1\n      + encoding               = (known after apply)\n      + id                     = (known after apply)\n      + is_template            = (known after apply)\n      + lc_collate             = (known after apply)\n      + lc_ctype               = (known after apply)\n      + name                   = \"library\"\n      + owner                  = \"library_app\"\n      + tablespace_name        = (known after apply)\n      + template               = (known after apply)\n    }\n\n  # module.records.postgresql_role.owner will be created\n  + resource \"postgresql_role\" \"owner\" {\n      + bypass_row_level_security = false\n      + connection_limit          = -1\n      + create_database           = false\n      + create_role               = false\n      + encrypted_password        = true\n      + id                        = (known after apply)\n      + inherit                   = true\n      + login                     = true\n      + name                      = \"library_app\"\n      + password                  = (sensitive value)\n      + password_wo               = (write-only attribute)\n      + replication               = false\n      + skip_drop_role            = false\n      + skip_reassign_owned       = false\n      + superuser                 = false\n      + valid_until               = \"infinity\"\n    }\n\nPlan: 2 to add, 0 to change, 2 to destroy.",
+      "leftOut": 0
+    },
+    "state": {
+      "output": "postgresql_database.library\npostgresql_role.app",
+      "leftOut": 0
+    },
+    "providers": {
+      "output": "OpenTofu v1.13.14\non linux_amd64\n+ provider registry.opentofu.org/cyrilgdn/postgresql v1.27.0",
+      "leftOut": 0
+    },
+    "databases": {
+      "output": "                                                      List of databases\n   Name    |    Owner    | Encoding | Locale Provider |  Collate   |   Ctype    | Locale | ICU Rules |   Access privileges   \n-----------+-------------+----------+-----------------+------------+------------+--------+-----------+-----------------------\n library   | library_app | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | \n postgres  | postgres    | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | \n template0 | postgres    | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | =c/postgres          +\n           |             |          |                 |            |            |        |           | postgres=CTc/postgres\n template1 | postgres    | UTF8     | libc            | en_US.utf8 | en_US.utf8 |        |           | =c/postgres          +\n           |             |          |                 |            |            |        |           | postgres=CTc/postgres\n(4 rows)",
+      "leftOut": 0
+    },
+    "tables": {
+      "output": "                                   List of relations\n Schema | Name  | Type  |  Owner   | Persistence | Access method |  Size  | Description \n--------+-------+-------+----------+-------------+---------------+--------+-------------\n public | loans | table | postgres | permanent   | heap          | 280 kB | \n(1 row)",
+      "leftOut": 0
+    },
+    "loans": {
+      "output": " count \n-------\n  4213\n(1 row)",
+      "leftOut": 0
+    }
+  }
+}

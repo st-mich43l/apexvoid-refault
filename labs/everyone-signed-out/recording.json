@@ -1,0 +1,50 @@
+{
+  "recordedAt": "2026-12-31T04:23Z",
+  "expected": {},
+  "outputs": {
+    "desk": {
+      "output": "desk-1  | amara | library: still out after signing in again | lunch: still out after signing in again | timetable: in after signing in again | grades: in after signing in again",
+      "leftOut": 0
+    },
+    "library": {
+      "output": "library-1  | refused a token: signed with key sk-4f1a, which is not published\nlibrary-1  | refused a token: signed with key sk-4f1a, which is not published",
+      "leftOut": 0
+    },
+    "visit-library": {
+      "output": "Token header: {\"alg\": \"RS256\", \"kid\": \"sk-4f1a\", \"typ\": \"JWT\"}\nlibrary: SIGNED OUT {\"signed_out\": \"signed with key sk-4f1a, which is not published\"}",
+      "leftOut": 0
+    },
+    "visit-library-again": {
+      "output": "Token header: {\"alg\": \"RS256\", \"kid\": \"sk-4f1a\", \"typ\": \"JWT\"}\nlibrary: SIGNED OUT {\"signed_out\": \"signed with key sk-4f1a, which is not published\"}",
+      "leftOut": 0
+    },
+    "visit-lunch-again": {
+      "output": "Token header: {\"alg\": \"RS256\", \"kid\": \"sk-4f1a\", \"typ\": \"JWT\"}\nlunch: SIGNED OUT {\"signed_out\": \"signed with key sk-4f1a, which is not published\"}",
+      "leftOut": 0
+    },
+    "visit-timetable-again": {
+      "output": "Token header: {\"alg\": \"RS256\", \"kid\": \"sk-9c27\", \"typ\": \"JWT\"}\ntimetable: signed in {\"signed_in_as\": \"amara\"}",
+      "leftOut": 0
+    },
+    "visit-grades-again": {
+      "output": "Token header: {\"alg\": \"RS256\", \"kid\": \"sk-9c27\", \"typ\": \"JWT\"}\ngrades: signed in {\"signed_in_as\": \"amara\"}",
+      "leftOut": 0
+    },
+    "keys": {
+      "output": "{\"keys\": [{\"kty\": \"RSA\", \"key_ops\": [\"verify\"], \"n\": \"m5-mj994R9ot0FHC5tu0SJMLApUodYMPqsl05-mqKRsBVY5ZLNhpggPtf_h3KefM6PgfIUKAnYmfz7mznyEHr1AIIu714s7NjCUEC_Y88F177b1-dGiWDGSrpDUxgUnXLaMREKLXe4-fCDmufgHkRLgT0cpGDILpVgrGgCOjjHUNANQGB6ZqRy8J-iJeSJ6jK4WjhUoXisXw22ko2W61flfiYYc247IVtxKm7b9IZJUsZ0OPLEwlIpoy6yLUyax5EBEWNcmrwUwBXPAxe8FWHDv6yqGmzOe0kJzbF3zk7b1mESZPFlWH-KgOb4IyN0d4hcqnXuiA3m1XLzi6JX8DBw\", \"e\": \"AQAB\", \"kid\": \"sk-9c27\", \"use\": \"sig\", \"alg\": \"RS256\"}]}",
+      "leftOut": 0
+    },
+    "history": {
+      "output": "[\n  {\n    \"kid\": \"sk-4f1a\",\n    \"created\": 1790050979,\n    \"keep\": true,\n    \"note\": \"Keep until every app has moved to the new key.\",\n    \"jwk\": {\n      \"kty\": \"RSA\",\n      \"key_ops\": [\n        \"verify\"\n      ],\n      \"n\": \"hAndga6TLa6iQeJtMKi_89ngrDt-Jrvh8gmz0lV8OiQjYNWRDpD4eRduNP9S9GTFZXBzzAdkGE0knJkcctQCYPXFYCCzUwHyREYrRzzQYAYNs7sZpCv0Mmj9N2UmgpWB4-3Xgqpqb4L0E2JSEeR3koxmWlblgkb5Z6l6lTfowQ-boBnsSlxF7snsorjlmbfbh95kcPeP3MKC36rAZYblJ9GRSGJ78W95TWZzDlQcAtozTX5Fvec6iEZ4pGAdTk6NvWWKc_yJVsP-kpDzgfkSil_OGK2jr0rwFeM8jQOkTid8_paRfLnY23b9UqI8slezpfr4zZpLoQXDVh5glbUbTQ\",\n      \"e\": \"AQAB\",\n      \"kid\": \"sk-4f1a\",\n      \"use\": \"sig\",\n      \"alg\": \"RS256\"\n    },\n    \"removed_by\": \"nightly job\",\n    \"removed\": 1798687379\n  }\n]",
+      "leftOut": 0
+    },
+    "nightly-log": {
+      "output": "removed key sk-4f1a (100 days old)",
+      "leftOut": 0
+    },
+    "data": {
+      "output": "total 32\n-rw-r--r-- 1 root root 1443 Dec 31 04:23 issued.jsonl\n-rw-r--r-- 1 root root  725 Dec 31 04:22 keys-history.json\n-rw-r--r-- 1 root root   35 Dec 31 04:22 nightly.log\ndrwxr-xr-x 2 root root 4096 Dec 31 04:22 private\n-rw-r--r-- 1 root root  620 Dec 31 04:22 published.json\n-rw-r--r-- 1 root root 6100 Dec 31 04:22 sessions.json\n-rw-r--r-- 1 root root   98 Dec 31 04:22 signing.json",
+      "leftOut": 0
+    }
+  }
+}
