@@ -18,7 +18,7 @@ const variable = "REFAULT_FAKE_DOCKER"
 
 // Main plays docker, and exits, when the test binary was started under that name.
 func Main() {
-	name := strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe")
+	name := strings.TrimSuffix(strings.ToLower(filepath.Base(os.Args[0])), ".exe")
 	if dir := os.Getenv(variable); dir != "" && name == "docker" {
 		os.Exit(play(dir, os.Args[1:]))
 	}
@@ -54,6 +54,8 @@ func Install(t testing.TB) *Docker {
 		t.Fatal(err)
 	}
 	t.Setenv(variable, dir)
+	// Built with the race detector, a program waits a second before it exits.
+	t.Setenv("GORACE", "atexit_sleep_ms=0")
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return &Docker{t, dir}
 }

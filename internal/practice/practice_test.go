@@ -371,7 +371,11 @@ func TestOldStateStillLoads(t *testing.T) {
 		t.Fatalf("outcome %q", p.Outcome)
 	}
 	answer(t, s, "dump-size", "0")
-	if err := st.Save(); err != nil {
+	// Saving keeps the old file readable and adds to it.
+	if _, err := state.Update(home, func(latest *state.State) error {
+		latest.Labs[st.Active] = p
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 	var saved struct{ Labs map[string]*state.Progress }

@@ -743,7 +743,7 @@ func (a *App) interviewCheck(ctx context.Context, v *visit, _ []string) error {
 		return refuse(err)
 	}
 	started := v.r.Clock.Used
-	results, err := a.runCheckList(ctx, v.project(a.Out), v.lab, v.requiredChecks())
+	results, err := a.runner.RunChecks(ctx, v.project(a.Out), v.lab, v.requiredChecks())
 	if err != nil {
 		return err
 	}
@@ -752,7 +752,7 @@ func (a *App) interviewCheck(ctx context.Context, v *visit, _ []string) error {
 	}
 	saved := make([]interview.CheckResult, len(results))
 	for i, c := range v.requiredChecks() {
-		saved[i] = interview.CheckResult{ID: c.ID, Title: c.Title, Passed: results[i]}
+		saved[i] = interview.CheckResult{ID: c.ID, Title: c.Title, Passed: results[i].Passed}
 	}
 	if err := v.r.Record(started, saved); err != nil {
 		return refuse(err)

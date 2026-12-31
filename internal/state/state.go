@@ -51,29 +51,61 @@ func Home() (string, error) {
 	return filepath.Join(h, ".refault"), nil
 }
 
+// Load reads the state as it is now. To change it, use Update.
 func Load(home string) (*State, error) {
-	s := &State{Labs: map[string]*Progress{}, home: home}
-	b, err := os.ReadFile(s.path())
-	if errors.Is(err, fs.ErrNotExist) {
-		return s, nil
+	s := &State{home: home}
+	// Nothing is created just by looking.
+	if _, err := os.Stat(s.path()); err == nil {
+		// Windows cannot replace a file that is being read, so reading waits too.
+		if unlock, err := lock(home); err == nil {
+			defer unlock()
+		}
 	}
-	if err != nil {
+	return s, s.read()
+}
+
+// Update changes the state while no other process can: it locks the file, reads
+// it again, applies change and saves. Nothing is saved when change fails. Keep
+// change quick, because every other command waits for it.
+func Update(home string, change func(*State) error) (*State, error) {
+	if err := os.MkdirAll(home, 0o755); err != nil {
 		return nil, err
 	}
+	unlock, err := lock(home)
+	if err != nil {
+		return nil, fmt.Errorf("could not lock %s: %w", home, err)
+	}
+	defer unlock()
+	s := &State{home: home}
+	if err := s.read(); err != nil {
+		return nil, err
+	}
+	if err := change(s); err != nil {
+		return nil, err
+	}
+	return s, s.save()
+}
+
+func (s *State) read() error {
+	b, err := os.ReadFile(s.path())
+	if errors.Is(err, fs.ErrNotExist) {
+		s.Labs = map[string]*Progress{}
+		return nil
+	}
+	if err != nil {
+		return err
+	}
 	if err := json.Unmarshal(b, s); err != nil {
-		return nil, fmt.Errorf("%s is damaged: %w", s.path(), err)
+		return fmt.Errorf("%s is damaged: %w", s.path(), err)
 	}
 	if s.Labs == nil {
 		s.Labs = map[string]*Progress{}
 	}
-	return s, nil
+	return nil
 }
 
-// Save replaces the file in one step, so an interrupted write cannot damage it.
-func (s *State) Save() error {
-	if err := os.MkdirAll(s.home, 0o755); err != nil {
-		return err
-	}
+// save replaces the file in one step, so an interrupted write cannot damage it.
+func (s *State) save() error {
 	b, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return err
@@ -85,5 +117,9 @@ func (s *State) Save() error {
 	return os.Rename(tmp, s.path())
 }
 
-func (s *State) Workspace(id string) string { return filepath.Join(s.home, "labs", id) }
-func (s *State) path() string               { return filepath.Join(s.home, "state.json") }
+func (s *State) Workspace(id string) string { return Workspace(s.home, id) }
+
+// Workspace is the folder with the learner's files of a lab.
+func Workspace(home, id string) string { return filepath.Join(home, "labs", id) }
+
+func (s *State) path() string { return filepath.Join(s.home, "state.json") }

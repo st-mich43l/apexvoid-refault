@@ -23,7 +23,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 
 ## What exists today
 
-- `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/interview`: interview rules. `internal/docker`: Compose. `internal/state`: `~/.refault/state.json`. `internal/diff`: file comparison. `internal/cli`: commands.
+- `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/interview`: interview rules. `internal/docker`: Compose. `internal/runner`: what every interface does with a lab. `internal/state`: `~/.refault/state.json`, locked while it changes. `internal/diff`: file comparison. `internal/cli`: commands.
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and every lab can be investigated there from evidence recorded in the running broken lab.

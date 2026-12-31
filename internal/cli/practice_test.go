@@ -216,12 +216,11 @@ func TestStartSavesNothingFromAnEditedSystem(t *testing.T) {
 
 func forgetExpected(t *testing.T) {
 	t.Helper()
-	st, err := state.Load(os.Getenv("REFAULT_HOME"))
+	_, err := state.Update(os.Getenv("REFAULT_HOME"), func(st *state.State) error {
+		st.Labs[labID].Expected = nil
+		return nil
+	})
 	if err != nil {
-		t.Fatal(err)
-	}
-	st.Labs[labID].Expected = nil
-	if err := st.Save(); err != nil {
 		t.Fatal(err)
 	}
 }

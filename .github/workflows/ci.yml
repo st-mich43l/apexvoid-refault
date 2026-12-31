@@ -13,15 +13,20 @@ permissions:
   contents: read
 
 jobs:
-  runner:
-    runs-on: ubuntu-latest
+  runner: # The program itself, on every system it is released for. Labs need Linux.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache: false }
       - run: test -z "$(gofmt -l .)"
+        shell: bash
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -race ./...
 
   labs: # Three jobs at once, each with a third of the labs.
     runs-on: ubuntu-latest
