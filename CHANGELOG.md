@@ -172,6 +172,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- In `refault ui`, what you typed or pasted into a new terminal before it had
+  connected was lost. It is now kept and sent.
 - Two `refault` commands running at the same time no longer undo each other's
   progress: the state file is locked, and read again before each change.
 
