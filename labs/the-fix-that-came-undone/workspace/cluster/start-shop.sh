@@ -4,8 +4,12 @@
 set -eu
 wait_for() { kubectl -n "$1" rollout status "$2" --timeout=240s > /dev/null; }
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f - > /dev/null
-kubectl apply -f /opt/refault/argocd-settings.yaml > /dev/null
+# Argo CD's own install holds the same ConfigMap without these settings. Applied
+# first, under their own name, they stay.
+kubectl apply --server-side --field-manager=refault --force-conflicts -f /opt/refault/argocd-settings.yaml > /dev/null
 kubectl apply --server-side --force-conflicts -n argocd -f /opt/refault/argocd.yaml > /dev/null
+kept=$(kubectl -n argocd get configmap argocd-cmd-params-cm -o 'jsonpath={.data.controller\.self\.heal\.backoff\.factor}')
+[ "$kept" = 1 ] || { echo "Argo CD has not kept the lab's settings." >&2; exit 1; }
 # One application needs no generator of applications.
 kubectl -n argocd scale deployment argocd-applicationset-controller --replicas=0 > /dev/null
 kubectl apply -f /opt/refault/support.yaml > /dev/null

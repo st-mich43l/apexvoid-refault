@@ -146,6 +146,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Fixed
 
 - The deploy pins an `ansible-library` revision that defines `apexvoid-refault-web`.
+- "The fix that came undone" keeps its Argo CD settings. The install was wiping
+  them, so each repair of a change made by hand waited longer than the last, up to
+  minutes, and a correct fix could fail its checks.
 
 ## [0.1.0] - 2026-12-28
 
