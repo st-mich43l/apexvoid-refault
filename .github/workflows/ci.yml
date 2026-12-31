@@ -84,6 +84,8 @@ jobs:
           node --test web/test/spoilers.test.mjs web/test/previews.test.mjs
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: The website follows the same rules as the command line
+        run: cd web && node --test test/rules.test.mjs
       - name: Every page fits, is accessible and works by keyboard
         run: |
           cd web
