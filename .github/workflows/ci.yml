@@ -57,6 +57,19 @@ jobs:
           /tmp/refault reset --yes
           /tmp/refault stop
 
+  cases: # The evidence on the website is still what the broken labs show.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - name: Every recorded command works and its facts hold
+        run: |
+          for case in labs/*/case/case.json; do
+            scripts/record-case.sh --check "$(basename "$(dirname "$(dirname "$case")")")"
+          done
+
   cluster: # Proves that Kubernetes runs inside the lab format, on real Docker.
     runs-on: ubuntu-latest
     timeout-minutes: 20

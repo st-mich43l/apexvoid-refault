@@ -1,0 +1,87 @@
+{
+  "settleSeconds": 260,
+  "items": [
+    {
+      "id": "backup-log",
+      "name": "Log of the backup service",
+      "compose": ["logs", "--no-color", "--no-log-prefix", "backup"],
+      "holds": ["backup completed: /backups/orders-[0-9]{8}T[0-9]{6}Z\\.dump"]
+    },
+    {
+      "id": "database-log",
+      "name": "Log of the database service",
+      "compose": ["logs", "--no-color", "--no-log-prefix", "db"],
+      "tail": 20,
+      "holds": ["database system is ready to accept connections"]
+    },
+    {
+      "id": "containers",
+      "name": "State of the containers",
+      "compose": ["ps"],
+      "holds": ["backup-1.*\\(healthy\\)", "db-1.*\\(healthy\\)"]
+    },
+    {
+      "id": "backup-folder",
+      "name": "Files in /backups",
+      "service": "backup",
+      "run": "ls -l /backups",
+      "holds": ["(?m) 0 [A-Z][a-z]{2} +[0-9]+ [0-9:]+ orders-.*\\.dump$"]
+    },
+    {
+      "id": "temporary-files",
+      "name": "Temporary files of the backup container",
+      "service": "backup",
+      "run": "ls -l /tmp; tail -n 4 /tmp/*.log",
+      "holds": ["aborting because of server version mismatch", "server version: 17\\.[0-9]+; pg_dump version: 15\\.[0-9]+"]
+    },
+    {
+      "id": "processes",
+      "name": "Processes in the backup container",
+      "service": "backup",
+      "run": "ps",
+      "holds": ["sh /app/run\\.sh", "sleep 120"]
+    },
+    {
+      "id": "disk-space",
+      "name": "How full the disk under /backups is",
+      "service": "backup",
+      "run": "df -P /backups | awk 'NR == 2 { print $5 \" of the disk under /backups is used\" }'",
+      "holds": ["(?m)^[0-9]{1,2}% of the disk under /backups is used$"]
+    },
+    {
+      "id": "settings",
+      "name": "Environment of the backup service",
+      "service": "backup",
+      "run": "env | grep -E '^(PG|BACKUP|MAX)' | sort",
+      "holds": ["(?m)^PGHOST=db$", "(?m)^BACKUP_DIR=/backups$"]
+    },
+    {
+      "id": "database-session",
+      "name": "A database session from the backup container",
+      "service": "backup",
+      "run": "psql -c '\\conninfo'",
+      "holds": ["connected to database \"paperlane\" as user \"paperlane\""]
+    },
+    {
+      "id": "row-counts",
+      "name": "Rows in the database",
+      "service": "backup",
+      "run": "psql -c 'SELECT (SELECT count(*) FROM customers) AS customers, (SELECT count(*) FROM orders) AS orders'",
+      "holds": ["(?m)^ +500 \\| +20000$"]
+    },
+    {
+      "id": "server-version",
+      "name": "Version of the database server",
+      "service": "backup",
+      "run": "psql -c 'SHOW server_version'",
+      "holds": ["(?m)^ 17\\.[0-9]+$"]
+    },
+    {
+      "id": "pg-dump-version",
+      "name": "Version of pg_dump in the backup container",
+      "service": "backup",
+      "run": "pg_dump --version",
+      "holds": ["pg_dump \\(PostgreSQL\\) 15\\."]
+    }
+  ]
+}

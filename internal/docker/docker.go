@@ -106,6 +106,16 @@ func (p Project) Probe(ctx context.Context, service, script string) (string, err
 	return out.String(), nil
 }
 
+// Output runs a Compose command and returns everything it printed. A command
+// that exits with an error is an error.
+func (p Project) Output(ctx context.Context, args ...string) (string, error) {
+	out, err := p.command(ctx, args...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("docker compose %s: %w\n%s", strings.Join(args, " "), err, strings.TrimSpace(string(out)))
+	}
+	return string(out), nil
+}
+
 func notRunning(output string) bool {
 	return strings.Contains(output, "is not running") || strings.Contains(output, "no such service")
 }

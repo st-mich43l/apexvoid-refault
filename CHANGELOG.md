@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `scripts/record-case.sh`, which records what a broken lab shows, for
+  investigating it on the website, and in CI fails when the lab no longer shows
+  the recorded facts.
 - Interview practice on the website, at `/interview`: systems questions and
   design reviews against a clock that can be paused and survives a reload, with
   the written examples after each answer and a Markdown report. Answers stay in

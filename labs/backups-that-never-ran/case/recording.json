@@ -1,0 +1,79 @@
+{
+  "recordedAt": "2026-12-31T03:48:38Z",
+  "expected": {
+    "dump-size": "0",
+    "pg-dump-version": "15"
+  },
+  "items": [
+    {
+      "id": "backup-log",
+      "command": "docker compose logs --no-color --no-log-prefix backup",
+      "output": "2026-12-31T03:44:18Z backup completed: /backups/orders-20261231T034418Z.dump\n2026-12-31T03:46:18Z backup completed: /backups/orders-20261231T034618Z.dump\n2026-12-31T03:48:18Z backup completed: /backups/orders-20261231T034818Z.dump"
+    },
+    {
+      "id": "database-log",
+      "command": "docker compose logs --no-color --no-log-prefix db",
+      "leftOut": 43,
+      "output": "\n\nwaiting for server to shut down....2026-12-31 03:44:17.314 UTC [41] LOG:  received fast shutdown request\n2026-12-31 03:44:17.315 UTC [41] LOG:  aborting any active transactions\n2026-12-31 03:44:17.316 UTC [41] LOG:  background worker \"logical replication launcher\" (PID 47) exited with exit code 1\n2026-12-31 03:44:17.317 UTC [42] LOG:  shutting down\n2026-12-31 03:44:17.318 UTC [42] LOG:  checkpoint starting: shutdown immediate\n2026-12-31 03:44:17.552 UTC [42] LOG:  checkpoint complete: wrote 1172 buffers (7.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.023 s, sync=0.209 s, total=0.236 s; sync files=314, longest=0.002 s, average=0.001 s; distance=7653 kB, estimate=7653 kB; lsn=0/1C6D600, redo lsn=0/1C6D600\n2026-12-31 03:44:17.558 UTC [41] LOG:  database system is shut down\n done\nserver stopped\n\nPostgreSQL init process complete; ready for start up.\n\n2026-12-31 03:44:17.629 UTC [1] LOG:  starting PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit\n2026-12-31 03:44:17.629 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\n2026-12-31 03:44:17.629 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\n2026-12-31 03:44:17.630 UTC [1] LOG:  listening on Unix socket \"/var/run/postgresql/.s.PGSQL.5432\"\n2026-12-31 03:44:17.633 UTC [59] LOG:  database system was shut down at 2026-12-31 03:44:17 UTC\n2026-12-31 03:44:17.642 UTC [1] LOG:  database system is ready to accept connections"
+    },
+    {
+      "id": "containers",
+      "command": "docker compose ps",
+      "output": "NAME                                             IMAGE                                          COMMAND                  SERVICE   CREATED         STATUS                   PORTS\nrecord-refault-backups-that-never-ran-backup-1   record-refault-backups-that-never-ran-backup   \"sh /app/run.sh\"         backup    4 minutes ago   Up 4 minutes (healthy)   5432/tcp\nrecord-refault-backups-that-never-ran-db-1       postgres:17-alpine                             \"docker-entrypoint.s…\"   db        4 minutes ago   Up 4 minutes (healthy)   5432/tcp"
+    },
+    {
+      "id": "backup-folder",
+      "service": "backup",
+      "command": "ls -l /backups",
+      "output": "total 0\n-rw-r--r--    1 root     root             0 Dec 31 03:44 orders-20261231T034418Z.dump\n-rw-r--r--    1 root     root             0 Dec 31 03:46 orders-20261231T034618Z.dump\n-rw-r--r--    1 root     root             0 Dec 31 03:48 orders-20261231T034818Z.dump"
+    },
+    {
+      "id": "temporary-files",
+      "service": "backup",
+      "command": "ls -l /tmp; tail -n 4 /tmp/*.log",
+      "output": "total 4\n-rw-r--r--    1 root     root           369 Dec 31 03:48 backup-errors.log\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20"
+    },
+    {
+      "id": "processes",
+      "service": "backup",
+      "command": "ps",
+      "output": "PID   USER     TIME  COMMAND\n    1 root      0:00 /sbin/docker-init -- sh /app/run.sh\n    7 root      0:00 sh /app/run.sh\n  165 root      0:00 sleep 120\n  210 root      0:00 ps"
+    },
+    {
+      "id": "disk-space",
+      "service": "backup",
+      "command": "df -P /backups | awk 'NR == 2 { print $5 \" of the disk under /backups is used\" }'",
+      "output": "25% of the disk under /backups is used"
+    },
+    {
+      "id": "settings",
+      "service": "backup",
+      "command": "env | grep -E '^(PG|BACKUP|MAX)' | sort",
+      "output": "BACKUP_DIR=/backups\nBACKUP_INTERVAL_SECONDS=120\nMAX_AGE_MINUTES=10\nPGDATA=/var/lib/postgresql/data\nPGDATABASE=paperlane\nPGHOST=db\nPGPASSWORD=lab-only-password\nPGUSER=paperlane\nPG_MAJOR=15\nPG_SHA256=30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442\nPG_VERSION=15.20"
+    },
+    {
+      "id": "database-session",
+      "service": "backup",
+      "command": "psql -c '\\conninfo'",
+      "output": "You are connected to database \"paperlane\" as user \"paperlane\" on host \"db\" (address \"172.25.0.2\") at port \"5432\"."
+    },
+    {
+      "id": "row-counts",
+      "service": "backup",
+      "command": "psql -c 'SELECT (SELECT count(*) FROM customers) AS customers, (SELECT count(*) FROM orders) AS orders'",
+      "output": " customers | orders \n-----------+--------\n       500 |  20000\n(1 row)"
+    },
+    {
+      "id": "server-version",
+      "service": "backup",
+      "command": "psql -c 'SHOW server_version'",
+      "output": " server_version \n----------------\n 17.11\n(1 row)"
+    },
+    {
+      "id": "pg-dump-version",
+      "service": "backup",
+      "command": "pg_dump --version",
+      "output": "pg_dump (PostgreSQL) 15.20"
+    }
+  ]
+}

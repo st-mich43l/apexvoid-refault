@@ -170,6 +170,7 @@ What the checks measure and how you rate your own answers are never added into o
 | 📁 Path | Contents |
 | --- | --- |
 | `labs/` | One folder per lab |
+| `scripts/` | `record-case.sh`, which records what a broken lab shows |
 | `interviews/` | Interview material that is not about one lab, and the role paths |
 | `cmd/`, `internal/` | The runner, in Go with no dependencies outside the standard library |
 | `web/` | The website, in React and TypeScript |
@@ -189,6 +190,7 @@ labs/<id>/
   probes/         Shell scripts that print one expected value from the running lab
   solution/       Files copied over workspace/ to fix it
   interview.json  Interview material, if the lab has it
+  case/           The evidence for investigating it on the website, if it has that
 ```
 
 `lab.json` holds the questions and one reason for each file in `solution/`:
@@ -231,6 +233,15 @@ The runner refuses to load a lab that breaks these rules:
 - `solution` lists every file in `solution/` once, and nothing else.
 
 Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons.
+
+A case is a list of commands in `case/case.json`: each has a name that says what it is and never why it matters, the command, and the `holds` patterns its output must match. Include commands that do not help. Then record it from the real broken lab, and never write or edit the output by hand:
+
+```bash
+scripts/record-case.sh <id>          # writes case/recording.json
+scripts/record-case.sh --check <id>  # what CI runs: the commands still work and the facts still hold
+```
+
+The measured answers of `value` questions are saved by the same run. The workspace files are shown as they are, read only.
 
 The website needs a preview image for each lab. After adding a lab or changing a title or summary, run `npm run og` in `web/` (it needs Google Chrome) and commit the files in `web/public/og`. CI fails when one is missing or out of date.
 
