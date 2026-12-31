@@ -114,7 +114,7 @@ func (s *State) save() error {
 	if err := os.WriteFile(tmp, append(b, '\n'), 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, s.path())
+	return Replace(tmp, s.path())
 }
 
 func (s *State) Workspace(id string) string { return Workspace(s.home, id) }

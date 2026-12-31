@@ -1,9 +1,11 @@
 package state
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"syscall"
+	"time"
 	"unsafe"
 )
 
@@ -25,4 +27,20 @@ func lock(home string) (unlock func(), err error) {
 		return nil, err
 	}
 	return func() { f.Close() }, nil // Closing releases the lock.
+}
+
+const sharingViolation = syscall.Errno(32) // ERROR_SHARING_VIOLATION
+
+// Replace renames from over to. Windows refuses while anything has the file open, such
+// as a virus scanner, so it tries again for a short while.
+func Replace(from, to string) error {
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		err := os.Rename(from, to)
+		busy := errors.Is(err, syscall.ERROR_ACCESS_DENIED) || errors.Is(err, sharingViolation)
+		if !busy || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
 }

@@ -28,3 +28,6 @@ func lock(home string) (unlock func(), err error) {
 	}
 	return func() { f.Close() }, nil // Closing releases the lock.
 }
+
+// Replace renames from over to.
+func Replace(from, to string) error { return os.Rename(from, to) }
