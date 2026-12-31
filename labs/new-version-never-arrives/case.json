@@ -1,0 +1,49 @@
+{
+  "files": [
+    "manifests/shop.yaml",
+    "manifests/release.sh",
+    "manifests/PLATFORM.md"
+  ],
+  "exhibits": [
+    {
+      "id": "customers",
+      "title": "What customers get",
+      "logs": "customers",
+      "tail": 30,
+      "until": "(?s)version 1.*version 1",
+      "proves": {
+        "serving": "(?i)\\b1\\b"
+      }
+    },
+    {
+      "id": "deployment",
+      "title": "The shop Deployment",
+      "run": "kubectl get deployment shop -o wide"
+    },
+    {
+      "id": "pods",
+      "title": "Copies of the shop",
+      "run": "kubectl get pods -o wide"
+    },
+    {
+      "id": "describe",
+      "title": "Every copy in detail",
+      "run": "kubectl describe pods -l app=shop",
+      "until": "OOMKilled",
+      "proves": {
+        "stopped": "\\b{value}\\b",
+        "allowed": "\\b64Mi\\b"
+      }
+    },
+    {
+      "id": "rollout",
+      "title": "History of releases",
+      "run": "kubectl rollout history deployment/shop"
+    },
+    {
+      "id": "node",
+      "title": "Room on the node",
+      "run": "kubectl describe node node | tail -n 25"
+    }
+  ]
+}

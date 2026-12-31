@@ -1,0 +1,54 @@
+{
+  "files": [
+    "app/main.go",
+    "app/upstreams.go"
+  ],
+  "exhibits": [
+    {
+      "id": "visitors",
+      "title": "What visitors get",
+      "logs": "visitors",
+      "tail": 40,
+      "until": "(?s)[1-9]\\d* failed.*[1-9]\\d* failed"
+    },
+    {
+      "id": "lookup",
+      "title": "Log of the lookup service",
+      "logs": "lookup",
+      "tail": 100,
+      "until": "panic",
+      "proves": {
+        "panic": "invalid argument to Int63n"
+      }
+    },
+    {
+      "id": "host",
+      "title": "System log of the machine",
+      "logs": "host",
+      "tail": 100,
+      "until": "set it back",
+      "proves": {
+        "event": "1\\.000 s"
+      }
+    },
+    {
+      "id": "fares",
+      "title": "Log of the fare servers",
+      "logs": "fares",
+      "tail": 30
+    },
+    {
+      "id": "servers",
+      "title": "Measured times",
+      "run": "python3 -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/servers').read().decode())\"",
+      "proves": {
+        "server": "{value}"
+      }
+    },
+    {
+      "id": "saved",
+      "title": "Saved averages",
+      "run": "cat $STATE_DIR/servers.json"
+    }
+  ]
+}

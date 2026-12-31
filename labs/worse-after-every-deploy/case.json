@@ -1,0 +1,50 @@
+{
+  "files": [
+    "deploy/deploy.sh",
+    "deploy/site.yml",
+    "deploy/inventory.ini",
+    "deploy/group_vars/all.yml",
+    "deploy/history.log"
+  ],
+  "exhibits": [
+    {
+      "id": "control",
+      "title": "This morning’s deployment",
+      "logs": "control",
+      "tail": 100,
+      "until": "(?s)PLAY RECAP.*web3",
+      "proves": {
+        "limit": "\\b10\\b",
+        "worked": "web3\\s*:.*failed=0"
+      }
+    },
+    {
+      "id": "conf1",
+      "title": "Settings on web1",
+      "run": "ssh web1 cat /etc/timetable/timetable.conf"
+    },
+    {
+      "id": "conf3",
+      "title": "Settings on web3",
+      "run": "ssh web3 cat /etc/timetable/timetable.conf"
+    },
+    {
+      "id": "count",
+      "title": "Lines in the settings of each server",
+      "run": "for s in web1 web2 web3; do echo $s: $(ssh $s wc -l /etc/timetable/timetable.conf); done"
+    },
+    {
+      "id": "loaded",
+      "title": "Feeds in the settings of each server",
+      "run": "for s in web1 web2 web3; do echo $s: $(ssh $s grep -c \"^feed\" /etc/timetable/timetable.conf); done",
+      "proves": {
+        "loaded": "^web3: {value}$"
+      }
+    },
+    {
+      "id": "space",
+      "title": "Free space on each server",
+      "run": "for s in web1 web2 web3; do ssh $s df -h /etc; done"
+    }
+  ]
+}

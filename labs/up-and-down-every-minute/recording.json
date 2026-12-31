@@ -1,0 +1,32 @@
+{
+  "recordedAt": "2026-12-31T04:26Z",
+  "expected": {
+    "which-message": "ord-1002"
+  },
+  "outputs": {
+    "shop": {
+      "output": "shop-1  | 04:25:53 menu: ok\nshop-1  | 04:25:54 menu: ok\nshop-1  | 04:25:55 menu: ok\nshop-1  | 04:25:56 menu: ok\nshop-1  | 04:25:57 menu: ok\nshop-1  | 04:25:58 menu: DOWN ([Errno 111] Connection refused)\nshop-1  | 04:25:59 menu: DOWN ([Errno 111] Connection refused)\nshop-1  | 04:26:00 menu: DOWN ([Errno 111] Connection refused)\nshop-1  | 04:26:01 menu: ok\nshop-1  | 04:26:02 menu: ok",
+      "leftOut": 0
+    },
+    "app": {
+      "output": "app-1  | 04:25:53 listening on :8000\napp-1  | panic: runtime error: invalid memory address or nil pointer dereference\napp-1  | [signal SIGSEGV: segmentation violation code=0x1 addr=0x0 pc=0x6c9c48]\napp-1  | \napp-1  | goroutine 307 [running]:\napp-1  | main.process(0x3c459cbec0, {0x3c4579e120, 0xe})\napp-1  | \t/src/worker.go:148 +0x448\napp-1  | main.consume.func2(0x3c459cbec0)\napp-1  | \t/src/worker.go:83 +0x38\napp-1  | main.(*Subscription).Receive.func1()\napp-1  | \t/src/worker.go:40 +0x4e\napp-1  | created by main.(*Subscription).Receive in goroutine 20\napp-1  | \t/src/worker.go:38 +0x1ba\napp-1  | app exited with status 2, restarting\napp-1  | 04:26:00 listening on :8000",
+      "leftOut": 0
+    },
+    "queue": {
+      "output": "queue-1  | 04:25:52 a delivered message that is not acknowledged is delivered again after 55 seconds\nqueue-1  | 04:25:53 published orders ord-1001\nqueue-1  | 04:25:53 delivered orders ord-1001 (attempt 1)\nqueue-1  | 04:25:57 published orders ord-1002\nqueue-1  | 04:25:57 delivered orders ord-1002 (attempt 1)\nqueue-1  | 04:26:01 published orders ord-1003\nqueue-1  | 04:26:01 delivered orders ord-1003 (attempt 1)\nqueue-1  | 04:26:05 published orders ord-1004\nqueue-1  | 04:26:05 delivered orders ord-1004 (attempt 1)\nqueue-1  | 04:26:09 published orders ord-1005\nqueue-1  | 04:26:09 delivered orders ord-1005 (attempt 1)\nqueue-1  | 04:26:13 published orders ord-1006\nqueue-1  | 04:26:13 delivered orders ord-1006 (attempt 1)\nqueue-1  | 04:26:17 published orders ord-1007\nqueue-1  | 04:26:17 delivered orders ord-1007 (attempt 1)\nqueue-1  | 04:26:21 published orders ord-1008\nqueue-1  | 04:26:21 delivered orders ord-1008 (attempt 1)\nqueue-1  | 04:26:25 published orders ord-1009\nqueue-1  | 04:26:25 delivered orders ord-1009 (attempt 1)\nqueue-1  | 04:26:29 published orders ord-1010\nqueue-1  | 04:26:29 delivered orders ord-1010 (attempt 1)\nqueue-1  | 04:26:33 published orders ord-1011\nqueue-1  | 04:26:33 delivered orders ord-1011 (attempt 1)\nqueue-1  | 04:26:37 published orders ord-1012\nqueue-1  | 04:26:37 delivered orders ord-1012 (attempt 1)\nqueue-1  | 04:26:41 published orders ord-1013\nqueue-1  | 04:26:42 delivered orders ord-1013 (attempt 1)\nqueue-1  | 04:26:45 published orders ord-1014\nqueue-1  | 04:26:45 delivered orders ord-1014 (attempt 1)\nqueue-1  | 04:26:49 published orders ord-1015\nqueue-1  | 04:26:49 delivered orders ord-1015 (attempt 1)\nqueue-1  | 04:26:52 delivered orders ord-1002 (attempt 2)",
+      "leftOut": 0
+    },
+    "orders": {
+      "output": "{\n \"messages\": [\n  {\n   \"id\": \"ord-1002\",\n   \"attempts\": 2,\n   \"in_flight\": true,\n   \"body\": {\n    \"order\": \"ord-1002\",\n    \"customer\": \"Marta Zielinska\",\n    \"items\": [\n     {\n      \"sku\": \"black-bean-tacos\",\n      \"qty\": 1\n     }\n    ],\n    \"delivery\": {\n     \"type\": \"collect\"\n    }\n   }\n  }\n ]\n}",
+      "leftOut": 0
+    },
+    "memory": {
+      "output": "              total        used        free      shared  buff/cache   available\nMem:          15982         799       10439          47        4744       14791\nSwap:          3072           0        3072",
+      "leftOut": 0
+    },
+    "processes": {
+      "output": "PID   USER     TIME  COMMAND\n    1 root      0:00 /sbin/docker-init -- sh /run.sh\n    7 root      0:00 sh /run.sh\n   20 root      0:00 sleep 3\n   33 root      0:00 ps",
+      "leftOut": 0
+    }
+  }
+}

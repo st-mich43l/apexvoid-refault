@@ -1,0 +1,61 @@
+{
+  "files": [
+    "compose.yaml",
+    "backup/Dockerfile",
+    "backup/run.sh",
+    "backup/backup.sh",
+    "backup/check_backup.sh",
+    "backup/restore.sh"
+  ],
+  "exhibits": [
+    {
+      "id": "log",
+      "title": "Log of the backup service",
+      "logs": "backup",
+      "tail": 100,
+      "until": "(?s)completed.*completed"
+    },
+    {
+      "id": "db-log",
+      "title": "Log of the database",
+      "logs": "db",
+      "tail": 20
+    },
+    {
+      "id": "files",
+      "title": "Files in /backups",
+      "run": "ls -l /backups",
+      "proves": {
+        "dump-size": "\\s{value} \\w{3} +\\d"
+      }
+    },
+    {
+      "id": "space",
+      "title": "Free space for backups",
+      "run": "df -h /backups"
+    },
+    {
+      "id": "client",
+      "title": "Version of pg_dump",
+      "run": "pg_dump --version",
+      "proves": {
+        "pg-dump-version": "\\(PostgreSQL\\) {value}\\."
+      }
+    },
+    {
+      "id": "server",
+      "title": "Version of the server",
+      "run": "psql -c 'SHOW server_version'"
+    },
+    {
+      "id": "orders",
+      "title": "Orders in the database",
+      "run": "psql -c 'SELECT count(*), max(ordered_at) FROM orders'"
+    },
+    {
+      "id": "tmp",
+      "title": "Other files the job writes",
+      "run": "tail -n 20 /tmp/*.log"
+    }
+  ]
+}

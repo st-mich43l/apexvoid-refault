@@ -1,0 +1,54 @@
+{
+  "files": [
+    "app/run.sh",
+    "app/main.go",
+    "app/worker.go",
+    "queue/queue.py"
+  ],
+  "exhibits": [
+    {
+      "id": "shop",
+      "title": "What customers see",
+      "logs": "shop",
+      "tail": 60,
+      "until": "(?s)DOWN.*ok"
+    },
+    {
+      "id": "app",
+      "title": "Log of the app",
+      "logs": "app",
+      "tail": 100,
+      "until": "panic",
+      "proves": {
+        "failure": "nil pointer dereference",
+        "function": "main\\.process"
+      }
+    },
+    {
+      "id": "queue",
+      "title": "Log of the queue",
+      "logs": "queue",
+      "tail": 100,
+      "until": "attempt 2",
+      "proves": {
+        "which-message": "{value} \\(attempt [2-9]"
+      }
+    },
+    {
+      "id": "orders",
+      "title": "Messages in the queue",
+      "run": "python3 -c \"import json, urllib.request; print(json.dumps(json.load(urllib.request.urlopen('http://queue:8100/queues/orders')), indent=1))\"",
+      "until": "\"attempts\": [1-9]"
+    },
+    {
+      "id": "memory",
+      "title": "Memory in use",
+      "run": "free -m"
+    },
+    {
+      "id": "processes",
+      "title": "Processes in the app",
+      "run": "ps"
+    }
+  ]
+}

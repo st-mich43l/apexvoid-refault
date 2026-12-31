@@ -1,0 +1,59 @@
+{
+  "files": [
+    "ca/ca.sh",
+    "ca/renew.sh",
+    "tills/till.py",
+    "tills/till.conf",
+    "monitor/check_certs.sh",
+    "monitor/run.sh",
+    "head-office/server.py"
+  ],
+  "exhibits": [
+    {
+      "id": "tills",
+      "title": "What a till reports",
+      "logs": "tills",
+      "tail": 30,
+      "until": "(?s)(OFFLINE.*){4}",
+      "proves": {
+        "reachable": "(?i)offline"
+      }
+    },
+    {
+      "id": "head-office",
+      "title": "Log of head office",
+      "logs": "head-office",
+      "tail": 30
+    },
+    {
+      "id": "monitor",
+      "title": "Log of the certificate monitor",
+      "logs": "monitor",
+      "tail": 20
+    },
+    {
+      "id": "sales",
+      "title": "The file the sales service sends",
+      "run": "ca show /public/sales.chain.pem",
+      "proves": {
+        "sent": "certificate 2",
+        "expired-name": "Marigold Issuing CA"
+      }
+    },
+    {
+      "id": "prices",
+      "title": "The file the price list sends",
+      "run": "ca show /public/prices.chain.pem"
+    },
+    {
+      "id": "root",
+      "title": "The certificate a till trusts",
+      "run": "ca show /public/root.pem"
+    },
+    {
+      "id": "date",
+      "title": "Date and time",
+      "run": "date -u"
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "files": [
+    "CHANGE.md",
+    "infra/apply.sh",
+    "infra/main.tf",
+    "infra/modules/records/main.tf",
+    "ops/today/main.tf"
+  ],
+  "exhibits": [
+    {
+      "id": "plan",
+      "title": "Plan the proposed change",
+      "run": "tofu plan -no-color",
+      "proves": {
+        "destroyed": "\\b2 to destroy"
+      }
+    },
+    {
+      "id": "state",
+      "title": "What the state holds",
+      "run": "tofu state list",
+      "proves": {
+        "address": "^postgresql_database\\.library$"
+      }
+    },
+    {
+      "id": "providers",
+      "title": "Providers in use",
+      "run": "tofu version"
+    },
+    {
+      "id": "databases",
+      "title": "Databases on the server",
+      "run": "psql -h db -U postgres -c '\\l'"
+    },
+    {
+      "id": "tables",
+      "title": "Tables in the library database",
+      "run": "psql -h db -U postgres library -c '\\dt+'"
+    },
+    {
+      "id": "loans",
+      "title": "Loans on record",
+      "run": "psql -h db -U postgres library -c 'SELECT count(*) FROM loans'",
+      "proves": {
+        "loans": "^\\s*{value}\\s*$"
+      }
+    }
+  ]
+}

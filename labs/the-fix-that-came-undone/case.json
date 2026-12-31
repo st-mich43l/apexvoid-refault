@@ -1,0 +1,56 @@
+{
+  "files": [
+    "team/night.log",
+    "team/app.yaml",
+    "team/publish.sh",
+    "team/gitops/shop.yaml",
+    "team/emergency.sh",
+    "team/RUNBOOK.md"
+  ],
+  "exhibits": [
+    {
+      "id": "visitors",
+      "title": "What buyers get",
+      "logs": "visitors",
+      "tail": 30,
+      "until": "\\w"
+    },
+    {
+      "id": "shop-log",
+      "title": "Log of the shop",
+      "run": "kubectl logs deployment/shop --tail=20",
+      "until": "410",
+      "proves": {
+        "answer": "\\b410\\b"
+      }
+    },
+    {
+      "id": "shop",
+      "title": "The shop as it runs now",
+      "run": "kubectl get deployment shop -o yaml",
+      "proves": {
+        "path": "/v1/charge"
+      }
+    },
+    {
+      "id": "pods",
+      "title": "Copies of the shop",
+      "run": "kubectl get pods"
+    },
+    {
+      "id": "applications",
+      "title": "Applications in Argo CD",
+      "run": "kubectl -n argocd get applications",
+      "until": "Synced"
+    },
+    {
+      "id": "application",
+      "title": "The shop in Argo CD",
+      "run": "kubectl -n argocd get application shop -o yaml",
+      "until": "automated: true",
+      "proves": {
+        "who": "automated: true"
+      }
+    }
+  ]
+}

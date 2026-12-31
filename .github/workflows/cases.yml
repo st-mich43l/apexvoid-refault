@@ -1,0 +1,43 @@
+# Records every case again from its running broken lab, and fails when what a
+# learner is shown no longer answers the questions. The new recordings are kept
+# as an artifact and printed in the log: to use them, copy them over labs/<id>/recording.json.
+name: Cases
+
+on:
+  pull_request:
+    paths:
+      - "labs/*/case.json"
+      - "labs/*/workspace/**"
+      - "labs/*/probes/**"
+      - "scripts/record-case.py"
+      - ".github/workflows/cases.yml"
+  schedule:
+    - cron: "41 20 * * 0" # Weekly, to catch labs changed by upstream images.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record the cases of this shard
+        run: |
+          number=0; mine=()
+          for file in labs/*/case.json; do
+            [ $((number % 4)) -eq ${{ matrix.shard }} ] && mine+=("$(basename "$(dirname "$file")")")
+            number=$((number + 1))
+          done
+          python3 scripts/record-case.py --print --out recordings "${mine[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recordings-${{ matrix.shard }}
+          path: recordings

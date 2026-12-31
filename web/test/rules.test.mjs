@@ -3,6 +3,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { diff } from "../src/case/diff.ts";
+import * as cases from "../src/case/rules.ts";
 import * as rules from "../src/interview/rules.ts";
 import { createStore, KEY } from "../src/store.ts";
 
@@ -138,7 +140,7 @@ test("blocked storage keeps the answers while the page is open", () => {
 
 test("broken and other versions of the data are kept aside, never overwritten", () => {
   const older = JSON.stringify({ interviews: [{ notes: "written long ago" }] });
-  for (const saved of ["{not json", older, JSON.stringify({ version: 2, interviews: [], cases: {} }), JSON.stringify({ version: 1, interviews: [{ id: "x" }], cases: {} })]) {
+  for (const saved of ["{not json", older, JSON.stringify({ version: 2, interviews: [], cases: {} }), JSON.stringify({ version: 1, interviews: [{ id: "x" }], cases: {} }), JSON.stringify({ version: 1, interviews: [], cases: { lab: { answers: 3 } } })]) {
     const storage = fakeStorage({ [KEY]: saved });
     const store = createStore(() => storage);
     assert.deepEqual(store.get().interviews, []);
@@ -149,4 +151,45 @@ test("broken and other versions of the data are kept aside, never overwritten", 
     store.clear();
     assert.equal(storage.items.size, 0, "delete removes the old data too");
   }
+});
+
+// Cases, against the file that internal/practice reads.
+const practice = JSON.parse(readFileSync(new URL("../../internal/practice/testdata/web.json", import.meta.url), "utf8"));
+
+test("two answers are the same when the command line says so", () => {
+  for (const { a, b, want } of practice.same) assert.equal(cases.same(a, b), want, `${a} and ${b}`);
+});
+
+test("a case is marked as the command line marks a lab", () => {
+  const key = (id) => practice.questions.find((question) => question.id === id);
+  const outcomes = { none: "investigated", hints: "investigated with hints", answer: "investigated after seeing an answer" };
+  for (const one of practice.sessions) {
+    const progress = cases.begin();
+    one.steps.forEach((step, i) => {
+      const where = `${one.name}, step ${i}`;
+      if (step.do === "answer") {
+        const mark = cases.answer(progress, key(step.question), step.value);
+        assert.equal(mark === undefined ? "refused" : mark.correct ? "right" : "wrong", step.want, where);
+        if (mark?.correct) assert.equal(mark.explanation, key(step.question).explanation, where);
+        else if (mark) assert.equal(mark.feedback ?? "", step.feedback, where);
+      } else if (step.do === "reveal") {
+        assert.equal(cases.reveal(progress, key(step.question)), step.answer, where);
+      } else {
+        const ok = step.do === "predict" ? cases.predict(progress, step.value) : cases.hint(progress, practice.hints);
+        assert.equal(ok ? "ok" : "refused", step.want, where);
+      }
+    });
+    for (const [id, attempts] of Object.entries(one.attempts)) {
+      const shown = one.shown.includes(id);
+      assert.deepEqual(progress.answers[id], { attempts, solved: !shown, revealed: shown }, `${one.name}: ${id}`);
+    }
+    assert.equal(progress.hintsUsed, one.hintsUsed, one.name);
+    assert.equal(cases.outcome(progress, practice.questions.map((question) => question.id)), outcomes[one.help], one.name);
+    assert.ok(cases.isProgress(JSON.parse(JSON.stringify(progress))));
+  }
+});
+
+test("a change is shown line by line", () => {
+  const lines = diff("a\nb\nc\n", "a\nx\nc\nd\n").map(({ kind, text }) => `${kind} ${text}`);
+  assert.deepEqual(lines, ["same a", "removed b", "added x", "same c", "added d"]);
 });

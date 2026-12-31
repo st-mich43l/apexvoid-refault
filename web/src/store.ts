@@ -1,11 +1,12 @@
 // What the learner has done on this site, kept in their own browser and nowhere
 // else. The pages keep working when storage is blocked, full or unreadable.
+import { isProgress, type Progress } from "./case/rules.ts";
 import type { Interview } from "./interview/rules.ts";
 
 export const KEY = "refault.practice";
 const ASIDE = `${KEY}.aside`;
 
-export type Data = { version: 1; interviews: Interview[]; cases: Record<string, unknown> };
+export type Data = { version: 1; interviews: Interview[]; cases: Record<string, Progress> };
 
 const empty = (): Data => ({ version: 1, interviews: [], cases: {} });
 
@@ -25,7 +26,7 @@ function validInterview(value: unknown): boolean {
 export function parse(text: string): Data | undefined {
   try {
     const data: unknown = JSON.parse(text);
-    if (!isObject(data) || data.version !== 1 || !isObject(data.cases)) return undefined;
+    if (!isObject(data) || data.version !== 1 || !isObject(data.cases) || !Object.values(data.cases).every(isProgress)) return undefined;
     if (!Array.isArray(data.interviews) || !data.interviews.every(validInterview)) return undefined;
     return data as Data;
   } catch {

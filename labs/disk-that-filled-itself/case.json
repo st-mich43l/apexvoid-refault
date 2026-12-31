@@ -1,0 +1,57 @@
+{
+  "files": [
+    "cleanup/cleanup.sh",
+    "cleanup/check_disk.sh",
+    "cleanup/run.sh",
+    "cleanup/store.sh"
+  ],
+  "exhibits": [
+    {
+      "id": "offices",
+      "title": "What the offices report",
+      "logs": "offices",
+      "tail": 30,
+      "until": "(?i)no space"
+    },
+    {
+      "id": "cleanup",
+      "title": "Log of the cleanup job",
+      "logs": "cleanup",
+      "tail": 100,
+      "proves": {
+        "refused-block": "blk-01501"
+      }
+    },
+    {
+      "id": "space",
+      "title": "Free space on the data disk",
+      "run": "df -h /data"
+    },
+    {
+      "id": "largest",
+      "title": "What the disk holds",
+      "run": "du -ah /data | sort -rh | head -n 12",
+      "proves": {
+        "biggest-file": "freed-blocks\\.log"
+      }
+    },
+    {
+      "id": "journal",
+      "title": "End of the journal",
+      "run": "tail -n 8 /data/journal/freed-blocks.log"
+    },
+    {
+      "id": "journal-count",
+      "title": "Lines and different blocks in the journal",
+      "run": "echo lines: $(wc -l < /data/journal/freed-blocks.log); echo different blocks: $(awk 'NF == 3 {print $2}' /data/journal/freed-blocks.log | sort -u | wc -l)",
+      "proves": {
+        "distinct-blocks": "^different blocks: {value}$"
+      }
+    },
+    {
+      "id": "list",
+      "title": "Blocks the job is asked to free",
+      "run": "wc -l /app/unreferenced.txt; head -n 3 /app/unreferenced.txt"
+    }
+  ]
+}

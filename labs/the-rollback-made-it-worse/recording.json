@@ -1,0 +1,34 @@
+{
+  "recordedAt": "2026-12-31T09:40Z",
+  "expected": {},
+  "outputs": {
+    "visitors": {
+      "output": "visitors-1  | last 5 s: 0 answered, 50 failed with 401",
+      "leftOut": 0
+    },
+    "platform": {
+      "output": "platform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store\nplatform-1  | 401 build 5e2d: it has no access to the production seat store",
+      "leftOut": 27
+    },
+    "status": {
+      "output": "100%  build 5e2d  v41",
+      "leftOut": 0
+    },
+    "builds": {
+      "output": "build 3b9f  seats v40\nbuild 5e2d  seats v41\nbuild c07a  seats v41\nbuild 9c41  seats v42\nbuild e8b6  seats v42",
+      "leftOut": 0
+    },
+    "platform-builds": {
+      "output": "{\n \"builds\": [\n  {\n   \"id\": \"3b9f\",\n   \"service\": \"seats\",\n   \"version\": \"v40\",\n   \"environment\": \"production\",\n   \"tag\": \"release\"\n  },\n  {\n   \"id\": \"5e2d\",\n   \"service\": \"seats\",\n   \"version\": \"v41\",\n   \"environment\": \"staging\",\n   \"tag\": \"candidate\"\n  },\n  {\n   \"id\": \"c07a\",\n   \"service\": \"seats\",\n   \"version\": \"v41\",\n   \"environment\": \"production\",\n   \"tag\": \"release\"\n  },\n  {\n   \"id\": \"9c41\",\n   \"service\": \"seats\",\n   \"version\": \"v42\",\n   \"environment\": \"staging\",\n   \"tag\": \"candidate\"\n  },\n  {\n   \"id\": \"e8b6\",\n   \"service\": \"seats\",\n   \"version\": \"v42\",\n   \"environment\": \"production\",\n   \"tag\": \"release\"\n  }\n ]\n}",
+      "leftOut": 0
+    },
+    "ping-5e2d": {
+      "output": "wget: server returned error: HTTP/1.0 401 Unauthorized",
+      "leftOut": 0
+    },
+    "ping-c07a": {
+      "output": "{\"seats_free\": 112, \"build\": \"c07a\"}",
+      "leftOut": 0
+    }
+  }
+}

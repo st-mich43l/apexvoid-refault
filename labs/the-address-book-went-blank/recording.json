@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-31T04:28Z",
+  "expected": {
+    "plan": "6",
+    "writer": "b"
+  },
+  "outputs": {
+    "clients": {
+      "output": "clients-1  | last 5 s: 30 lookups found an address, api had no address 1 times, api-v6 had no address 1 times, uploads had no address 1 times\nclients-1  | last 5 s: 30 lookups found an address\nclients-1  | last 5 s: 30 lookups found an address\nclients-1  | last 5 s: 6 lookups found an address, api had no address 8 times, api-v6 had no address 8 times, uploads had no address 8 times",
+      "leftOut": 0
+    },
+    "store": {
+      "output": "store-1  | 04:28:26.397 store ready\nstore-1  | 04:28:28.773 api now follows plan 1, asked by b\nstore-1  | 04:28:28.775 api-v6 now follows plan 1, asked by b\nstore-1  | 04:28:28.778 uploads now follows plan 1, asked by b\nstore-1  | 04:28:30.787 api now follows plan 2, asked by b\nstore-1  | 04:28:30.790 api-v6 now follows plan 2, asked by b\nstore-1  | 04:28:30.792 uploads now follows plan 2, asked by b\nstore-1  | 04:28:32.805 api now follows plan 3, asked by b\nstore-1  | 04:28:32.807 api-v6 now follows plan 3, asked by b\nstore-1  | 04:28:32.809 uploads now follows plan 3, asked by b\nstore-1  | 04:28:32.907 api now follows plan 3, asked by a\nstore-1  | 04:28:32.909 api-v6 now follows plan 3, asked by a\nstore-1  | 04:28:32.912 uploads now follows plan 3, asked by a\nstore-1  | 04:28:34.820 api now follows plan 4, asked by b\nstore-1  | 04:28:34.822 api-v6 now follows plan 4, asked by b\nstore-1  | 04:28:34.825 uploads now follows plan 4, asked by b\nstore-1  | 04:28:34.827 plan 1 deleted by b\nstore-1  | 04:28:36.836 api now follows plan 5, asked by b\nstore-1  | 04:28:36.838 api-v6 now follows plan 5, asked by b\nstore-1  | 04:28:36.840 uploads now follows plan 5, asked by b\nstore-1  | 04:28:36.843 plan 2 deleted by b\nstore-1  | 04:28:40.867 api now follows plan 6, asked by a\nstore-1  | 04:28:40.870 api-v6 now follows plan 6, asked by a\nstore-1  | 04:28:40.872 uploads now follows plan 6, asked by a\nstore-1  | 04:28:40.874 plan 3 deleted by a\nstore-1  | 04:28:41.880 api now follows plan 7, asked by a\nstore-1  | 04:28:41.883 api-v6 now follows plan 7, asked by a\nstore-1  | 04:28:41.885 uploads now follows plan 7, asked by a\nstore-1  | 04:28:41.887 plan 4 deleted by a\nstore-1  | 04:28:42.892 api now follows plan 8, asked by a\nstore-1  | 04:28:42.894 api-v6 now follows plan 8, asked by a\nstore-1  | 04:28:42.897 uploads now follows plan 8, asked by a\nstore-1  | 04:28:42.899 plan 5 deleted by a\nstore-1  | 04:28:44.908 api now follows plan 9, asked by a\nstore-1  | 04:28:44.911 api-v6 now follows plan 9, asked by a\nstore-1  | 04:28:44.913 uploads now follows plan 9, asked by a\nstore-1  | 04:28:44.915 api now follows plan 6, asked by b (the request took 6.1 s)\nstore-1  | 04:28:44.915 plan 6 deleted by a\nstore-1  | 04:28:44.918 api-v6 now follows plan 6, asked by b\nstore-1  | 04:28:44.920 uploads now follows plan 6, asked by b",
+      "leftOut": 0
+    },
+    "applier-a": {
+      "output": "applier-a-1  | 04:28:32.908497 a: api now follows plan 3\napplier-a-1  | 04:28:32.910872 a: api-v6 now follows plan 3\napplier-a-1  | 04:28:32.913104 a: uploads now follows plan 3\napplier-a-1  | 04:28:40.868725 a: api now follows plan 6\napplier-a-1  | 04:28:40.871084 a: api-v6 now follows plan 6\napplier-a-1  | 04:28:40.873449 a: uploads now follows plan 6\napplier-a-1  | 04:28:40.875124 a: removed old plan 3\napplier-a-1  | 04:28:41.881539 a: api now follows plan 7\napplier-a-1  | 04:28:41.883970 a: api-v6 now follows plan 7\napplier-a-1  | 04:28:41.886331 a: uploads now follows plan 7\napplier-a-1  | 04:28:41.887789 a: removed old plan 4\napplier-a-1  | 04:28:42.893502 a: api now follows plan 8\napplier-a-1  | 04:28:42.895771 a: api-v6 now follows plan 8\napplier-a-1  | 04:28:42.898540 a: uploads now follows plan 8\napplier-a-1  | 04:28:42.900125 a: removed old plan 5\napplier-a-1  | 04:28:44.909772 a: api now follows plan 9\napplier-a-1  | 04:28:44.912072 a: api-v6 now follows plan 9\napplier-a-1  | 04:28:44.914352 a: uploads now follows plan 9\napplier-a-1  | 04:28:44.915988 a: removed old plan 6\napplier-a-1  | 04:28:45.919622 a: cannot read the plan in use, 6: GET /plans/6: 404 Not Found",
+      "leftOut": 0
+    },
+    "applier-b": {
+      "output": "applier-b-1  | 04:28:28.774244 b: api now follows plan 1\napplier-b-1  | 04:28:28.776739 b: api-v6 now follows plan 1\napplier-b-1  | 04:28:28.779086 b: uploads now follows plan 1\napplier-b-1  | 04:28:30.788811 b: api now follows plan 2\napplier-b-1  | 04:28:30.791199 b: api-v6 now follows plan 2\napplier-b-1  | 04:28:30.793880 b: uploads now follows plan 2\napplier-b-1  | 04:28:32.806210 b: api now follows plan 3\napplier-b-1  | 04:28:32.808510 b: api-v6 now follows plan 3\napplier-b-1  | 04:28:32.810885 b: uploads now follows plan 3\napplier-b-1  | 04:28:34.821447 b: api now follows plan 4\napplier-b-1  | 04:28:34.823732 b: api-v6 now follows plan 4\napplier-b-1  | 04:28:34.825992 b: uploads now follows plan 4\napplier-b-1  | 04:28:34.827573 b: removed old plan 1\napplier-b-1  | 04:28:36.837092 b: api now follows plan 5\napplier-b-1  | 04:28:36.839534 b: api-v6 now follows plan 5\napplier-b-1  | 04:28:36.841747 b: uploads now follows plan 5\napplier-b-1  | 04:28:36.843400 b: removed old plan 2\napplier-b-1  | 04:28:44.916862 b: api now follows plan 6\napplier-b-1  | 04:28:44.919235 b: api-v6 now follows plan 6\napplier-b-1  | 04:28:44.921516 b: uploads now follows plan 6\napplier-b-1  | 04:28:45.925189 b: cannot read the plan in use, 6: GET /plans/6: 404 Not Found",
+      "leftOut": 0
+    },
+    "records": {
+      "output": "{\"api\": {\"plan\": 6, \"revision\": 11, \"by\": \"b\"}, \"api-v6\": {\"plan\": 6, \"revision\": 11, \"by\": \"b\"}, \"uploads\": {\"plan\": 6, \"revision\": 11, \"by\": \"b\"}}",
+      "leftOut": 0
+    },
+    "plans": {
+      "output": "[7, 8, 9, 10, 11, 12, 13]",
+      "leftOut": 0
+    }
+  }
+}

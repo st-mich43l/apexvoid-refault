@@ -1,0 +1,89 @@
+{
+  "same": [
+    { "a": "15", "b": "15.0", "want": true },
+    { "a": " 1e3 ", "b": "1000", "want": true },
+    { "a": ".5", "b": "0.50", "want": true },
+    { "a": "+7", "b": "7", "want": true },
+    { "a": "-1", "b": "1", "want": false },
+    { "a": "0x10", "b": "16", "want": false },
+    { "a": "10 s", "b": "10", "want": false },
+    { "a": "Idle In Transaction", "b": "idle in transaction", "want": true },
+    { "a": "idle", "b": "idle in transaction", "want": false }
+  ],
+  "questions": [
+    { "id": "size", "stage": "evidence", "type": "value", "accept": ["0", "none"], "explanation": "why size" },
+    { "id": "version", "stage": "evidence", "type": "value", "accept": ["15"], "explanation": "why version" },
+    {
+      "id": "cause", "stage": "cause", "type": "choice", "explanation": "why cause",
+      "options": [
+        { "id": "disk", "text": "The disk is full.", "feedback": "look at the disk" },
+        { "id": "old", "text": "The tool is too old.", "correct": true }
+      ]
+    },
+    {
+      "id": "prevention", "stage": "prevention", "type": "choice", "explanation": "why prevention",
+      "options": [
+        { "id": "cpu", "text": "Watch the CPU.", "feedback": "what would it show" },
+        { "id": "fresh", "text": "Look for a recent backup.", "correct": true }
+      ]
+    }
+  ],
+  "hints": 2,
+  "sessions": [
+    {
+      "name": "alone",
+      "steps": [
+        { "do": "answer", "question": "cause", "value": "old", "want": "refused" },
+        { "do": "hint", "want": "refused" },
+        { "do": "answer", "question": "size", "value": "12", "want": "wrong", "feedback": "" },
+        { "do": "answer", "question": "size", "value": " ", "want": "refused" },
+        { "do": "answer", "question": "size", "value": "0.0", "want": "right" },
+        { "do": "answer", "question": "size", "value": "9", "want": "wrong", "feedback": "" },
+        { "do": "answer", "question": "version", "value": "15", "want": "right" },
+        { "do": "predict", "value": "  ", "want": "refused" },
+        { "do": "predict", "value": " too old ", "want": "ok" },
+        { "do": "answer", "question": "cause", "value": "cpu", "want": "refused" },
+        { "do": "answer", "question": "cause", "value": "disk", "want": "wrong", "feedback": "look at the disk" },
+        { "do": "answer", "question": "cause", "value": "OLD", "want": "right" },
+        { "do": "answer", "question": "prevention", "value": "fresh", "want": "right" }
+      ],
+      "attempts": { "size": 2, "version": 1, "cause": 2, "prevention": 1 },
+      "shown": [],
+      "hintsUsed": 0,
+      "help": "none"
+    },
+    {
+      "name": "with hints",
+      "steps": [
+        { "do": "answer", "question": "size", "value": "NONE", "want": "right" },
+        { "do": "answer", "question": "version", "value": "15", "want": "right" },
+        { "do": "predict", "value": "no idea", "want": "ok" },
+        { "do": "hint", "want": "ok" },
+        { "do": "hint", "want": "ok" },
+        { "do": "hint", "want": "refused" },
+        { "do": "answer", "question": "cause", "value": "old", "want": "right" },
+        { "do": "answer", "question": "prevention", "value": "fresh", "want": "right" }
+      ],
+      "attempts": { "size": 1, "version": 1, "cause": 1, "prevention": 1 },
+      "shown": [],
+      "hintsUsed": 2,
+      "help": "hints"
+    },
+    {
+      "name": "after seeing an answer",
+      "steps": [
+        { "do": "reveal", "question": "cause", "want": "refused" },
+        { "do": "reveal", "question": "size", "want": "ok", "answer": "0 or none" },
+        { "do": "answer", "question": "version", "value": "15", "want": "right" },
+        { "do": "reveal", "question": "version", "want": "ok", "answer": "15" },
+        { "do": "predict", "value": "no idea", "want": "ok" },
+        { "do": "answer", "question": "cause", "value": "old", "want": "right" },
+        { "do": "answer", "question": "prevention", "value": "fresh", "want": "right" }
+      ],
+      "attempts": { "size": 0, "version": 1, "cause": 1, "prevention": 1 },
+      "shown": ["size"],
+      "hintsUsed": 0,
+      "help": "answer"
+    }
+  ]
+}

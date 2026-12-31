@@ -1,0 +1,30 @@
+{
+  "recordedAt": "2026-12-31T04:27Z",
+  "expected": {},
+  "outputs": {
+    "sender": {
+      "output": "sender-2  | %4|1798691234.671|MAXPOLL|rdkafka#consumer-1| [thrd:main]: Application maximum poll interval (10000ms) exceeded by 399ms (adjust max.poll.interval.ms for long-running message processing): leaving group\nsender-2  | 2026-12-31 04:27:30,041 sent 500 confirmations, could not record it: Commit failed: Local: Group partition assignment lost\nsender-2  | 2026-12-31 04:27:30,051 kafka: Application maximum poll interval (10000ms) exceeded by 399ms\nsender-1  | %4|1798691224.548|MAXPOLL|rdkafka#consumer-1| [thrd:main]: Application maximum poll interval (10000ms) exceeded by 369ms (adjust max.poll.interval.ms for long-running message processing): leaving group\nsender-1  | 2026-12-31 04:27:19,954 sent 500 confirmations, could not record it: Commit failed: Broker: Unknown member\nsender-1  | 2026-12-31 04:27:19,962 kafka: Application maximum poll interval (10000ms) exceeded by 369ms\nsender-1  | %4|1798691249.964|MAXPOLL|rdkafka#consumer-1| [thrd:main]: Application maximum poll interval (10000ms) exceeded by 1ms (adjust max.poll.interval.ms for long-running message processing): leaving group",
+      "leftOut": 0
+    },
+    "orders": {
+      "output": "orders-1  | 3000 orders placed this morning",
+      "leftOut": 0
+    },
+    "mail": {
+      "output": "mail-1  | 47 confirmations sent for 47 orders, 0 orders more than once, 50 ms each\nmail-1  | 288 confirmations sent for 242 orders, 46 orders more than once, 50 ms each\nmail-1  | 676 confirmations sent for 436 orders, 240 orders more than once, 50 ms each\nmail-1  | 1064 confirmations sent for 630 orders, 434 orders more than once, 50 ms each",
+      "leftOut": 0
+    },
+    "stats": {
+      "output": "{\"orders\": 719, \"confirmations\": 1242, \"more_than_once\": 523, \"milliseconds_each\": 50}",
+      "leftOut": 0
+    },
+    "group": {
+      "output": "\nGROUP           TOPIC           PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG             CONSUMER-ID                                  HOST            CLIENT-ID\nconfirmations   orders          0          -               1026            -               rdkafka-91a9c74f-ebf5-4ea1-b9f9-d7146ed2b362 /172.18.0.7     rdkafka\nconfirmations   orders          1          -               1032            -               rdkafka-91a9c74f-ebf5-4ea1-b9f9-d7146ed2b362 /172.18.0.7     rdkafka\nconfirmations   orders          2          -               1027            -               rdkafka-91a9c74f-ebf5-4ea1-b9f9-d7146ed2b362 /172.18.0.7     rdkafka",
+      "leftOut": 0
+    },
+    "topics": {
+      "output": "Topic: orders\tTopicId: UnwUEFLiTK2JkYT9pcMPSA\tPartitionCount: 3\tReplicationFactor: 1\tConfigs: min.insync.replicas=1\n\tTopic: orders\tPartition: 0\tLeader: 1\tReplicas: 1\tIsr: 1\tElr: \tLastKnownElr: \n\tTopic: orders\tPartition: 1\tLeader: 1\tReplicas: 1\tIsr: 1\tElr: \tLastKnownElr: \n\tTopic: orders\tPartition: 2\tLeader: 1\tReplicas: 1\tIsr: 1\tElr: \tLastKnownElr:",
+      "leftOut": 0
+    }
+  }
+}

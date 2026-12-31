@@ -1,0 +1,46 @@
+{
+  "files": [
+    "pages/main.py",
+    "pages/client.py",
+    "counts/counts.py"
+  ],
+  "exhibits": [
+    {
+      "id": "visitors",
+      "title": "What visitors get",
+      "logs": "visitors",
+      "tail": 100,
+      "until": "(?s)(visitors: .*){16}"
+    },
+    {
+      "id": "counts",
+      "title": "Log of the counts service",
+      "logs": "counts",
+      "tail": 100,
+      "until": "(?s)failover finished(.*400 calls){4}",
+      "proves": {
+        "calls-per-second": "\\b400 calls",
+        "capacity": "\\b250 answered"
+      }
+    },
+    {
+      "id": "pages",
+      "title": "Log of the pages service",
+      "logs": "pages",
+      "tail": 60,
+      "proves": {
+        "calls-per-view": "\\bof 10\\b"
+      }
+    },
+    {
+      "id": "page",
+      "title": "Ask for one page",
+      "run": "time python -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/books/salt-and-iron', timeout=60).read().decode())\""
+    },
+    {
+      "id": "processes",
+      "title": "Processes in the pages service",
+      "run": "ps"
+    }
+  ]
+}

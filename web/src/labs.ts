@@ -9,6 +9,7 @@ export type Lab = {
   minutes: number;
   memory: number;
   elevated?: boolean;
+  investigate: boolean; // Its evidence is recorded, so it can be investigated here.
   skills: string[];
   source: { name: string; url: string };
   checks: { id: string; title: string }[];
