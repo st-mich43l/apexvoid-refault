@@ -1,0 +1,81 @@
+{
+  "lab": {
+    "hints": ["Look at the sizes.", "Compare the versions."],
+    "questions": [
+      { "id": "size", "stage": "evidence", "type": "value", "prompt": "How big?", "accept": ["0"], "explanation": "Nothing was written." },
+      { "id": "tool", "stage": "evidence", "type": "value", "prompt": "Which tool?", "accept": ["Alpine", "apk"], "explanation": "The image decides." },
+      { "id": "cause", "stage": "cause", "type": "choice", "prompt": "Why?", "explanation": "The client is older.", "options": [
+        { "id": "disk", "text": "The disk is full.", "feedback": "Check the free space." },
+        { "id": "version", "text": "The client is old.", "correct": true },
+        { "id": "clock", "text": "The clock is wrong.", "feedback": "Compare the times." }
+      ] },
+      { "id": "prevention", "stage": "prevention", "type": "choice", "prompt": "What would have told you?", "explanation": "Look for the result.", "options": [
+        { "id": "job", "text": "The job's errors.", "feedback": "Read what it reported." },
+        { "id": "result", "text": "A missing backup.", "correct": true },
+        { "id": "cpu", "text": "CPU use.", "feedback": "Ask what it would show." }
+      ] }
+    ]
+  },
+  "same": [
+    { "given": "0", "want": "0", "same": true },
+    { "given": "0.0", "want": "0", "same": true },
+    { "given": "00", "want": "0", "same": true },
+    { "given": "+0", "want": "0", "same": true },
+    { "given": " 15 ", "want": "15", "same": true },
+    { "given": "1e1", "want": "10", "same": true },
+    { "given": "15.2", "want": "15", "same": false },
+    { "given": "0 bytes", "want": "0", "same": false },
+    { "given": "0x0", "want": "0", "same": false },
+    { "given": "ALPINE", "want": "alpine", "same": true },
+    { "given": "alpine linux", "want": "alpine", "same": false }
+  ],
+  "sessions": [
+    {
+      "name": "the causes stay closed until a prediction",
+      "steps": [
+        { "do": "answer", "question": "cause", "value": "version", "error": "locked" },
+        { "do": "reveal", "question": "prevention", "error": "locked" },
+        { "do": "hint", "error": "needsPrediction" },
+        { "do": "predict", "value": "   ", "error": "empty" },
+        { "do": "answer", "question": "size", "value": "  ", "error": "empty" },
+        { "do": "answer", "question": "size", "value": "3", "correct": false },
+        { "do": "predict", "value": "the dumps are empty" },
+        { "do": "answer", "question": "cause", "value": "nothing", "error": "notAnOption" },
+        { "do": "answer", "question": "cause", "value": "DISK", "correct": false, "feedback": "Check the free space." },
+        { "do": "hint", "text": "Look at the sizes.", "number": 1 },
+        { "do": "hint", "text": "Compare the versions.", "number": 2 },
+        { "do": "hint", "text": "", "number": 0 }
+      ],
+      "unlocked": true,
+      "hintsUsed": 2,
+      "answers": {
+        "size": { "attempts": 1, "solved": false, "revealed": false },
+        "cause": { "attempts": 1, "solved": false, "revealed": false }
+      },
+      "done": ["Predict"]
+    },
+    {
+      "name": "a solved answer is not counted again, and a shown one is recorded",
+      "steps": [
+        { "do": "answer", "question": "size", "value": "0", "correct": true, "explanation": "Nothing was written." },
+        { "do": "answer", "question": "size", "value": "7", "correct": false },
+        { "do": "reveal", "question": "size", "answer": "0" },
+        { "do": "reveal", "question": "tool", "answer": "Alpine or apk" },
+        { "do": "answer", "question": "tool", "value": "APK", "correct": true, "explanation": "The image decides." },
+        { "do": "predict", "value": "old client" },
+        { "do": "answer", "question": "cause", "value": "version", "correct": true, "explanation": "The client is older." },
+        { "do": "reveal", "question": "prevention", "answer": "A missing backup." },
+        { "do": "solution" }
+      ],
+      "unlocked": true,
+      "hintsUsed": 0,
+      "answers": {
+        "size": { "attempts": 1, "solved": true, "revealed": false },
+        "tool": { "attempts": 1, "solved": true, "revealed": true },
+        "cause": { "attempts": 1, "solved": true, "revealed": false },
+        "prevention": { "attempts": 0, "solved": false, "revealed": true }
+      },
+      "done": ["Investigate", "Predict", "Diagnose", "Prevent", "Compare"]
+    }
+  ]
+}

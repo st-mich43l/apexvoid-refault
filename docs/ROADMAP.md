@@ -26,7 +26,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 - `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/interview`: interview rules. `internal/docker`: Compose. `internal/state`: `~/.refault/state.json`. `internal/diff`: file comparison. `internal/record`: the recorded evidence of a lab. `internal/cli`: commands.
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
-- `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing.
+- `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and one lab (`backups-that-never-ran`) as a case investigated from recorded output.
 
 If this section and the code disagree, trust the code and say so.
 
@@ -34,7 +34,7 @@ If this section and the code disagree, trust the code and say so.
 
 1. Work on a branch and open one pull request to `main`. Split it if it passes about 1,500 changed lines outside lab content and generated files. Do not merge, tag, release or deploy.
 2. A learner's lab never runs on our servers.
-3. Marking is deterministic. Rules live in `internal/practice` and nowhere else.
+3. Marking is deterministic. Rules live in `internal/practice`. The website, which cannot call Go, has a small copy in `web/src/case/rules.ts`: change both together, and hold both to the cases in `internal/practice/testdata/web.json`. Interview rules work the same way. No other copy.
 4. Checks decide whether a fix is correct. Matching the reference is never required.
 5. Existing `state.json` files and all current commands keep working.
 6. Prefer the standard library. Every new dependency is pinned and justified in the PR.

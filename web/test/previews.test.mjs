@@ -32,3 +32,12 @@ test("each lab page names its lab before any script runs", () => {
 test("the interview page has its own title and preview", () => {
   named("interview.html", "Interview practice", cards().find((card) => card.id === "interview"));
 });
+
+test("a case has its own address, title and preview", () => {
+  const cased = labs.filter((lab) => existsSync(new URL(`../../labs/${lab.id}/case/case.json`, import.meta.url)));
+  assert.ok(cased.length > 0, "found no case");
+  for (const lab of cased) {
+    const summary = "Work out the cause from the recorded output of a broken system, in your browser. Nothing to install.";
+    named(`labs/${lab.id}/investigate.html`, `Investigate: ${lab.title}`, { ...lab, summary, path: `${lab.path}/investigate` });
+  }
+});

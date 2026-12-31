@@ -108,7 +108,9 @@ export function Setup() {
             <div className="warning" role="group" aria-labelledby="warning-title">
               <h3 id="warning-title">This reveals what caused an outage</h3>
               <p>The task and the questions of this round say what went wrong in <strong>{lab.title}</strong>. {lab.summary}</p>
-              <p>To work that out yourself first, choose another lab, or <a href={`/labs/${lab.id}`}>open this lab</a> before you come back.</p>
+              {lab.case
+                ? <p>Investigate this case first: <a href={`/labs/${lab.id}/investigate`}>work out the cause from the recorded evidence</a>, in your browser. Or choose another lab.</p>
+                : <p>To work that out yourself first, choose another lab, or <a href={`/labs/${lab.id}`}>open this lab</a> before you come back.</p>}
               <Button tone="signal" onClick={() => start(reviews[`${lab.id}/${level}`], lab.id)}>Start, and reveal it</Button>
               <Field label="Or choose another lab">
                 {(props) => (

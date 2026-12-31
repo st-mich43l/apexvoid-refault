@@ -1,12 +1,14 @@
 // Opens every page in Google Chrome against a running site, by default the local
 // preview: docker compose -f deploy/compose.yaml up -d --build --wait
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import test, { after, before } from "node:test";
 import { chromium } from "playwright-core";
 import { cards } from "../scripts/og-data.mjs";
 import { open as openIn, seriousProblems, WIDTHS as widths } from "./browser.mjs";
 
-const paths = [...cards().map((card) => card.path), "/no-such-page"];
+const cases = cards().filter((card) => card.lab && existsSync(new URL(`../../labs/${card.path.slice("/labs/".length)}/case/case.json`, import.meta.url)));
+const paths = [...cards().map((card) => card.path), ...cases.map((card) => `${card.path}/investigate`), "/no-such-page"];
 
 let browser;
 before(async () => (browser = await chromium.launch({ channel: "chrome" })));

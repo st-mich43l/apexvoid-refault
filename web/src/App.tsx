@@ -8,10 +8,13 @@ export const REPO = "https://github.com/st-mich43l/apexvoid-refault";
 
 // Practice material loads only on its own pages.
 const InterviewPage = lazy(() => import("./pages/interview/InterviewPage"));
+const CasePage = lazy(() => import("./pages/case/CasePage"));
 
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
-  const lab = path.startsWith("/labs/") ? findLab(path.slice("/labs/".length)) : undefined;
+  const [, id = "", investigate] = /^\/labs\/([^/]+)(\/investigate)?$/.exec(path) ?? [];
+  const lab = findLab(id);
+  const page = !lab ? <NotFound /> : !investigate ? <LabPage lab={lab} /> : lab.case ? <CasePage lab={lab} /> : <NotFound />;
 
   // The page renders after the browser has looked for a #fragment, so look again.
   useEffect(() => {
@@ -31,7 +34,7 @@ export function App() {
       </header>
       <main id="content" tabIndex={-1}>
         <Suspense fallback={<p className="wrap lab-head">Loading.</p>}>
-          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : lab ? <LabPage lab={lab} /> : <NotFound />}
+          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : page}
         </Suspense>
       </main>
       <footer className="wrap">

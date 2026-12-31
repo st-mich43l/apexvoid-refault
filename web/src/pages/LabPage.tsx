@@ -31,7 +31,13 @@ export function LabPage({ lab }: { lab: Lab }) {
       <header className="wrap lab-head">
         <h1>{lab.title}</h1>
         <p className="lead">{lab.summary}</p>
-        <p className="to-work"><Button href="#work">Go to the commands</Button></p>
+        {lab.case && (
+          <p className="investigate">
+            <Button href={`/labs/${lab.id}/investigate`}>Investigate now</Button>
+            <span>In your browser, from recorded output. Nothing to install.</span>
+          </p>
+        )}
+        <p className="to-work"><Button href="#work" tone={lab.case ? "secondary" : "primary"}>Go to the commands</Button></p>
       </header>
       <div className="wrap lab-body">
         {/* The brief is Markdown from this repository, not user input. */}

@@ -8,9 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- `scripts/record-case.sh`, which records what a broken lab shows, for
-  investigating it on the website, and in CI fails when the lab no longer shows
-  the recorded facts.
+- "Investigate now" for `backups-that-never-ran`: the lab as a case on the
+  website, from the brief to the post-mortem and the reference fix, using output
+  recorded from the running lab. The result is "Investigated", never a pass.
+- `scripts/record-case.sh`, which records that output and, in CI, fails when
+  the lab no longer shows the recorded facts.
+- `internal/practice/testdata/web.json`, shared cases that hold the website's
+  lab rules to the command line's.
 - Interview practice on the website, at `/interview`: systems questions and
   design reviews against a clock that can be paused and survives a reload, with
   the written examples after each answer and a Markdown report. Answers stay in

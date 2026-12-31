@@ -1,8 +1,9 @@
-// The website's copy of the interview rules, against the cases the Go tests
-// read, and the storage of a learner's answers. Needs Node 22.18 or newer.
+// The website's copies of the interview and lab rules, against the cases the Go
+// tests read, and the storage of a learner's answers. Needs Node 22.18 or newer.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import * as lab from "../src/case/rules.ts";
 import * as rules from "../src/interview/rules.ts";
 import { createStore, KEY } from "../src/store.ts";
 
@@ -149,4 +150,64 @@ test("broken and other versions of the data are kept aside, never overwritten", 
     store.clear();
     assert.equal(storage.items.size, 0, "delete removes the old data too");
   }
+});
+
+const practice = JSON.parse(readFileSync(new URL("../../internal/practice/testdata/web.json", import.meta.url), "utf8"));
+
+test("two values are compared as the command line compares them", () => {
+  for (const { given, want, same } of practice.same) assert.equal(lab.same(given, want), same, `${JSON.stringify(given)} and ${want}`);
+});
+
+test("a case follows the rules of a lab", () => {
+  const { questions, hints } = practice.lab;
+  const stages = { Investigate: "evidence", Diagnose: "cause", Prevent: "prevention" };
+  for (const one of practice.sessions) {
+    const progress = lab.newProgress();
+    one.steps.forEach((step, n) => {
+      const where = `${one.name}, step ${n}`;
+      const question = questions.find((q) => q.id === step.question);
+      const run = () => {
+        if (step.do === "predict") return lab.predict(progress, step.value);
+        if (step.do === "answer") {
+          const got = lab.answer(progress, question, question, step.value);
+          assert.equal(got.correct, step.correct ?? false, where);
+          if (step.feedback) assert.equal(got.feedback, step.feedback, where);
+          if (step.explanation) assert.equal(got.explanation, step.explanation, where);
+        } else if (step.do === "reveal") {
+          assert.equal(lab.reveal(progress, question, question), step.answer, where);
+        } else if (step.do === "hint") {
+          const number = lab.nextHint(progress, hints.length);
+          assert.deepEqual([number, number ? hints[number - 1] : ""], [step.number, step.text], where);
+        } else if (step.do === "solution") {
+          progress.solutionShown = true;
+        } else assert.fail(`unknown step ${step.do}`);
+      };
+      if (step.error) assert.throws(run, { code: step.error }, where);
+      else run();
+    });
+    assert.deepEqual([lab.unlocked(progress), progress.hintsUsed], [one.unlocked, one.hintsUsed], one.name);
+    const marks = Object.fromEntries(Object.entries(progress.answers).map(([id, { attempts, solved, revealed }]) => [id, { attempts, solved, revealed }]));
+    assert.deepEqual(marks, one.answers, one.name);
+    const done = ["Investigate", "Predict", "Diagnose", "Fix", "Prevent", "Compare"].filter((name) =>
+      name === "Predict" ? progress.prediction !== "" : name === "Compare" ? progress.solutionShown : name in stages && lab.stageDone(progress, questions, stages[name]));
+    assert.deepEqual(done, one.done, one.name);
+  }
+});
+
+test("a case is saved with the rest, and an older version of the data still works", () => {
+  // As the version with interview practice only saved it.
+  const storage = fakeStorage({ [KEY]: JSON.stringify({ version: 1, interviews: [], cases: {} }) });
+  const store = createStore(() => storage);
+  assert.deepEqual([store.get().cases, store.aside()], [{}, []]);
+  store.update((data) => {
+    const progress = lab.newProgress();
+    lab.predict(progress, "the client is old");
+    data.cases["a-lab"] = progress;
+  });
+  assert.equal(createStore(() => storage).get().cases["a-lab"].prediction, "the client is old", "after a reload");
+
+  const broken = JSON.stringify({ version: 1, interviews: [], cases: { "a-lab": { prediction: 3 } } });
+  const damaged = fakeStorage({ [KEY]: broken });
+  const after = createStore(() => damaged);
+  assert.deepEqual([after.get().cases, after.aside()], [{}, [broken]]);
 });

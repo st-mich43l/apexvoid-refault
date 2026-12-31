@@ -27,6 +27,10 @@ Each lab rebuilds a failure from a public outage report, or a known failure desc
 5. 🛡️ **Prevent.** Choose the signal that would have caught it.
 6. ⚖️ **Compare.** See your files beside a reference fix, with the reason for each change, and read the post-mortem behind the lab.
 
+### 🔦 Investigate one with nothing to install
+
+[refaultlab.apexvoid.net/labs/backups-that-never-ran/investigate](https://refaultlab.apexvoid.net/labs/backups-that-never-ran/investigate) has one lab as a case you work through in the browser: you open the output, logs and files you want to see, answer the same questions, predict the cause and then choose it, and read the post-mortem and the reference fix. The output was recorded from the running lab, and CI fails when the lab no longer shows the same facts. Nothing runs in the browser and nothing is fixed there, so the result is **Investigated**, never passed: for that, start the lab. Your answers stay in the browser's own storage.
+
 ## 🚀 Quick start
 
 📋 You need Docker with Compose, and Go 1.24 or newer. `refault list` shows how much memory each lab needs. CI runs the labs on Linux; Docker Desktop on macOS and Windows is untested.
@@ -232,7 +236,7 @@ The runner refuses to load a lab that breaks these rules:
 - A `value` has a `probe` or an `accept` list, not both. Use a probe when the value depends on the learner's system. It must print one line and exit 0, and it may have to wait for the evidence to appear.
 - `solution` lists every file in `solution/` once, and nothing else.
 
-Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons.
+Values are compared without regard to case or surrounding space, and as numbers when both are numbers. The website shows none of the hints, options, feedback, explanations or reasons of a lab without a case. With a case, each arrives only at the step that asks for it.
 
 A case is a list of commands in `case/case.json`: each has a name that says what it is and never why it matters, the command, and the `holds` patterns its output must match. Include commands that do not help. Then record it from the real broken lab, and never write or edit the output by hand:
 

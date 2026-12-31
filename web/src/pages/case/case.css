@@ -1,0 +1,41 @@
+/* One case, investigated on the website. Shared pieces are in ui/ and practice.css. */
+.case { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; }
+.case-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 52rem; border-top: 1px solid var(--graphite); padding-top: 24px; }
+.case-step h2 { font-size: 1.75rem; }
+.case-step h3 { font-size: 1.0625rem; }
+.case-step .fix-title { margin-top: 1.4rem; font-size: 1.25rem; }
+.case-step .prose { border-top: 0; padding-top: 0; }
+.case-step .prose h3 { margin-top: 1.8rem; font-size: 1.25rem; }
+.question { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.question .choices legend { font-size: 1.1875rem; }
+.question .choice-text strong { flex-basis: 100%; font-weight: 500; }
+.result { display: grid; gap: 8px; padding: 16px 20px; border: 2px solid var(--graphite); border-radius: var(--radius-panel); background: var(--paper); }
+.predicted { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.evidence { margin-top: 10px; }
+.evidence-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; width: 100%; min-height: 48px; padding: 10px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.evidence-name:hover .evidence-label { text-decoration: underline; text-underline-offset: 5px; }
+.evidence-sign { width: 1ch; font-family: var(--mono); }
+.evidence-label { flex: 1 1 12rem; font-weight: 600; }
+.evidence-seen { color: var(--slate); font-size: 0.875rem; }
+
+.record { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-bottom: 20px; }
+.record-where, .record-when { color: var(--slate); font-size: 0.875rem; }
+.record-command { overflow-wrap: anywhere; font-weight: 600; }
+/* A wide line scrolls inside its own box, and the page does not. */
+.record-output { min-width: 0; overflow-x: auto; margin-top: 6px; padding: 16px 20px; border-radius: var(--radius-panel); background: var(--graphite); color: var(--on-dark); }
+.record-output pre { width: max-content; min-width: 100%; font-size: 0.8125rem; line-height: 1.6; }
+.record-output ins, .record-output del, .record-output span { display: block; text-decoration: none; }
+.record-output ins { background: #1f4a3a; color: #fff; }
+.record-output del { background: #5a2f2b; color: #fff; }
+
+.change { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.change h4 { margin: 8px 0 0; font-family: var(--mono); font-size: 1rem; }
+
+.hints ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.hints { display: grid; gap: 12px; }
+
+.case-end { display: grid; gap: 20px; padding-top: 64px; }
+.case-end .panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 52rem; }
+.case-end .table th, .case-end .table td { border-bottom-color: var(--on-dark-rule); }
+.case-end .table thead th, .case-end .table caption { text-align: left; }

@@ -12,6 +12,7 @@ export type Lab = {
   skills: string[];
   source: { name: string; url: string };
   checks: { id: string; title: string }[];
+  case: boolean;
 };
 
 const TRACKS = ["devops", "python", "go", "node"];

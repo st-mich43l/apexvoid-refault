@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { casesOfLabs, hasCase } from "./case-content";
 
 const LABS = new URL("../labs/", import.meta.url);
 const ID = "virtual:labs";
@@ -15,6 +16,7 @@ function publicFields(lab: any) {
     id, title, summary, track, level, minutes, memory, elevated, skills,
     source: { name: source.name, url: source.url },
     checks: lab.checks.map((check: any) => ({ id: check.id, title: check.title })),
+    case: hasCase(id), // Whether it can be investigated on the website.
   };
 }
 
@@ -48,6 +50,8 @@ function ownPage(index: string, { title, summary, path, image }: Page) {
   return page;
 }
 
+const CASE_SUMMARY = "Work out the cause from the recorded output of a broken system, in your browser. Nothing to install.";
+
 const INTERVIEW: Page = {
   title: "Interview practice",
   summary: "Systems questions and design reviews, against a clock, in your browser.",
@@ -78,6 +82,12 @@ export function publicLabs(): Plugin {
       mkdirSync(join(out, "labs"), { recursive: true });
       for (const { id, title, summary } of readLabs()) {
         writeFileSync(join(out, "labs", `${id}.html`), ownPage(index, { title, summary, path: `/labs/${id}`, image: id }));
+      }
+      for (const id of casesOfLabs()) {
+        const { title } = readLabs().find((lab) => lab.id === id)!;
+        mkdirSync(join(out, "labs", id), { recursive: true });
+        const page = { title: `Investigate: ${title}`, summary: CASE_SUMMARY, path: `/labs/${id}/investigate`, image: id };
+        writeFileSync(join(out, "labs", id, "investigate.html"), ownPage(index, page));
       }
       writeFileSync(join(out, "interview.html"), ownPage(index, INTERVIEW));
     },

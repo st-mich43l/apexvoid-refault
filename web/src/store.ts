@@ -1,11 +1,12 @@
 // What the learner has done on this site, kept in their own browser and nowhere
 // else. The pages keep working when storage is blocked, full or unreadable.
+import type { Progress } from "./case/rules.ts";
 import type { Interview } from "./interview/rules.ts";
 
 export const KEY = "refault.practice";
 const ASIDE = `${KEY}.aside`;
 
-export type Data = { version: 1; interviews: Interview[]; cases: Record<string, unknown> };
+export type Data = { version: 1; interviews: Interview[]; cases: Record<string, Progress> };
 
 const empty = (): Data => ({ version: 1, interviews: [], cases: {} });
 
@@ -21,11 +22,22 @@ function validInterview(value: unknown): boolean {
   );
 }
 
+function validCase(value: unknown): boolean {
+  return (
+    isObject(value) && typeof value.prediction === "string" && typeof value.confidence === "string" &&
+    typeof value.hintsUsed === "number" && typeof value.solutionShown === "boolean" &&
+    Array.isArray(value.opened) && value.opened.every((id) => typeof id === "string") && isObject(value.answers) &&
+    Object.values(value.answers).every((a) =>
+      isObject(a) && typeof a.attempts === "number" && typeof a.solved === "boolean" && typeof a.revealed === "boolean" &&
+      typeof a.value === "string" && typeof a.first === "string")
+  );
+}
+
 /** The saved data, or nothing when this version of the site cannot use it. */
 export function parse(text: string): Data | undefined {
   try {
     const data: unknown = JSON.parse(text);
-    if (!isObject(data) || data.version !== 1 || !isObject(data.cases)) return undefined;
+    if (!isObject(data) || data.version !== 1 || !isObject(data.cases) || !Object.values(data.cases).every(validCase)) return undefined;
     if (!Array.isArray(data.interviews) || !data.interviews.every(validInterview)) return undefined;
     return data as Data;
   } catch {

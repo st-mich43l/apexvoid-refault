@@ -14,3 +14,8 @@ declare module "virtual:interview" {
   export const reviews: Record<string, Loader<Material>>;
   export const reviewsWritten: Record<string, Loader<Written>>;
 }
+
+declare module "virtual:cases" {
+  const cases: Record<string, () => Promise<{ default: import("./case/content").Case }>>;
+  export default cases;
+}
