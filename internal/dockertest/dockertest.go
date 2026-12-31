@@ -3,8 +3,11 @@
 package dockertest
 
 import (
+	"bufio"
+	"bytes"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -39,6 +42,10 @@ type Docker struct {
 //	version  what the pg_dump version probe prints
 //	size     what the newest-file probe prints
 //	slow     how long "up" takes, as a Go duration
+//	services what "config --services" lists (default app and backup)
+//	running  what "ps" lists
+//
+// "system dial-stdio" is a small Docker Engine whose shells echo what is typed.
 func Install(t testing.TB) *Docker {
 	t.Helper()
 	bin, dir := t.TempDir(), t.TempDir()
@@ -109,6 +116,17 @@ func play(dir string, args []string) int {
 	}
 	line := " " + strings.Join(args, " ") + " "
 	switch {
+	case line == " system dial-stdio ":
+		return engine(dir)
+	case strings.Contains(line, " config --services "):
+		services, ok := read("services")
+		if !ok {
+			services = "app\nbackup\n"
+		}
+		fmt.Print(services)
+	case strings.Contains(line, " ps "):
+		running, _ := read("running")
+		fmt.Print(running)
 	case strings.Contains(line, " up "):
 		if value, ok := read("slow"); ok {
 			wait, _ := time.ParseDuration(value)
@@ -135,4 +153,50 @@ func play(dir string, args []string) int {
 		return status
 	}
 	return 0
+}
+
+// engine answers one request of the Docker Engine API on stdin and stdout.
+func engine(dir string) int {
+	in := bufio.NewReader(os.Stdin)
+	request, err := http.ReadRequest(in)
+	if err != nil {
+		return 1
+	}
+	body, _ := io.ReadAll(request.Body)
+	log, err := os.OpenFile(filepath.Join(dir, "engine"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err == nil {
+		fmt.Fprintf(log, "%s %s %s\n", request.Method, request.URL.RequestURI(), body)
+		log.Close()
+	}
+	reply := func(status, body string) {
+		fmt.Printf("HTTP/1.1 %s\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s", status, len(body), body)
+	}
+	switch path := request.URL.Path; {
+	case strings.HasSuffix(path, "/start"):
+		fmt.Print("HTTP/1.1 101 UPGRADED\r\nConnection: Upgrade\r\nUpgrade: tcp\r\n\r\n")
+		b := make([]byte, 4096)
+		for {
+			n, err := in.Read(b)
+			if bytes.Contains(b[:n], []byte("exit")) {
+				return 0
+			}
+			os.Stdout.Write(b[:n])
+			if err != nil {
+				return 0
+			}
+		}
+	case strings.HasSuffix(path, "/exec"):
+		reply("201 Created", `{"Id":"shell1"}`)
+	case strings.HasSuffix(path, "/json"):
+		reply("200 OK", `{"Running":true}`)
+	default:
+		reply("200 OK", "")
+	}
+	return 0
+}
+
+// Engine is every request made of the Engine, one a line.
+func (d *Docker) Engine() string {
+	b, _ := os.ReadFile(filepath.Join(d.dir, "engine"))
+	return string(b)
 }

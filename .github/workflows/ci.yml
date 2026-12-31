@@ -27,6 +27,10 @@ jobs:
         shell: bash
       - run: go vet ./...
       - run: go test -race ./...
+      - name: The terminal of refault ui, on real Docker
+        if: runner.os == 'Linux'
+        run: go test -count=1 -v -run RealDocker ./internal/ui
+        env: { REFAULT_DOCKER_TEST: "1" }
 
   labs: # Three jobs at once, each with a third of the labs.
     runs-on: ubuntu-latest

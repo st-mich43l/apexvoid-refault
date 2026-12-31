@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- `refault ui [--no-open]`: a server on your own computer for the lab on one
+  page, with an API for the labs, questions, start, stop, reset, check, logs,
+  files, comparison and a terminal. It listens on `127.0.0.1` only, and no other
+  website can reach it. Its screens are not built yet.
 - Investigate a case on the website, at `/labs/<id>/investigate`, with nothing to
   install: recorded output, logs and files of the real broken lab, the evidence
   questions, a prediction, the cause, and then the repair and the post-mortem.
