@@ -1,0 +1,83 @@
+/* Interview practice and cases. Shared pieces are in ui/. */
+.muted { color: var(--slate); font-size: 0.9375rem; }
+.panel-graphite .muted { color: var(--on-dark-muted); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 16px 20px; margin-bottom: 24px; border: 2px solid var(--graphite); border-radius: var(--radius-panel); background: var(--paper); }
+.notice p { flex: 1 1 100%; }
+.confirm { display: flex; flex-wrap: wrap; gap: 12px; }
+.confirm p { flex: 1 1 100%; }
+
+.choices { border: 0; margin: 0; padding: 0; min-width: 0; }
+.choices legend { padding: 0 0 16px; font-size: 1.5rem; font-weight: 600; font-stretch: 108%; letter-spacing: -0.015em; }
+.choices-rows { border-top: 1px solid var(--graphite); }
+.choice { display: flex; align-items: flex-start; gap: 16px; min-height: 48px; padding-block: 14px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.choice input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--graphite); }
+.choice-text { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 24px; min-width: 0; }
+.choice-text strong { flex: 0 0 160px; font-weight: 650; }
+.choice-note { flex: 1 1 240px; color: var(--slate); }
+.choice-aside { flex: 0 0 60px; font-variant-numeric: tabular-nums; }
+.choices + .field-note { margin-top: 10px; }
+
+.setup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px 64px; }
+.setup-choices { flex: 999 1 540px; min-width: 0; display: grid; gap: 40px; }
+.setup-aside { flex: 1 1 340px; display: grid; gap: 16px; }
+.setup-aside h2 { font-size: 1.75rem; }
+.setup-aside h3 { font-size: 1.0625rem; color: #fff; }
+.setup-aside a { color: #fff; }
+.signals { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
+.signals li { padding-top: 12px; border-top: 1px solid var(--on-dark-rule); }
+.warning { display: grid; gap: 16px; }
+.setup-aside .button:disabled { opacity: 0.5; }
+.setup-aside .button-secondary { color: var(--on-dark); border-color: var(--on-dark-rule); }
+.setup-aside .button-secondary:hover { background: transparent; color: #fff; border-color: var(--on-dark); }
+
+.saved { display: grid; gap: 20px; padding-top: 96px; padding-bottom: 64px; }
+.saved h2 { font-size: 1.75rem; }
+.practice-data { display: grid; justify-items: start; gap: 16px; }
+.practice-data .notice { justify-self: stretch; margin: 0; }
+.earlier { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-block: 8px; }
+
+.button:disabled { cursor: not-allowed; opacity: 0.55; }
+
+.room-head { border-block: 1px solid var(--rule); margin-bottom: 32px; }
+.room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding-block: 16px; }
+.room-bar h1 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.01em; }
+.room-clock { flex: 1 1 280px; display: flex; align-items: center; gap: 16px; color: var(--slate); }
+.bar-track { flex: 1; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
+.bar-track div { height: 4px; background: var(--graphite); }
+.room-time { color: var(--graphite); font-size: 1.625rem; font-weight: 560; font-stretch: 110%; font-variant-numeric: tabular-nums; }
+.room-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.room-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 48px; padding-bottom: 64px; }
+.room-work { display: grid; gap: 24px; min-width: 0; }
+.room-work h2 { font-size: 1.0625rem; font-weight: 650; }
+.room-work h2:focus { outline: none; }
+.room-work h3 { font-size: 1.0625rem; }
+.room-work > .button { justify-self: start; }
+.asks { display: grid; gap: 6px; padding: 20px 22px; border-radius: 4px; background: var(--signal); }
+.asks p { font-size: 1.1875rem; line-height: 1.4; }
+.your-notes p { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--slate); }
+.examples dl { border-top: 1px solid var(--graphite); }
+.examples dt { padding-top: 12px; font-weight: 650; }
+.examples dd { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--rule); color: var(--slate); }
+.examples p { margin-top: 12px; }
+.examples a, .your-notes a { overflow-wrap: anywhere; }
+.room-task { display: grid; gap: 16px; }
+.room-task h2 { font-size: 1.5rem; }
+.room-task h3 { font-size: 1.0625rem; color: #fff; }
+.room-task ul { padding-left: 1.2rem; display: grid; gap: 8px; }
+
+.report { display: grid; gap: 20px; padding-bottom: 64px; min-width: 0; }
+.report h2 { font-size: 1.5rem; margin-bottom: 16px; }
+.ratings > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1.6fr); gap: 12px 24px; padding-block: 20px; }
+.ratings h3 { font-size: 1.0625rem; }
+.ratings p { overflow-wrap: anywhere; }
+.noted { margin-top: 10px; color: var(--slate); white-space: pre-wrap; }
+.rated-next { font-weight: 650; }
+.work-on { display: inline-block; padding: 3px 10px; border-radius: 3px; background: var(--signal); font-weight: 600; }
+
+@media (max-width: 900px) {
+  .room-body { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  /* The task is read before the first question, and is below the later ones. */
+  .starting .room-task { order: -1; }
+  .ratings > li { grid-template-columns: minmax(0, 1fr); }
+}

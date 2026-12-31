@@ -23,9 +23,10 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 
 ## What exists today
 
-- `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/docker`: Compose. `internal/state`: `~/.refault/state.json`. `internal/diff`: file comparison. `internal/cli`: commands.
-- Five labs, each with questions, probes, checks and a reference fix.
-- `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`.
+- `internal/lab`: loads and validates labs. `internal/practice`: marking rules and progress. `internal/interview`: interview rules. `internal/docker`: Compose. `internal/state`: `~/.refault/state.json`. `internal/diff`: file comparison. `internal/cli`: commands.
+- Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
+- Interview practice on the command line (Milestone 7, part one) and role paths.
+- `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing.
 
 If this section and the code disagree, trust the code and say so.
 
@@ -235,6 +236,8 @@ Bring the website to the standard in `docs/design/README.md`. Read that file and
 A learner chooses a level and a round, works against a clock, and gets a report they can use to improve. The screens are in `docs/design/`.
 
 Build it in two parts. The engine, the commands and the content come first and do not need Milestone 1. The screens come later, after Milestone 1. Do not work on either part while Milestone 1 is being built: both change `internal/`.
+
+One part of the screens was built earlier, on the public website: systems questions and design review, which run nothing. Their rules are a TypeScript copy of `internal/interview`, held to it by `internal/interview/testdata/web.json`. Troubleshooting and code change still wait for Milestone 1.
 
 ### Levels
 

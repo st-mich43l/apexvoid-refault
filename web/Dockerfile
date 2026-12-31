@@ -4,6 +4,7 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
 COPY labs /src/labs
+COPY interviews /src/interviews
 COPY web ./
 RUN npm run build
 

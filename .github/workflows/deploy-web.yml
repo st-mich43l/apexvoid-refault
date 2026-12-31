@@ -9,6 +9,7 @@ on:
     paths:
       - "web/**"
       - "labs/**"
+      - "interviews/**"
       - "deployment-template/**"
       - ".github/workflows/deploy-web.yml"
 

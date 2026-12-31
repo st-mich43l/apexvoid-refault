@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { findLab } from "./labs";
 import { Home } from "./pages/Home";
 import { LabPage } from "./pages/LabPage";
 import { NotFound } from "./pages/NotFound";
 
 export const REPO = "https://github.com/st-mich43l/apexvoid-refault";
+
+// Practice material loads only on its own pages.
+const InterviewPage = lazy(() => import("./pages/interview/InterviewPage"));
 
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -22,10 +25,15 @@ export function App() {
         <a className="wordmark" href="/">Refault</a>
         <nav aria-label="Main">
           <a href="/#labs">Labs</a>
+          <a href="/interview" aria-current={path === "/interview" ? "page" : undefined}>Interview practice</a>
           <a href={REPO}>GitHub</a>
         </nav>
       </header>
-      <main id="content" tabIndex={-1}>{path === "/" ? <Home /> : lab ? <LabPage lab={lab} /> : <NotFound />}</main>
+      <main id="content" tabIndex={-1}>
+        <Suspense fallback={<p className="wrap lab-head">Loading.</p>}>
+          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : lab ? <LabPage lab={lab} /> : <NotFound />}
+        </Suspense>
+      </main>
       <footer className="wrap">
         <p>Labs are inspired by public post-mortems and are not endorsed by the companies involved.</p>
       </footer>

@@ -28,16 +28,18 @@ function readLabs() {
 
 const escape = (text: string) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** The built index.html with one lab's title, description, address and preview image. */
-function labPage(index: string, lab: { id: string; title: string; summary: string }) {
+type Page = { title: string; summary: string; path: string; image: string };
+
+/** The built index.html with one page's title, description, address and preview image. */
+function ownPage(index: string, { title, summary, path, image }: Page) {
   const values: Record<string, string> = {
-    description: lab.summary,
-    "og:title": `${lab.title} | Refault`,
-    "og:description": lab.summary,
-    "og:url": `${SITE}/labs/${lab.id}`,
-    "og:image": `${SITE}/og/${lab.id}.png`,
+    description: summary,
+    "og:title": `${title} | Refault`,
+    "og:description": summary,
+    "og:url": `${SITE}${path}`,
+    "og:image": `${SITE}/og/${image}.png`,
   };
-  let page = index.replace(/<title>.*?<\/title>/, () => `<title>${escape(lab.title)} | Refault</title>`);
+  let page = index.replace(/<title>.*?<\/title>/, () => `<title>${escape(title)} | Refault</title>`);
   for (const [name, value] of Object.entries(values)) {
     const tag = new RegExp(`((?:name|property)="${name}" content=")[^"]*`);
     if (!tag.test(page)) throw new Error(`index.html has no meta tag for ${name}`);
@@ -46,7 +48,14 @@ function labPage(index: string, lab: { id: string; title: string; summary: strin
   return page;
 }
 
-/** Serves the public part of every lab.json as `virtual:labs`, and writes a page for each lab. */
+const INTERVIEW: Page = {
+  title: "Interview practice",
+  summary: "Systems questions and design reviews, against a clock, in your browser.",
+  path: "/interview",
+  image: "interview",
+};
+
+/** Serves the public part of every lab.json as `virtual:labs`, and writes a page for each address. */
 export function publicLabs(): Plugin {
   let out = "dist";
   return {
@@ -63,11 +72,14 @@ export function publicLabs(): Plugin {
       });
       return `export default ${JSON.stringify(labs)};`;
     },
-    // Link previews do not run scripts, so each lab needs its own HTML.
+    // Link previews do not run scripts, so each address needs its own HTML.
     writeBundle() {
       const index = readFileSync(join(out, "index.html"), "utf8");
       mkdirSync(join(out, "labs"), { recursive: true });
-      for (const lab of readLabs()) writeFileSync(join(out, "labs", `${lab.id}.html`), labPage(index, lab));
+      for (const { id, title, summary } of readLabs()) {
+        writeFileSync(join(out, "labs", `${id}.html`), ownPage(index, { title, summary, path: `/labs/${id}`, image: id }));
+      }
+      writeFileSync(join(out, "interview.html"), ownPage(index, INTERVIEW));
     },
   };
 }
