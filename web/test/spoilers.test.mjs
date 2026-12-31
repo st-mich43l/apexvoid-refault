@@ -28,8 +28,8 @@ const labs = entries(LABS)
 // Lines that only the reference fix has, long enough not to match by chance.
 function solutionLines(lab) {
   const brief = read(new URL("BRIEF.md", lab.dir));
+  const broken = files(new URL("workspace/", lab.dir)).map(read).join("\n");
   return lab.solution.flatMap(({ file }) => {
-    const broken = read(new URL(`workspace/${file}`, lab.dir));
     return read(new URL(`solution/${file}`, lab.dir))
       .split("\n")
       .map((line) => line.trim())
@@ -46,24 +46,7 @@ test("the build has the public text of every lab", () => {
   }
 });
 
-test("the build has no hint, option, feedback, explanation or solution text", () => {
-  for (const lab of labs) {
-    const secrets = [
-      ...lab.hints,
-      ...lab.questions.flatMap((question) => [
-        question.explanation,
-        ...(question.options ?? []).flatMap((option) => [option.text, option.feedback]),
-      ]),
-      ...lab.solution.map((change) => change.why),
-      ...solutionLines(lab),
-    ].filter(Boolean);
-    assert.ok(secrets.length > 10, `${lab.id}: found too little to look for`);
-    const leaked = secrets.filter((text) => built.includes(plain(text)));
-    assert.deepEqual(leaked, [], `${lab.id}: spoilers in the built website`);
-  }
-});
-
-// Interview material. The manifest says which files a page loads before the
+// The manifest says which files a page loads before the
 // learner does anything: those it imports, not those it may import later.
 const manifest = JSON.parse(read(new URL("manifest.json", DIST)));
 
@@ -112,5 +95,43 @@ test("the questions arrive without their written examples", () => {
     assert.equal(contains(questions, asked(set)).length, asked(set).length, `${key}: a question is missing`);
     assert.deepEqual(contains(questions, written(set)), [], `${key}: examples arrive with the questions`);
     assert.equal(contains(text([`virtual:interview/${after}`]), written(set).slice(0, 3)).length, 3, `${after}: examples are missing`);
+  }
+});
+
+// Cases. What may be seen grows with each step: the evidence, then the marks of
+// the evidence questions, then the options and hints, then the fix.
+const investigable = labs.filter((lab) => existsSync(new URL("recording.json", lab.dir)));
+const stage = (lab, wanted) => lab.questions.filter((question) => (question.stage === "evidence") === wanted);
+const options = (lab) => stage(lab, false).flatMap((q) => [q.explanation, ...q.options.flatMap((o) => [o.text, o.feedback])]).filter(Boolean);
+const explained = (lab) => stage(lab, true).map((question) => question.explanation);
+const repair = (lab) => [...lab.solution.map((change) => change.why), ...solutionLines(lab)];
+
+test("no page loads a hint, option, explanation or fix before it is asked for", () => {
+  assert.equal(investigable.length, labs.length, "a lab has no recorded evidence");
+  const pages = files(DIST).filter((file) => file.pathname.endsWith(".html")).map(read).join("\n");
+  const first = text(["index.html", "src/pages/interview/InterviewPage.tsx", "src/pages/case/CasePage.tsx"]) + plain(pages);
+  assert.ok(first.includes("Save my prediction"), "the case page is not in the first load");
+  for (const lab of labs) {
+    const secrets = [...lab.hints, ...options(lab), ...explained(lab), ...repair(lab)];
+    assert.ok(secrets.length > 10, `${lab.id}: found too little to look for`);
+    assert.deepEqual(contains(first, secrets), [], `${lab.id}: spoilers in the first load`);
+  }
+});
+
+test("each step of a case loads only what it needs", () => {
+  for (const lab of investigable) {
+    const part = (name) => text([`virtual:case/${name}/${lab.id}`]);
+    assert.deepEqual(contains(part("evidence"), [...lab.hints, ...options(lab), ...explained(lab), ...repair(lab)]), [], `${lab.id}: the evidence tells`);
+    assert.deepEqual(contains(part("marks"), [...lab.hints, ...options(lab), ...repair(lab)]), [], `${lab.id}: the marks tell the cause`);
+    assert.deepEqual(contains(part("choices"), lab.solution.map((change) => change.why)), [], `${lab.id}: the options tell the fix`);
+    assert.equal(contains(part("choices"), lab.hints).length, lab.hints.length, `${lab.id}: a hint is missing`);
+    assert.equal(contains(part("fix"), lab.solution.map((change) => change.why)).length, lab.solution.length, `${lab.id}: a reason is missing`);
+  }
+});
+
+test("the evidence does not say what it proves", () => {
+  for (const lab of investigable) {
+    const evidence = text([`virtual:case/evidence/${lab.id}`]);
+    for (const word of ['proves:', 'until:', 'fromFiles', '"proves"', '"until"']) assert.ok(!evidence.includes(word), `${lab.id}: ${word}`);
   }
 });

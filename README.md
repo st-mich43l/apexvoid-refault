@@ -58,6 +58,18 @@ Questions test what you understand, and checks test your fix. Passing one never 
 
 When the checks first pass, `refault list` records how: `solved`, `solved with hints` or `solved after seeing the answer`. This is your own progress, not proof of anything: the repository is public, and so are the answers.
 
+## 🔎 Investigate in your browser
+
+**Nothing to install:** every lab on [refaultlab.apexvoid.net](https://refaultlab.apexvoid.net/#labs) has an "Investigate now" button. You get the brief, the files, and the logs and command output of the real broken lab, recorded while it was failing. Answer the evidence questions, write down what you think is wrong, then name the cause. Afterwards you see the post-mortem and one way to repair it. Your answers stay in the browser's own storage.
+
+This does not count as fixing a lab: nothing is repaired until you run it and its checks pass.
+
+The evidence is listed in `labs/<id>/case.json` and saved in `recording.json`. Never edit a recording by hand. With Docker running, record it again after changing a lab:
+
+```bash
+python3 scripts/record-case.py backups-that-never-ran
+```
+
 ## 🎤 Practise an interview
 
 **In your browser, with nothing to install:** [refaultlab.apexvoid.net/interview](https://refaultlab.apexvoid.net/interview) has the two rounds that need no running system, systems questions and design review, at the same levels and against the same clock. Your answers stay in the browser's own storage, and one button deletes them. The written examples appear after you have answered, and you rate yourself. The report can be copied or downloaded as Markdown. Troubleshooting, code change and incident story run on your computer:
@@ -188,6 +200,8 @@ labs/<id>/
   checks/         Shell scripts that exit 1 with a clear message on failure
   probes/         Shell scripts that print one expected value from the running lab
   solution/       Files copied over workspace/ to fix it
+  case.json       What the website shows of the running lab, and which question it answers
+  recording.json  That evidence, written by scripts/record-case.py
   interview.json  Interview material, if the lab has it
 ```
 

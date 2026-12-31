@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Investigate a case on the website, at `/labs/<id>/investigate`, with nothing to
+  install: recorded output, logs and files of the real broken lab, the evidence
+  questions, a prediction, the cause, and then the repair and the post-mortem.
+  All twenty labs have it. A case is "investigated", never "solved".
+- `labs/<id>/case.json` and `scripts/record-case.py`, which record that evidence.
+  The Cases workflow records it again and fails when it no longer answers the questions.
 - Interview practice on the website, at `/interview`: systems questions and
   design reviews against a clock that can be paused and survives a reload, with
   the written examples after each answer and a Markdown report. Answers stay in

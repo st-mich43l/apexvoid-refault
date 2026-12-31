@@ -2,6 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
+import { cases } from "./case-content";
 
 const LABS = new URL("../labs/", import.meta.url);
 const ID = "virtual:labs";
@@ -20,9 +21,10 @@ function publicFields(lab: any) {
 
 function readLabs() {
   const names = readdirSync(LABS, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const investigable = new Set(cases());
   return names.sort().map((name) => {
     const file = fileURLToPath(new URL(`${name}/lab.json`, LABS));
-    return { file, ...publicFields(JSON.parse(readFileSync(file, "utf8"))) };
+    return { file, ...publicFields(JSON.parse(readFileSync(file, "utf8"))), investigate: investigable.has(name) };
   });
 }
 
@@ -76,8 +78,11 @@ export function publicLabs(): Plugin {
     writeBundle() {
       const index = readFileSync(join(out, "index.html"), "utf8");
       mkdirSync(join(out, "labs"), { recursive: true });
-      for (const { id, title, summary } of readLabs()) {
+      for (const { id, title, summary, investigate } of readLabs()) {
         writeFileSync(join(out, "labs", `${id}.html`), ownPage(index, { title, summary, path: `/labs/${id}`, image: id }));
+        if (!investigate) continue;
+        mkdirSync(join(out, "labs", id), { recursive: true });
+        writeFileSync(join(out, "labs", id, "investigate.html"), ownPage(index, { title: `Investigate: ${title}`, summary, path: `/labs/${id}/investigate`, image: id }));
       }
       writeFileSync(join(out, "interview.html"), ownPage(index, INTERVIEW));
     },

@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "og": "node scripts/og-images.mjs",
     "test": "node --test test/rules.test.mjs test/spoilers.test.mjs test/previews.test.mjs",
-    "test:pages": "node --test --test-concurrency=1 test/pages.test.mjs test/practice.test.mjs"
+    "test:pages": "node --test --test-concurrency=1 test/pages.test.mjs test/practice.test.mjs test/case.test.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",

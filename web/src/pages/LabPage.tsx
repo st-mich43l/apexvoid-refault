@@ -2,6 +2,7 @@ import { marked } from "marked";
 import { useEffect } from "react";
 import { INSTALL } from "../install";
 import { briefFor, trackName, type Lab } from "../labs";
+import { usePracticeData } from "../practiceData";
 import { Button } from "../ui/Button";
 import { CommandBlock } from "../ui/CommandBlock";
 import { Panel } from "../ui/Panel";
@@ -26,19 +27,25 @@ export function LabPage({ lab }: { lab: Lab }) {
     document.title = `${lab.title} | Refault`;
   }, [lab]);
 
+  const started = usePracticeData().cases[lab.id] !== undefined;
+
   return (
     <article>
       <header className="wrap lab-head">
         <h1>{lab.title}</h1>
         <p className="lead">{lab.summary}</p>
-        <p className="to-work"><Button href="#work">Go to the commands</Button></p>
+        <div className="lab-start">
+          {lab.investigate && <Button href={`/labs/${lab.id}/investigate`}>{started ? "Continue investigating" : "Investigate now"}</Button>}
+          <Button href="#work" tone={lab.investigate ? "secondary" : "primary"}>Run it on your computer</Button>
+        </div>
+        {lab.investigate && <p className="lab-start-note">Investigate here with nothing to install: study what the real broken system showed, and find the cause. Run it on your computer to fix it.</p>}
       </header>
       <div className="wrap lab-body">
         {/* The brief is Markdown from this repository, not user input. */}
         <div className="prose" dangerouslySetInnerHTML={{ __html: marked.parse(briefFor(lab.id), { async: false }) }} />
         <div className="actions" id="work">
           <Panel tone="graphite">
-            <h2>Work on this lab</h2>
+            <h2>Fix it on your computer</h2>
             <RuledList items={steps(lab.id)} itemKey={(step) => step.name} className="steps">
               {(step) => (
                 <>

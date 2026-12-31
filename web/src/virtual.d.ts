@@ -14,3 +14,11 @@ declare module "virtual:interview" {
   export const reviews: Record<string, Loader<Material>>;
   export const reviewsWritten: Record<string, Loader<Written>>;
 }
+
+declare module "virtual:case" {
+  type Loader<T> = () => Promise<{ default: T }>;
+  export const evidence: Record<string, Loader<import("./case/content").Evidence>>;
+  export const marks: Record<string, Loader<import("./case/rules").Key[]>>;
+  export const choices: Record<string, Loader<import("./case/content").Choices>>;
+  export const fix: Record<string, Loader<import("./case/content").Fix>>;
+}
