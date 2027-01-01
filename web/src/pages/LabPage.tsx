@@ -51,16 +51,18 @@ export function LabPage({ lab }: { lab: Lab }) {
               <CommandBlock lines={["refault ui"]} />
               <TextLink href="/install">Set up your computer</TextLink>
             </div>
-            <h3>Or with commands</h3>
-            <RuledList items={steps(lab.id)} itemKey={(step) => step.name} className="steps">
-              {(step) => (
-                <>
-                  <h4>{step.name}</h4>
-                  <p>{step.text}</p>
-                  {step.lines.length > 0 && <CommandBlock lines={step.lines} />}
-                </>
-              )}
-            </RuledList>
+            <details className="with-commands">
+              <summary>Or work with commands, step by step</summary>
+              <RuledList items={steps(lab.id)} itemKey={(step) => step.name} className="steps">
+                {(step) => (
+                  <>
+                    <h3>{step.name}</h3>
+                    <p>{step.text}</p>
+                    {step.lines.length > 0 && <CommandBlock lines={step.lines} />}
+                  </>
+                )}
+              </RuledList>
+            </details>
           </Panel>
           <Table
             caption="About this lab"

@@ -40,7 +40,7 @@ function Cell({ line }: { line?: Line }) {
 }
 
 export function Compare({ comparison, onBack }: { comparison: Comparison; onBack: () => void }) {
-  const title = useRef<HTMLHeadingElement>(null);
+  const title = useRef<HTMLHeadingElement>(null); // Takes the focus, so that a screen reader says it.
   useEffect(() => {
     title.current?.focus();
     window.scrollTo(0, 0);
@@ -48,7 +48,7 @@ export function Compare({ comparison, onBack }: { comparison: Comparison; onBack
   return (
     <main id="main" tabIndex={-1} className="wrap compare">
       <header className="compare-head">
-        <h1 ref={title} tabIndex={-1}>{comparison.passed ? "Your fix passed. Compare it." : "Compare your files"}</h1>
+        <h2 ref={title} tabIndex={-1}>{comparison.passed ? "Your fix passed. Compare it." : "Compare your files"}</h2>
         <Button tone="secondary" onClick={onBack}>Back to the lab</Button>
       </header>
       <p className="muted">This is one way to repair it. Other repairs can be just as good.</p>

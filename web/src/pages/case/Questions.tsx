@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { marks } from "virtual:case";
-import { Asking, Found, Later } from "../../case/asked";
+import { Asking, Found, Later, Queue, type Turn } from "../../case/asked";
 import type { Choices as ChoiceContent, Evidence } from "../../case/content";
 import { ChoiceForm, Hints } from "../../case/parts";
 import * as rules from "../../case/rules";
@@ -64,7 +64,9 @@ export function Questions({ lab, evidence, progress, act, view, go, done, more, 
         {view === 1 && (
           <>
             <p className="q-count">{found} of {evidence.questions.length} found</p>
-            <EvidenceQuestions lab={lab.id} questions={evidence.questions} progress={progress} act={act} />
+            <Queue items={evidence.questions} settled={(question) => rules.settled(progress, question.id)}>
+              {(question, turn) => <Value key={question.id} lab={lab.id} question={question} progress={progress} act={act} {...turn} />}
+            </Queue>
           </>
         )}
 
@@ -112,37 +114,11 @@ export function Questions({ lab, evidence, progress, act, view, go, done, more, 
   );
 }
 
-function EvidenceQuestions({ lab, questions, progress, act }: { lab: string; questions: { id: string; prompt: string }[]; progress: Progress; act: Act }) {
-  const open = questions.filter((one) => !rules.settled(progress, one.id));
-  const [chosen, setChosen] = useState<string>();
-  const current = open.find((one) => one.id === chosen) ?? open[0];
-  const moved = useRef(false); // Focus follows the learner, not the page load.
-  const [said, setSaid] = useState("");
-
-  return (
-    <>
-      {questions.map((question) => (
-        <Value
-          key={question.id} lab={lab} question={question} progress={progress} act={act}
-          current={question.id === current?.id} focus={moved.current}
-          onChoose={() => { moved.current = true; setChosen(question.id); }}
-          onSettled={(words) => { moved.current = true; setSaid(words); }}
-        />
-      ))}
-      <p className="visually-hidden" role="status">{said}</p>
-    </>
-  );
-}
-
-function Value({ lab, question, progress, act, current, focus, onChoose, onSettled }: {
+function Value({ lab, question, progress, act, current, focus, onChoose, onSettled }: Turn & {
   lab: string;
   question: { id: string; prompt: string };
   progress: Progress;
   act: Act;
-  current: boolean;
-  focus: boolean;
-  onChoose: () => void;
-  onSettled: (said: string) => void;
 }) {
   const record = progress.answers[question.id];
   const settled = rules.settled(progress, question.id);

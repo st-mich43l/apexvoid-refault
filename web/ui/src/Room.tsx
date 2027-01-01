@@ -1,23 +1,29 @@
 import { marked } from "marked";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { CaseHeader, StepNav } from "../../src/case/header";
+import { SideList } from "../../src/case/sidelist";
 import { Text } from "../../src/case/Text";
 import { Button } from "../../src/ui/Button";
+import { trackName } from "../../src/ui/levels";
 import { get, post, Refused, why, type Comparison, type Job, type Lab } from "./api";
 import { ACTING, Confirm, JobOutput } from "./bits";
 import { Compare } from "./Compare";
 import { Files, forget } from "./Files";
 import { Logs } from "./Logs";
-import { Steps } from "./Steps";
+import { NAMES, Steps } from "./Steps";
 import { closeShells, Terminals } from "./Terminals";
 
-const TABS = ["Terminal", "Files", "Logs", "Checks"] as const;
-type Tab = (typeof TABS)[number];
+type Side = "system" | "questions"; // On a phone one of the two shows at a time.
 
 /** A running lab: what it is about on one side, the system on the other. */
 export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job | null; tick: number; onJob: (job: Job) => void; onStart: (id: string) => void }) {
   const [lab, setLab] = useState<Lab>();
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<Tab>("Terminal");
+  const [open, setOpen] = useState("terminal"); // What the side list shows.
+  const [file, setFile] = useState("");
+  const [files, setFiles] = useState<string[]>([]);
+  const [view, setView] = useState(0); // The step shown. 0 until the lab has loaded.
+  const [side, setSide] = useState<Side>("system");
   const [dirty, setDirty] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ text: string; yes: string; then: () => void }>();
   const [comparison, setComparison] = useState<Comparison>();
@@ -42,6 +48,11 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
     }
   };
 
+  // A lab opens at its first unfinished step, and stays where the learner goes.
+  useEffect(() => {
+    if (lab && view === 0) setView(firstOpen(lab));
+  }, [lab, view]);
+
   // A check started here opens the comparison when it passes.
   useEffect(() => {
     if (!checking || !job || job.id !== checking || job.running) return;
@@ -64,21 +75,24 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
       } else setError(why(caught));
     }
   };
-  // On a narrow screen the panel is far below the button that was chosen.
-  const show = (which: Tab) => {
-    setTab(which);
-    requestAnimationFrame(() => document.getElementById(`panel-${which}`)?.scrollIntoView({ block: "nearest" }));
+  const choose = (id: string) => {
+    setOpen(id);
+    if (id.startsWith("file:")) setFile(id.slice(5));
+  };
+  const show = (which: string) => {
+    choose(which);
+    setSide("system");
   };
   const check = async () => {
     const started = await action("/api/check");
     if (!started) return;
-    show("Checks");
+    show("checks");
     setChecking(started.id);
     onJob(started);
   };
   const stop = async () => {
     const started = await action("/api/stop");
-    if (started) (show("Checks"), onJob(started));
+    if (started) (show("checks"), onJob(started));
   };
   const reset = async (agreed = false) => {
     const started = await action("/api/reset", { confirm: agreed });
@@ -86,7 +100,8 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
     forget(id);
     closeShells(id);
     setGeneration((before) => before + 1);
-    show("Checks");
+    setView(1);
+    show("checks");
     onJob(started);
   };
 
@@ -106,68 +121,99 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
         ? `Passed: ${lab.progress}`
         : "Not checked yet";
 
+  const unlocked = lab.prediction !== "" || lab.passed;
+  const step = view || firstOpen(lab);
+  const steps = (current: number, go: (step: number) => void) => (
+    <StepNav names={NAMES} view={current} done={lab.steps.map((one) => one.done)} reachable={[true, true, unlocked, true, unlocked, true]} onChoose={go} />
+  );
+  const header = (current: number, go: (step: number) => void, end?: ReactNode) => (
+    <CaseHeader back={{ href: "#labs", label: "Labs" }} title={lab.title} end={end}>{steps(current, go)}</CaseHeader>
+  );
+  const groups = [
+    { name: "Start here", items: [{ id: "brief", title: "The brief" }] },
+    { name: "The running system", items: [{ id: "terminal", title: "Terminal" }, { id: "logs", title: "Logs" }, { id: "checks", title: "Check results" }] },
+    { name: "Your files", items: files.map((name) => ({ id: `file:${name}`, title: name, mark: dirty.includes(name) ? "unsaved" : undefined, file: true })) },
+  ];
+  const pane = (shown: boolean, children: ReactNode) => <div className="pane" hidden={!shown}>{children}</div>;
+
   return (
     <>
-      <div hidden={comparison !== undefined} className="ui-page">
-        <header className="ui-head">
-          <a className="wordmark" href="#labs">Refault</a>
-          <h1>{lab.title}</h1>
-          <a className="text-link" href="#labs">All labs</a>
-          {running && <Button tone="secondary" disabled={busy} onClick={() => void stop()}>Stop</Button>}
-          <Button tone="secondary" disabled={busy} onClick={() => void reset()}>Reset</Button>
-        </header>
+      <div hidden={comparison !== undefined} className={`case ui-case shows-${side === "system" ? "evidence" : "questions"}`}>
+        {header(step, (next) => (setView(next), setSide("questions")), (
+          <>
+            {running && <Button tone="secondary" disabled={busy} onClick={() => void stop()}>Stop</Button>}
+            <Button tone="secondary" disabled={busy} onClick={() => void reset()}>Reset</Button>
+          </>
+        ))}
         {error && <p className="problem" role="alert">{error}</p>}
-        <main id="main" tabIndex={-1} className="ui-room">
-          <section className="ui-side" aria-label="The lab">
-            <p className="lead">{lab.summary}</p>
-            <p className="facts"><span>{lab.track}</span><span>{lab.level}</span><span>about {lab.minutes} min</span><span>{lab.memory} MB of memory</span></p>
-            {!running && !busy && (
-              <div className="problem">
-                <strong>This lab is not running.</strong>
-                <p>Start it again to go on. Your files are kept.</p>
-                <Button onClick={() => onStart(lab.id)}>Start the lab</Button>
-              </div>
-            )}
-            <details className="brief" open>
-              <summary>The brief</summary>
-              {/* Markdown from the labs built into this program, not user input. */}
-              <div className="prose" dangerouslySetInnerHTML={{ __html: marked.parse(lab.brief, { async: false }) }} />
-            </details>
-            <Steps lab={lab} onChanged={changed} onCompare={() => void compare()} />
-          </section>
-
-          <section className="ui-work" aria-label="The system">
-            <Tabs tab={tab} onChoose={setTab} />
-            <Panel name="Terminal" tab={tab}>
-              <Terminals lab={id} services={lab.services} preferred={lab.shell} shown={tab === "Terminal" && comparison === undefined} running={running && !busy} />
-            </Panel>
-            <Panel name="Files" tab={tab}>
-              <Files key={generation} lab={id} workspace={lab.workspace} shown={tab === "Files" && !busy} tick={tick} onDirty={setDirty} />
-            </Panel>
-            <Panel name="Logs" tab={tab}>
-              <Logs services={lab.services} shown={tab === "Logs"} tick={tick} />
-            </Panel>
-            <Panel name="Checks" tab={tab}>
-              <div className="desk-pane" tabIndex={0} role="region" aria-label="Check results">
-                {mine && (mine.running || mine.error || mine.kind !== "check") && <JobOutput job={mine} title={lab.title} />}
-                <Results lab={lab} busy={busy} />
-              </div>
-            </Panel>
-            <div className="check-bar">
-              <div>
-                <p role="status">{verdict}</p>
-                {dirty.length > 0 && <p className="muted">The check reads what is saved. Unsaved: {dirty.join(", ")}.</p>}
-              </div>
-              <button type="button" className="button button-signal" disabled={busy} onClick={() => void check()}>Check my fix</button>
+        <main id={comparison ? undefined : "main"} tabIndex={-1} className="case-main">
+          <section className="desk" aria-label="The system">
+            <SideList groups={groups} current={open} onChoose={choose} />
+            <div className="desk-view">
+              {!running && !busy && (
+                <div className="problem">
+                  <strong>This lab is not running.</strong>
+                  <p>Start it again to go on. Your files are kept.</p>
+                  <Button onClick={() => onStart(lab.id)}>Start the lab</Button>
+                </div>
+              )}
+              {pane(open === "brief", (
+                <div className="desk-pane desk-brief" tabIndex={0} role="region" aria-label="The brief">
+                  <p>{lab.summary}</p>
+                  <p className="facts"><span>{trackName[lab.track]}</span><span>{lab.level}</span><span>about {lab.minutes} min</span><span>{lab.memory} MB of memory</span></p>
+                  {/* Markdown from the labs built into this program, not user input. */}
+                  <div dangerouslySetInnerHTML={{ __html: marked.parse(lab.brief, { async: false }) }} />
+                </div>
+              ))}
+              {pane(open === "terminal", <Terminals lab={id} services={lab.services} preferred={lab.shell} shown={open === "terminal" && comparison === undefined} running={running && !busy} />)}
+              {pane(open === "logs", <Logs services={lab.services} shown={open === "logs"} tick={tick} />)}
+              {pane(open.startsWith("file:"), <Files key={generation} lab={id} workspace={lab.workspace} name={file} shown={open.startsWith("file:") && !busy} tick={tick} onNames={setFiles} onDirty={setDirty} />)}
+              {pane(open === "checks", (
+                <>
+                  <div className="desk-head repeats-list">
+                    <div>
+                      <h2>Check results</h2>
+                      <p>The checks replay the failure against your saved files.</p>
+                    </div>
+                  </div>
+                  <div className="desk-pane" tabIndex={0} role="region" aria-label="Check results">
+                    {mine && (mine.running || mine.error || mine.kind !== "check") && <JobOutput job={mine} title={lab.title} />}
+                    <Results lab={lab} busy={busy} />
+                  </div>
+                </>
+              ))}
             </div>
           </section>
+          <div className="check-bar">
+            <div>
+              <p role="status">{verdict}</p>
+              {dirty.length > 0 && <p className="muted">The check reads what is saved. Unsaved: {dirty.join(", ")}.</p>}
+            </div>
+            <button type="button" className="button button-signal" disabled={busy} onClick={() => void check()}>Check my fix</button>
+          </div>
+          <Steps key={generation} lab={lab} view={step} go={setView} onChanged={changed} onCompare={() => void compare()} />
         </main>
+        <div className="case-tabs" role="group" aria-label="Show">
+          <button type="button" aria-pressed={side === "system"} onClick={() => setSide("system")}>System</button>
+          <button type="button" aria-pressed={side === "questions"} onClick={() => setSide("questions")}>Questions</button>
+        </div>
       </div>
-      {comparison && <Compare comparison={comparison} onBack={() => setComparison(undefined)} />}
+      {comparison && (
+        <>
+          {header(6, (next) => (setComparison(undefined), setView(next), setSide("questions")))}
+          <Compare comparison={comparison} onBack={() => setComparison(undefined)} />
+        </>
+      )}
       {confirm && <Confirm text={confirm.text} yes={confirm.yes} onYes={() => { setConfirm(undefined); confirm.then(); }} onNo={() => setConfirm(undefined)} />}
     </>
   );
 }
+
+/** The first step still to do, from 1. The last when all are done. */
+const firstOpen = (lab: Lab) => {
+  const index = lab.steps.findIndex((one) => !one.done);
+  return index < 0 ? lab.steps.length : index + 1;
+};
 
 function Results({ lab, busy }: { lab: Lab; busy: boolean }) {
   const results = lab.lastCheck?.results;
@@ -190,28 +236,3 @@ function Results({ lab, busy }: { lab: Lab; busy: boolean }) {
     </ul>
   );
 }
-
-function Tabs({ tab, onChoose }: { tab: Tab; onChoose: (tab: Tab) => void }) {
-  const list = useRef<HTMLDivElement>(null);
-  const keys = (event: KeyboardEvent) => {
-    const at = TABS.indexOf(tab);
-    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: TABS.length - 1 }[event.key];
-    if (to === undefined) return;
-    event.preventDefault();
-    const next = TABS[(to + TABS.length) % TABS.length];
-    onChoose(next);
-    list.current?.querySelector<HTMLButtonElement>(`#tab-${next}`)?.focus();
-  };
-  return (
-    <div className="tabs" role="tablist" aria-label="The system" ref={list} onKeyDown={keys}>
-      {TABS.map((one) => (
-        <button key={one} id={`tab-${one}`} type="button" role="tab" aria-selected={tab === one} aria-controls={`panel-${one}`} tabIndex={tab === one ? 0 : -1} onClick={() => onChoose(one)}>{one}</button>
-      ))}
-    </div>
-  );
-}
-
-// A hidden panel stays in the page, so that unsaved edits survive a change of tab.
-const Panel = ({ name, tab, children }: { name: Tab; tab: Tab; children: React.ReactNode }) => (
-  <div className="panel-body" id={`panel-${name}`} role="tabpanel" aria-labelledby={`tab-${name}`} hidden={tab !== name}>{children}</div>
-);

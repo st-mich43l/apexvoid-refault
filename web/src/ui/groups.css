@@ -1,0 +1,15 @@
+/* Labs grouped by level, on the home page and in `refault ui`. */
+.catalogue-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+.catalogue h2 { font-size: 2.375rem; font-weight: 550; font-stretch: 112%; letter-spacing: -0.03em; }
+.group { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: start; gap: 0 40px; margin-top: 56px; }
+.group > header { border-top: 1px solid var(--graphite); padding-top: 16px; }
+.group h3 { font-size: 1.5rem; font-stretch: 110%; }
+.group > header p { max-width: 20ch; margin-top: 4px; color: var(--slate); font-size: 1rem; }
+@media (max-width: 800px) {
+  .catalogue h2 { font-size: 1.8125rem; }
+  .group { grid-template-columns: minmax(0, 1fr); }
+  .group > header { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 12px; }
+  .group > header p { max-width: none; grid-column: 1 / -1; }
+  .group > header .group-count { grid-column: 2; grid-row: 1; }
+  .group .ruled { border-top-color: var(--rule); }
+}

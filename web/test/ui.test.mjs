@@ -83,8 +83,11 @@ after(async () => {
   rmSync(work, { recursive: true, force: true });
 });
 
-const step = (tab, name) => tab.locator(".step", { has: tab.getByRole("heading", { name, exact: true }) });
-const workTab = (tab, name) => tab.getByRole("tab", { name, exact: true });
+/** The side list, where the terminal, the logs and the files are chosen. */
+const look = (tab, name) => tab.getByRole("navigation", { name: "What to look at" }).getByRole("button", { name });
+const stepTo = (tab, name) => tab.getByRole("list", { name: "Steps" }).getByRole("button", { name }).click();
+/** An answered question, as the one line it becomes. */
+const answered = (tab, question) => tab.locator(".case-ask .q.done", { hasText: question.prompt });
 /** The check button is inside the window without any scrolling. */
 async function checkInView(tab) {
   const size = tab.viewportSize();
@@ -127,7 +130,7 @@ async function type(tab, command, shows) {
 const marked = (id, service) => composeOf(id, "exec", "-T", service, "sh", "-c", "grep -l REFAULT_TERMINAL= /proc/[0-9]*/environ 2>/dev/null | wc -l").trim();
 
 async function save(tab, name, content) {
-  await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(name);
+  await look(tab, name).click();
   await editorOf(tab, name).fill(content);
   await tab.getByRole("button", { name: "Save", exact: true }).click();
   await tab.getByText(`Saved ${name}.`).waitFor();
@@ -145,6 +148,9 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await tab.getByRole("heading", { name: lab.title }).waitFor();
   assert.equal(await tab.getByRole("button", { name: /^Start / }).count(), 20);
   await check(tab, "ui-1-labs");
+  await tab.getByRole("button", { name: "Go", exact: true }).click();
+  assert.ok((await tab.getByRole("button", { name: /^Start / }).count()) < 20, "the filter shows every lab");
+  await tab.getByRole("button", { name: "All", exact: true }).click();
 
   // A lab with wide permissions asks first, and a no starts nothing.
   const first = tab.getByRole("button", { name: `Start ${lab.title}` });
@@ -212,8 +218,10 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await tab.getByRole("button", { name: "backup 2", exact: true }).waitFor({ state: "detached" });
   await until(() => marked(LAB, "backup") === "1", "the shell of the closed page still runs");
 
-  // Investigate: a wrong value, then the one the running lab shows.
+  // Investigate: a wrong value, then the one the running lab shows. The second
+  // question can be taken first.
   const [, version, cause, prevention] = lab.questions;
+  await tab.locator(".case-ask .q.later").getByRole("button", { name: version.prompt }).click();
   const value = tab.getByLabel(version.prompt, { exact: true });
   await value.fill("1");
   await value.press("Enter");
@@ -221,21 +229,20 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   const probe = file("probes", version.probe.script);
   await value.fill(compose("exec", "-T", version.probe.service, "sh", "-c", probe).trim());
   await value.press("Enter");
-  await step(tab, "What does the system show?").getByText(/^Right: /).waitFor();
+  await answered(tab, version).waitFor();
 
-  // Predict, then diagnose. A step that is not the current one opens by its heading.
-  await tab.getByRole("button", { name: "What do you think is wrong?" }).click();
+  // Predict, then diagnose.
+  await stepTo(tab, "Prediction");
   await tab.getByLabel("In your own words, why is this happening?").fill("The dump fails, and the script reports success anyway.");
   await tab.getByRole("button", { name: "Save my prediction" }).click();
-  await tab.getByRole("button", { name: "What is the cause?" }).click();
   await choose(tab, cause, cause.options.find((one) => !one.correct));
   await tab.getByText("Not that.").waitFor();
   await choose(tab, cause, cause.options.find((one) => one.correct));
-  await step(tab, "What is the cause?").getByText(/^Right: /).waitFor();
+  await answered(tab, cause).getByText(cause.options.find((one) => one.correct).text).waitFor();
   await tab.getByRole("button", { name: "Give me a hint" }).click();
   await tab.getByRole("button", { name: /^Another hint/ }).waitFor();
 
-  await workTab(tab, "Logs").click();
+  await look(tab, "Logs").click();
   await tab.getByRole("region", { name: "Logs" }).getByText("backup").first().waitFor();
   await check(tab, "ui-3-logs");
 
@@ -246,9 +253,8 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await check(tab, "ui-4-failed");
 
   // Edit a file, and lose nothing when it changes on disk underneath.
-  await workTab(tab, "Files").click();
   const script = "backup/backup.sh";
-  await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(script);
+  await look(tab, script).click();
   const editor = editorOf(tab, script);
   await editor.waitFor();
   const opened = readFileSync(join(home, "labs", LAB, script), "utf8");
@@ -277,10 +283,9 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await asked.dismiss();
   assert.equal(await textOf(editor), "unsaved");
   // The list of labs is another screen, not leaving: the edit is still there after it.
-  await tab.getByRole("link", { name: "All labs" }).click();
+  await tab.getByRole("link", { name: "Labs", exact: true }).click();
   await tab.getByRole("link", { name: "Open" }).click();
-  await workTab(tab, "Files").click();
-  await tab.getByRole("combobox", { name: "File", exact: true }).selectOption(script);
+  await look(tab, script).click();
   assert.equal(await textOf(editor), "unsaved");
   // Searching and leaving the editor work from the keyboard.
   await editor.click();
@@ -299,6 +304,18 @@ test("a lab from the list to the comparison", { timeout: 900_000 }, async () => 
   await check(tab, "ui-7-compare");
   await tab.getByRole("button", { name: "Back to the lab" }).click();
   await tab.getByText(/^Last check: all \d passed/).waitFor();
+
+  // On a phone a bar turns between the system and the questions, and Check stays.
+  await tab.setViewportSize({ width: 390, height: 844 });
+  const bar = tab.getByRole("group", { name: "Show" });
+  const questions = tab.getByRole("region", { name: "Questions" });
+  await bar.getByRole("button", { name: "System" }).click();
+  assert.equal(await questions.isVisible(), false);
+  await bar.getByRole("button", { name: "Questions" }).click();
+  assert.equal(await questions.isVisible(), true);
+  assert.equal(await tab.getByRole("button", { name: "Check my fix" }).isVisible(), true);
+  await bar.getByRole("button", { name: "System" }).click();
+  await tab.setViewportSize({ width: 1360, height: 900 });
 
   // Reset asks in the server's words, and a no changes nothing.
   await tab.getByRole("button", { name: "Reset" }).click();
@@ -324,12 +341,12 @@ for (const [id, names, wide] of [
   test(`${id}: from start to a passed check with the reference fix`, { timeout: 900_000 }, async () => {
     const { server, address } = await serve();
     const { context, tab, errors } = await visit(address);
-    if (await tab.getByRole("link", { name: "All labs" }).isVisible()) await tab.getByRole("link", { name: "All labs" }).click();
+    const back = tab.getByRole("link", { name: "Labs", exact: true });
+    if (await back.isVisible()) await back.click();
     await tab.getByRole("button", { name: `Start ${about(id).title}` }).click();
     if (wide) await tab.getByRole("button", { name: "I agree, start it" }).click();
     await tab.getByRole("heading", { name: about(id).title, level: 1 }).waitFor({ timeout: 600_000 });
     await tab.getByRole("button", { name: "Check my fix" }).and(tab.locator(":enabled")).waitFor({ timeout: 600_000 });
-    await workTab(tab, "Files").click();
     for (const name of names) await save(tab, name, read(id, "solution", name));
     for (const name of names) assert.equal(readFileSync(join(home, "labs", id, name), "utf8"), read(id, "solution", name), `${name} was not saved as typed`);
     await runCheck(tab);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { material, reviews, roles, systems } from "virtual:interview";
 import { chooseLab, clockText, draw, findLevel, findRound, LEVELS, newInterview, ROUNDS, WEB_ROUNDS, type Interview, type Material } from "../../interview/rules";
 import { findLab } from "../../labs";
@@ -44,6 +44,13 @@ export function Setup() {
   const candidates = Object.keys(reviews).filter((key) => key.endsWith(`/${level}`)).map((key) => key.split("/")[0]).filter(onPath);
   const pathHasRound = !role || role.labs.some((lab) => material[lab]?.[round.id]?.includes(level));
   const lab = chosen ? findLab(chosen) : undefined;
+  const warning = useRef<HTMLHeadingElement>(null);
+
+  // The warning takes the place of the button, so it takes the focus too.
+  const warned = lab !== undefined;
+  useEffect(() => {
+    if (warned) warning.current?.focus();
+  }, [warned]);
 
   const select = (set: (value: string) => void) => (value: string) => {
     setChosen(undefined);
@@ -75,7 +82,7 @@ export function Setup() {
 
   return (
     <>
-      <section className="wrap lab-head">
+      <section className="wrap setup-head">
         <h1>Practise the interview you are going to have</h1>
         <p className="lead">Choose your level and the round. You get a clock, and the questions an interviewer would ask next.</p>
       </section>
@@ -83,7 +90,7 @@ export function Setup() {
       <div className="wrap setup">
         <div className="setup-choices">
           <div>
-            <Choices legend="Your level" name="level" value={level} onChange={select(setLevel)} options={LEVELS.map((one) => ({ value: one.id, label: one.name, note: one.who }))} />
+            <Choices className="across" legend="Your level" name="level" value={level} onChange={select(setLevel)} options={LEVELS.map((one) => ({ value: one.id, label: one.name, note: one.who }))} />
             <p className="field-note">Years of experience are a guide, not a rule.</p>
           </div>
           <Field label="A role (optional)" note={role ? `${role.why} Rounds that matter most: ${role.rounds.map((id) => findRound(id)!.name.toLowerCase()).join(", ")}.` : "A role narrows the labs a round can be about."}>
@@ -94,7 +101,7 @@ export function Setup() {
               </select>
             )}
           </Field>
-          <Choices legend="The round" name="round" value={roundId} onChange={select(setRound)} options={ROUNDS.map((one) => ({ value: one.id, label: one.name, note: roundNote(one.id), aside: `${one.minutes} min` }))} />
+          <Choices className="rounds" legend="The round" name="round" value={roundId} onChange={select(setRound)} options={ROUNDS.map((one) => ({ value: one.id, label: one.name, note: roundNote(one.id), aside: `${one.minutes} min` }))} />
         </div>
 
         <Panel tone="graphite" className="setup-aside">
@@ -105,7 +112,7 @@ export function Setup() {
             <p role="status">This round is not offered at {findLevel(level)!.name}. It is for: {round.levels.map((id) => findLevel(id)!.name).join(", ")}.</p>
           ) : lab ? (
             <div className="warning" role="group" aria-labelledby="warning-title">
-              <h3 id="warning-title">This reveals what caused an outage</h3>
+              <h3 id="warning-title" ref={warning} tabIndex={-1}>This reveals what caused an outage</h3>
               <p>The task and the questions of this round say what went wrong in <strong>{lab.title}</strong>. {lab.summary}</p>
               <p>To work that out yourself first, choose another lab, or <a href={`/labs/${lab.id}`}>open this lab</a> before you come back.</p>
               <Button tone="signal" onClick={() => start(reviews[`${lab.id}/${level}`], lab.id)}>Start, and reveal it</Button>
@@ -131,11 +138,11 @@ export function Setup() {
                 </>
               ) : round.id === "systems" ? (
                 <>
-                  <Button tone="signal" onClick={() => start(systems[level])}>Start the interview</Button>
+                  <div className="setup-go"><Button tone="signal" onClick={() => start(systems[level])}>Start the interview</Button></div>
                   {role && <p className="muted">Systems questions are not about a lab, so the role does not change them.</p>}
                 </>
               ) : candidates.length > 0 ? (
-                <Button tone="signal" onClick={chooseReview}>Choose the lab</Button>
+                <div className="setup-go"><Button tone="signal" onClick={chooseReview}>Choose the lab</Button></div>
               ) : (
                 <p role="status">No lab on the {role?.name} path has a design review at this level.</p>
               )}

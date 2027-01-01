@@ -72,6 +72,7 @@ export function Room({ interview }: { interview: Interview }) {
     <div className="room">
       <div className="room-head">
         <div className="wrap room-bar">
+          <a className="room-back" href="/#labs">Labs</a>
           <h1>{name}</h1>
           {clock.untimed ? (
             <p className="room-clock"><span className="room-time">{rules.clockText(clock.used)}</span> used, without the clock</p>

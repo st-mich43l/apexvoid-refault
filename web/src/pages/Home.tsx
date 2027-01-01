@@ -6,16 +6,12 @@ import { usePracticeData } from "../practiceData";
 import { Button } from "../ui/Button";
 import { RuledList } from "../ui/RuledList";
 import { Segmented } from "../ui/Segmented";
+import { GROUPS } from "../ui/levels";
+import "../ui/groups.css";
 import { Instrument } from "./Instrument";
 import "./home.css";
 
 const FIRST = "backups-that-never-ran";
-
-const GROUPS = [
-  ["Entry", "Start here. One fault, clear evidence."],
-  ["Mid", "The obvious fix does not hold."],
-  ["Senior", "Several systems, and a choice to defend."],
-] as const;
 
 const FILTERS = [["all", "All"], ...TRACKS.map((track) => [track, trackName[track]] as const)] as const;
 

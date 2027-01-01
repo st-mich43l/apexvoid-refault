@@ -19,7 +19,7 @@ test("the page of control states is for development only", () => {
 });
 
 // Each is in the local screens: the API, their styles and their own words.
-const ONLY_LOCAL = ["/api/solution", "/api/file", "ui-work", "This page is no longer connected"];
+const ONLY_LOCAL = ["/api/solution", "/api/file", "ui-case", "This page is no longer connected"];
 
 test("the public website contains nothing of refault ui", () => {
   assert.ok(existsSync(PUBLIC), "build the website first: npm run build");

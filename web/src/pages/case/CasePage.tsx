@@ -7,8 +7,9 @@ import type { Lab } from "../../labs";
 import { store, usePracticeData } from "../../practiceData";
 import "../practice.css";
 import "./case.css";
+import "../../case/workspace.css";
 import "./page.css";
-import { CaseHeader } from "./CaseHeader";
+import { LabHeader } from "./CaseHeader";
 import { Investigation } from "./Investigation";
 
 /** Something that loads when it is first needed. */
@@ -48,7 +49,7 @@ export default function CasePage({ lab }: { lab: Lab }) {
   if (value) return <Investigation lab={lab} evidence={value} progress={progress} act={act} />;
   return (
     <div className="case">
-      <CaseHeader lab={lab} />
+      <LabHeader lab={lab} />
       {failed
         ? <p className="case-said" role="alert">The evidence could not be loaded. Reload the page and try again.</p>
         : <p className="case-said" role="status">Loading the evidence.</p>}

@@ -1,7 +1,8 @@
 import { marked } from "marked";
 import { useDeferredValue, useEffect, useRef, useState } from "react";
 import type { Evidence } from "../../case/content";
-import { Find, Lines } from "../../case/parts";
+import { Find, Lines, WrapButton } from "../../case/parts";
+import { SideList } from "../../case/sidelist";
 import { briefFor, type Lab } from "../../labs";
 
 const BRIEF = "brief";
@@ -28,42 +29,17 @@ export function Desk({ lab, evidence, seen, onOpen }: { lab: Lab; evidence: Evid
     if (pane.current) pane.current.scrollTop = exhibit?.command.startsWith("refault logs") ? pane.current.scrollHeight : 0;
   }, [open]);
 
+  const mark = (id: string) => (seen.includes(id) ? "seen" : undefined);
   const groups = [
     { name: "Start here", items: [{ id: BRIEF, title: "The brief" }] },
-    { name: "The running system", items: evidence.exhibits },
-    { name: "Your files", items: evidence.files.map(({ name }) => ({ id: `file:${name}`, title: name })) },
+    { name: "The running system", items: evidence.exhibits.map(({ id, title }) => ({ id, title, mark: mark(id) })) },
+    { name: "Your files", items: evidence.files.map(({ name }) => ({ id: `file:${name}`, title: name, mark: mark(`file:${name}`), file: true })) },
   ];
   const title = exhibit?.title ?? file?.name ?? "The brief";
 
   return (
     <section className="desk" aria-label="Evidence">
-      <nav className="desk-list" aria-label="What to look at">
-        {groups.map((group) => (
-          <div key={group.name}>
-            <h2>{group.name}</h2>
-            <ul>
-              {group.items.map(({ id, title }) => (
-                <li key={id}>
-                  <button type="button" aria-current={open === id ? "true" : undefined} onClick={() => choose(id)} className={id.startsWith("file:") ? "is-file" : undefined}>
-                    <span>{title}</span>
-                    {id !== BRIEF && seen.includes(id) && <small>seen</small>}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <label className="desk-pick">
-          What to look at
-          <select value={open} onChange={(event) => choose(event.target.value)}>
-            {groups.map((group) => (
-              <optgroup key={group.name} label={group.name}>
-                {group.items.map(({ id, title }) => <option key={id} value={id}>{title}{id !== BRIEF && seen.includes(id) ? " (seen)" : ""}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-      </nav>
+      <SideList groups={groups} current={open} onChoose={choose} />
       <div className="desk-view">
         {open === BRIEF ? (
           /* The brief is Markdown from this repository, not user input. */
@@ -82,7 +58,7 @@ export function Desk({ lab, evidence, seen, onOpen }: { lab: Lab; evidence: Evid
               </div>
               <div className="desk-tools">
                 <Find text={content} find={find} wanted={wanted} onChange={setFind} />
-                <button type="button" className="desk-wrap" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>Wrap lines</button>
+                <WrapButton wrap={wrap} onChange={setWrap} />
               </div>
             </div>
             {exhibit && exhibit.leftOut > 0 && <p className="desk-note">{exhibit.leftOut} earlier lines are left out.</p>}
