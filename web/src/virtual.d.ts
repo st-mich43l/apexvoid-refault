@@ -3,6 +3,12 @@ declare module "virtual:labs" {
   export default labs;
 }
 
+declare module "virtual:runs" {
+  /** Five recorded runs of one job: the time, the line it logged and the size of its file. */
+  const runs: { time: string; line: string; bytes: number }[];
+  export default runs;
+}
+
 declare module "virtual:interview" {
   type Loader<T> = () => Promise<{ default: T }>;
   type Material = import("./interview/rules").Material;

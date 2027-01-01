@@ -14,9 +14,9 @@
 .desk-list button.is-file { font-family: var(--mono); font-size: 0.8125rem; }
 .desk-list button span { overflow-wrap: anywhere; min-width: 0; }
 .desk-list button:hover { background: #20323c; }
-.desk-list button[aria-current] { background: var(--on-dark); color: var(--graphite); font-weight: 600; }
+.desk-list button:active { background: var(--deep); }
+.desk-list button[aria-current] { background: var(--selected); box-shadow: var(--selected-edge); color: #fff; font-weight: 600; }
 .desk-list small { flex: none; color: var(--on-dark-muted); font: 400 0.8125rem/1 var(--sans); }
-.desk-list button[aria-current] small { color: var(--slate); }
 .desk-pick { display: none; }
 
 .desk-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
@@ -53,6 +53,8 @@
 .step-head { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: baseline; }
 .step-number { font-weight: 650; font-variant-numeric: tabular-nums; }
 .step-toggle { border: 0; background: none; padding: 0; color: inherit; font: inherit; letter-spacing: inherit; text-align: left; cursor: pointer; min-height: 32px; }
+.step-toggle:hover { text-decoration: underline; text-underline-offset: 5px; }
+.step-toggle:active { color: var(--petrol); }
 .step-toggle[aria-expanded="false"]::after { content: " +"; }
 .step h2 { font-size: 1.1875rem; line-height: 1.3; font-weight: 620; font-stretch: 106%; letter-spacing: -0.01em; }
 .step.closed h2, .step.closed .step-number { color: var(--slate); font-weight: 500; }
@@ -68,6 +70,8 @@
 .sure { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; border: 0; }
 .sure legend { padding: 0 0 4px; font-weight: 650; }
 .sure label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.sure label:hover { color: var(--petrol); }
+.sure label:active { text-decoration: underline; }
 .sure input { width: 20px; height: 20px; margin: 0; accent-color: var(--graphite); }
 .step .choices legend { font-size: 1rem; font-weight: 650; font-stretch: 100%; letter-spacing: 0; padding-bottom: 12px; }
 .step .choice-text strong { flex: 1; font-weight: 400; }

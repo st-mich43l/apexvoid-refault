@@ -16,7 +16,7 @@ func validLab() *Lab {
 		}}
 	}
 	return &Lab{
-		ID: "one", Title: "t", Summary: "s", Track: "go", Shell: "app", Memory: 100,
+		ID: "one", Title: "t", Summary: "s", Track: "go", Level: "Mid", Shell: "app", Memory: 100,
 		Checks: []Check{{ID: "c", Title: "c", Service: "app", Script: "c.sh"}},
 		Hints:  []string{"h"},
 		Questions: []Question{
@@ -41,6 +41,17 @@ func loadOne(t *testing.T, l *Lab) error {
 	}
 	_, err = LoadAll(fsys)
 	return err
+}
+
+// The website groups its list by level, so a lab cannot invent one.
+func TestOnlyThreeLevels(t *testing.T) {
+	for _, level := range []string{"", "Junior to mid", "mid", "Staff"} {
+		l := validLab()
+		l.Level = level
+		if err := loadOne(t, l); err == nil || !strings.Contains(err.Error(), "must be one of Entry, Mid, Senior") {
+			t.Errorf("level %q: got %v", level, err)
+		}
+	}
 }
 
 func TestQuestionRules(t *testing.T) {

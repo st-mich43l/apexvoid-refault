@@ -6,6 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The home page. The headline has the full width, each of the five runs in the
+  instrument is a button that shows what the job logged and the size of its file,
+  and the labs are grouped by level, shortest first, with a count of those
+  investigated. A filter by track is kept in the address, and the latest case
+  you started is offered with its step.
+- The install commands are on their own page, `/install`. The lab page, the end
+  of a case and interview setup link to it.
+- Controls, panels and selected rows on the website and in `refault ui`: a
+  disabled button is a quiet outline, every control has a pressed state, and a
+  selected row on graphite has a light edge instead of a white block.
+- Two labs have the level "Mid" in place of "Junior to mid". A lab's level must
+  be "Entry", "Mid" or "Senior".
+- `case.json` takes `patience`, the seconds the recorder waits for an exhibit.
+  The backup lab's recording now holds five runs.
+
+### Fixed
+
+- The focus ring on the Check button of `refault ui` could not be seen.
+
 ### Added
 
 - `refault ui [--no-open]`: fix a lab in your browser, on your own computer. All

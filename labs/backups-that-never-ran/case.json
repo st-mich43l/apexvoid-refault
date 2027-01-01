@@ -13,7 +13,8 @@
       "title": "Log of the backup service",
       "logs": "backup",
       "tail": 100,
-      "until": "(?s)completed.*completed"
+      "until": "(?s)(backup completed.*){5}",
+      "patience": 720
     },
     {
       "id": "db-log",

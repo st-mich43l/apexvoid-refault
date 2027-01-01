@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { material, reviews, roles, systems } from "virtual:interview";
-import { INSTALL } from "../../install";
 import { chooseLab, clockText, draw, findLevel, findRound, LEVELS, newInterview, ROUNDS, WEB_ROUNDS, type Interview, type Material } from "../../interview/rules";
 import { findLab } from "../../labs";
 import { store, usePracticeData } from "../../practiceData";
@@ -127,7 +126,8 @@ export function Setup() {
                 <>
                   <p>{WHY_COMPUTER[round.id]}</p>
                   {!pathHasRound && <p>No lab on the {role!.name} path has this round, so the command leaves the role out.</p>}
-                  <CommandBlock lines={[INSTALL, command]} />
+                  <CommandBlock lines={[command]} />
+                  <TextLink href="/install">Set up your computer</TextLink>
                 </>
               ) : round.id === "systems" ? (
                 <>

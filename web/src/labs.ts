@@ -5,7 +5,8 @@ export type Lab = {
   title: string;
   summary: string;
   track: string;
-  level: string;
+  level: "Entry" | "Mid" | "Senior"; // internal/lab refuses any other value.
+  asks: import("./case/rules").Asks;
   minutes: number;
   memory: number;
   elevated?: boolean;
@@ -15,9 +16,9 @@ export type Lab = {
   checks: { id: string; title: string }[];
 };
 
-const TRACKS = ["devops", "python", "go", "node"];
+export const TRACKS = ["devops", "python", "go", "node"];
 
-// Listed by track, then by title, as in docs/design/home.html.
+// By track, then by title: the order that ties keep on the home page.
 export const labs = [...all].sort((a, b) => TRACKS.indexOf(a.track) - TRACKS.indexOf(b.track) || a.title.localeCompare(b.title));
 
 const briefs = import.meta.glob<string>("../../labs/*/BRIEF.md", { eager: true, query: "?raw", import: "default" });

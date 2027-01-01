@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -25,6 +26,9 @@ type Source struct {
 	Name string `json:"name"`
 	URL  string `json:"url"`
 }
+
+// Levels a lab may have, easiest first. The website groups its list by them.
+var Levels = []string{"Entry", "Mid", "Senior"}
 
 // Question stages, in the order a learner meets them.
 const (
@@ -138,6 +142,8 @@ func (l *Lab) validate(dir string) error {
 		return fmt.Errorf("id %q must match the folder name and use a-z, 0-9 and hyphens", l.ID)
 	case l.Title == "" || l.Summary == "" || l.Track == "" || l.Shell == "":
 		return errors.New("title, summary, track and shell are required")
+	case !slices.Contains(Levels, l.Level):
+		return fmt.Errorf("level %q must be one of %s", l.Level, strings.Join(Levels, ", "))
 	case l.Memory <= 0:
 		return errors.New("say how much memory the lab needs, in MB")
 	case len(l.Checks) == 0 || len(l.Hints) == 0:

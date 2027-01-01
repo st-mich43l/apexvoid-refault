@@ -13,6 +13,11 @@ const text = (dir) =>
     .map((entry) => readFileSync(`${entry.parentPath}/${entry.name}`, "utf8"))
     .join("\n");
 
+test("the page of control states is for development only", () => {
+  assert.ok(existsSync(new URL("../states.html", import.meta.url)), "the page itself is missing");
+  assert.ok(!existsSync(new URL("states.html", PUBLIC)), "states.html reached the public website");
+});
+
 // Each is in the local screens: the API, their styles and their own words.
 const ONLY_LOCAL = ["/api/solution", "/api/file", "ui-work", "This page is no longer connected"];
 

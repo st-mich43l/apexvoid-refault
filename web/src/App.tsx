@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from "react";
 import { findLab } from "./labs";
 import { Home } from "./pages/Home";
+import { Install } from "./pages/Install";
 import { LabPage } from "./pages/LabPage";
 import { NotFound } from "./pages/NotFound";
 
@@ -27,13 +28,13 @@ export function App() {
         <a className="wordmark" href="/">Refault</a>
         <nav aria-label="Main">
           <a href="/#labs">Labs</a>
-          <a href="/interview" aria-current={path === "/interview" ? "page" : undefined}>Interview practice</a>
+          <a href="/interview" aria-current={path === "/interview" ? "page" : undefined}>Interview</a>
           <a href={REPO}>GitHub</a>
         </nav>
       </header>
       <main id="content" tabIndex={-1}>
         <Suspense fallback={<p className="wrap lab-head">Loading.</p>}>
-          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : lab && investigate && lab.investigate ? <CasePage lab={lab} /> : lab && !investigate ? <LabPage lab={lab} /> : <NotFound />}
+          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : path === "/install" ? <Install /> : lab && investigate && lab.investigate ? <CasePage lab={lab} /> : lab && !investigate ? <LabPage lab={lab} /> : <NotFound />}
         </Suspense>
       </main>
       <footer className="wrap">

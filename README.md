@@ -137,7 +137,7 @@ What the checks measure and how you rate your own answers are never added into o
 
 ## 🧪 Labs
 
-20 labs on four tracks. 🟢 Entry · 🔵 Junior to mid · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
+20 labs on four tracks. 🟢 Entry · 🟡 Mid · 🔴 Senior · 🎤 has interview practice · 🔑 asks for wide permissions
 
 ### 🛠️ DevOps (11)
 
@@ -146,8 +146,8 @@ What the checks measure and how you rate your own answers are never added into o
 | [Tills offline at midnight](labs/tills-offline-at-midnight/BRIEF.md) | 🐧 Servers and containers | 🟢 Entry | 25 min | 100 MB |
 | [The new version never arrives](labs/new-version-never-arrives/BRIEF.md) 🎤 🔑 | ☸️ Kubernetes | 🟢 Entry | 30 min | 2000 MB |
 | [Slower with every deploy](labs/worse-after-every-deploy/BRIEF.md) 🎤 | 🔁 Ansible | 🟢 Entry | 30 min | 600 MB |
-| [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 100 MB |
-| [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) 🎤 | 🐧 Servers and containers | 🔵 Junior to mid | 40 min | 200 MB |
+| [Backups that never ran](labs/backups-that-never-ran/BRIEF.md) 🎤 | 🐧 Servers and containers | 🟡 Mid | 40 min | 100 MB |
+| [The disk that filled itself](labs/disk-that-filled-itself/BRIEF.md) 🎤 | 🐧 Servers and containers | 🟡 Mid | 40 min | 200 MB |
 | [A small tidy-up](labs/a-small-tidy-up/BRIEF.md) 🎤 | 🏗️ OpenTofu (Terraform) | 🟡 Mid | 40 min | 900 MB |
 | [Down at every sale](labs/down-at-every-sale/BRIEF.md) 🎤 🔑 | ☸️ Kubernetes | 🟡 Mid | 45 min | 2000 MB |
 | [The fix that came undone](labs/the-fix-that-came-undone/BRIEF.md) 🎤 🔑 | 🐙 Argo CD | 🟡 Mid | 45 min | 2000 MB |

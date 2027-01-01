@@ -4,6 +4,7 @@ body {
   background: var(--porcelain);
   color: var(--graphite);
   font: 400 1.0625rem/1.55 var(--sans);
+  font-variant-numeric: tabular-nums;
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure, pre { margin: 0; }
 h1, h2, h3 { font-weight: 560; }
@@ -30,14 +31,44 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--motion);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(23, 36, 44, 0.3);
+  /* No fade: a button that becomes usable would show white text on a half-faded ground. */
 }
 .button:hover { background: #000; color: #fff; }
-.button-secondary { background: transparent; border-color: var(--control); color: var(--graphite); }
+.button:active { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55); }
+.button-secondary { background: transparent; border-color: var(--control); color: var(--graphite); box-shadow: none; }
 .button-secondary:hover { background: var(--paper); color: var(--graphite); }
+.button-secondary:active { background: #dde4e6; box-shadow: none; }
 .button-signal { background: var(--signal); color: var(--graphite); font-weight: 650; }
 .button-signal:hover { background: #ffd35a; color: var(--graphite); }
+.button-signal:active { background: #f0b81c; box-shadow: inset 0 2px 5px rgba(23, 36, 44, 0.3); }
+/* Disabled is a quiet outline, never a grey block, and its label can still be read. */
+.button:disabled, .button:disabled:hover, .button:disabled:active { background: transparent; border-color: var(--control); color: var(--slate); box-shadow: none; cursor: default; }
+.panel-graphite .button-secondary { color: var(--on-dark); border-color: var(--on-dark-rule); }
+.panel-graphite .button-secondary:hover { background: transparent; color: #fff; border-color: var(--on-dark); }
+.panel-graphite .button-secondary:active { background: var(--selected); }
+.panel-graphite .button:disabled, .panel-graphite .button:disabled:hover { border-color: var(--on-dark-rule); color: var(--on-dark-muted); }
+.button[aria-busy="true"] { cursor: progress; }
+summary:hover { color: var(--petrol); }
+summary:active { text-decoration: underline; }
+.panel-graphite summary:hover { color: var(--signal); }
 .text-link { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.text-link:active { text-decoration-thickness: 2px; }
+
+/* One of a few choices, side by side. */
+.seg { display: flex; max-width: 100%; overflow-x: auto; padding: 3px; border-radius: 6px; background: #dde4e6; }
+.seg button { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding: 0 16px; border: 0; border-radius: var(--radius-control); background: none; color: var(--slate); font: inherit; font-size: 1rem; cursor: pointer; transition: background-color var(--motion); }
+.seg button:hover { color: var(--graphite); background: #e8eef0; }
+.seg button:active { background: #d3dcdf; }
+.seg button[aria-pressed="true"] { background: var(--paper); color: var(--graphite); font-weight: 600; box-shadow: 0 1px 2px rgba(23, 36, 44, 0.18); }
+.seg button:disabled { color: var(--slate); background: none; cursor: default; }
+.seg button:focus-visible { outline-offset: -3px; }
+@media (max-width: 560px) {
+  .seg button { padding: 0 11px; }
+}
+@media (max-width: 360px) {
+  .seg { flex-wrap: wrap; } /* Two lines rather than a choice out of sight. */
+}
 
 /* Panel */
 .panel { border-radius: var(--radius-panel); box-shadow: var(--shadow); padding: clamp(20px, 3vw, 40px); min-width: 0; }
@@ -82,6 +113,7 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   transition: border-color var(--motion);
 }
 .command button:hover { border-color: var(--on-dark); }
+.command button:active { background: var(--selected); }
 
 /* Table */
 .table-wrap { overflow-x: auto; }
@@ -105,6 +137,8 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
   font: inherit;
 }
 .field textarea { resize: vertical; }
+.field input:hover, .field textarea:hover, .field select:hover { border-color: var(--graphite); }
+.field input:disabled, .field textarea:disabled, .field select:disabled { border-color: var(--rule); background: transparent; color: var(--slate); cursor: default; }
 .field-note { color: var(--slate); font-size: 0.875rem; }
 
 @media (prefers-reduced-motion: reduce) {
