@@ -15,6 +15,7 @@ export function App() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   const [, id, investigate] = /^\/labs\/([a-z0-9-]+)(\/investigate)?$/.exec(path) ?? [];
   const lab = id ? findLab(id) : undefined;
+  const investigating = Boolean(lab && investigate && lab.investigate); // A case fills the window with its own header.
 
   // The page renders after the browser has looked for a #fragment, so look again.
   useEffect(() => {
@@ -24,22 +25,26 @@ export function App() {
   return (
     <>
       <a className="skip" href="#content">Skip to content</a>
-      <header className="wrap bar">
-        <a className="wordmark" href="/">Refault</a>
-        <nav aria-label="Main">
-          <a href="/#labs">Labs</a>
-          <a href="/interview" aria-current={path === "/interview" ? "page" : undefined}>Interview</a>
-          <a href={REPO}>GitHub</a>
-        </nav>
-      </header>
+      {!investigating && (
+        <header className="wrap bar">
+          <a className="wordmark" href="/">Refault</a>
+          <nav aria-label="Main">
+            <a href="/#labs">Labs</a>
+            <a href="/interview" aria-current={path === "/interview" ? "page" : undefined}>Interview</a>
+            <a href={REPO}>GitHub</a>
+          </nav>
+        </header>
+      )}
       <main id="content" tabIndex={-1}>
         <Suspense fallback={<p className="wrap lab-head">Loading.</p>}>
-          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : path === "/install" ? <Install /> : lab && investigate && lab.investigate ? <CasePage lab={lab} /> : lab && !investigate ? <LabPage lab={lab} /> : <NotFound />}
+          {path === "/" ? <Home /> : path === "/interview" ? <InterviewPage /> : path === "/install" ? <Install /> : investigating ? <CasePage lab={lab!} /> : lab && !investigate ? <LabPage lab={lab} /> : <NotFound />}
         </Suspense>
       </main>
-      <footer className="wrap">
-        <p>Labs are inspired by public post-mortems and are not endorsed by the companies involved.</p>
-      </footer>
+      {!investigating && (
+        <footer className="wrap">
+          <p>Labs are inspired by public post-mortems and are not endorsed by the companies involved.</p>
+        </footer>
+      )}
     </>
   );
 }

@@ -12,6 +12,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-GB", { dateStyle:
 export function Desk({ lab, evidence, seen, onOpen }: { lab: Lab; evidence: Evidence; seen: string[]; onOpen: (id: string) => void }) {
   const [open, setOpen] = useState(BRIEF);
   const [find, setFind] = useState("");
+  const [wrap, setWrap] = useState(true);
   const wanted = useDeferredValue(find.trim());
   const pane = useRef<HTMLDivElement>(null);
   const exhibit = evidence.exhibits.find((one) => one.id === open);
@@ -79,11 +80,14 @@ export function Desk({ lab, evidence, seen, onOpen }: { lab: Lab; evidence: Evid
                   </p>
                 )}
               </div>
-              <Find text={content} find={find} wanted={wanted} onChange={setFind} />
+              <div className="desk-tools">
+                <Find text={content} find={find} wanted={wanted} onChange={setFind} />
+                <button type="button" className="desk-wrap" aria-pressed={wrap} onClick={() => setWrap(!wrap)}>Wrap lines</button>
+              </div>
             </div>
             {exhibit && exhibit.leftOut > 0 && <p className="desk-note">{exhibit.leftOut} earlier lines are left out.</p>}
             <div className="desk-pane" ref={pane} tabIndex={0} role="region" aria-label={title}>
-              <Lines text={content} wanted={wanted} numbered={file !== undefined} />
+              <Lines text={content} wanted={wanted} numbered={file !== undefined} log={exhibit?.command.startsWith("refault logs")} wrap={wrap} />
             </div>
           </>
         )}

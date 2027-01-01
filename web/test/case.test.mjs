@@ -32,6 +32,15 @@ async function choose(tab, question, option) {
   await tab.locator(".choice-question", { has: group }).getByRole("button", { name: "Answer", exact: true }).click();
 }
 
+/** Opens the explanation of an answered question, and waits for it. */
+async function why(tab, question) {
+  await tab.locator(".q.done", { hasText: question.prompt }).getByText("Why", { exact: true }).click();
+  await tab.getByText(shown(question.explanation)).waitFor();
+}
+
+/** Goes on from a finished step. */
+const onward = (tab, name) => tab.getByRole("button", { name }).click();
+
 async function answerEvidence(tab, id, question, value) {
   await tab.getByLabel(question.prompt, { exact: true }).fill(value);
   await tab.getByLabel(question.prompt, { exact: true }).press("Enter");
@@ -64,10 +73,11 @@ test("a case from the brief to investigated, with wrong turns and a reload", asy
   await answerEvidence(tab, FIRST, size, "4096");
   await tab.getByText("“4096” is not it.").waitFor();
   await answerEvidence(tab, FIRST, size, expected(FIRST, size));
-  await tab.getByText(shown(size.explanation)).waitFor();
+  await why(tab, size);
   await answerEvidence(tab, FIRST, version, expected(FIRST, version));
-  await tab.getByText(shown(version.explanation)).waitFor();
+  await why(tab, version);
   await tab.getByLabel("Your notes").fill("empty files");
+  await onward(tab, "Next: your prediction");
   await predict(tab, "The disk is full");
 
   const wrong = cause.options.find((option) => !option.correct);
@@ -81,8 +91,10 @@ test("a case from the brief to investigated, with wrong turns and a reload", asy
   await tab.getByText("The disk is full", { exact: true }).waitFor();
   assert.equal(await tab.getByLabel("Your notes").inputValue(), "empty files");
   await choose(tab, cause, right(cause));
-  await tab.getByText(shown(cause.explanation)).waitFor();
+  await why(tab, cause);
+  await onward(tab, "Next: how to catch it earlier");
   await choose(tab, prevention, right(prevention));
+  await onward(tab, "See the review");
 
   await tab.getByRole("heading", { name: "Investigated, with hints" }).waitFor();
   await tab.getByText("On try 2, with 1 hint").waitFor();
@@ -106,12 +118,17 @@ test("answers can be shown, and the case says so", async () => {
     await answerEvidence(tab, FIRST, question, "no idea");
     await tab.locator("form.value", { hasText: question.prompt }).getByRole("button", { name: "Show the answer" }).click();
   }
+  const [cause, prevention] = questions.filter((q) => q.stage !== "evidence");
+  await onward(tab, "Next: your prediction");
   await predict(tab, "no idea");
-  for (const question of questions.filter((q) => q.stage !== "evidence")) await choose(tab, question, right(question));
+  await choose(tab, cause, right(cause));
+  await onward(tab, "Next: how to catch it earlier");
+  await choose(tab, prevention, right(prevention));
+  await onward(tab, "See the review");
   await tab.getByRole("heading", { name: "Investigated, after seeing an answer" }).waitFor();
   await tab.getByRole("button", { name: "Investigate it again" }).click();
   await tab.getByRole("button", { name: "Start again" }).click();
-  await tab.getByLabel("In your own words, why is this happening?").waitFor();
+  await tab.getByLabel(questions[0].prompt, { exact: true }).waitFor();
   await context.close();
 });
 
@@ -119,6 +136,7 @@ test("a case works when the browser stores nothing", async () => {
   const { context, tab, errors } = await open(browser, url(FIRST), {
     before: (page) => page.addInitScript(() => Object.defineProperty(window, "localStorage", { get() { throw new DOMException("blocked", "SecurityError"); } })),
   });
+  await onward(tab, "Predict before answering");
   await predict(tab, "kept while the page is open");
   await tab.getByText("kept while the page is open").waitFor();
   assert.deepEqual(errors, []);
@@ -127,9 +145,123 @@ test("a case works when the browser stores nothing", async () => {
 
 test("the evidence can be used by keyboard", async () => {
   const { context, tab } = await open(browser, url(FIRST));
-  await tab.getByRole("button", { name: "Version of pg_dump" }).focus();
+  await tab.getByRole("button", { name: "Version of pg_dump", exact: true }).focus();
   await tab.keyboard.press("Enter");
   await tab.getByRole("region", { name: "Version of pg_dump" }).waitFor();
+  await context.close();
+});
+
+// Three evidence questions, and a log in which every line names its container.
+const LONG = "retries-that-made-it-worse";
+
+test("one question at a time, and the later ones in any order", async () => {
+  const [one, two, three] = read(`${LONG}/lab.json`).questions;
+  const { context, tab, errors } = await open(browser, url(LONG));
+  const field = (question) => tab.getByRole("textbox", { name: question.prompt });
+  const later = (question) => tab.locator(".q.later").getByRole("button", { name: question.prompt });
+
+  assert.equal(await field(one).count(), 1);
+  assert.equal(await tab.locator(".case-ask .check-field").count(), 1);
+  assert.equal(await later(two).count(), 1);
+  await later(three).click();
+  assert.ok(await field(three).evaluate((input) => input === document.activeElement), "the chosen question has no focus");
+  await answerEvidence(tab, LONG, three, expected(LONG, three));
+
+  // The finished one is one line with its answer, and the first open one comes next.
+  const done = tab.locator(".q.done", { hasText: three.prompt });
+  assert.match(await done.innerText(), new RegExp(`\\b${expected(LONG, three)}\\b`));
+  assert.equal(await tab.getByText(shown(three.explanation)).isVisible(), false, "the explanation was not asked for");
+  assert.ok(await field(one).evaluate((input) => input === document.activeElement), "the focus did not move on");
+  assert.equal(await later(two).count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("the steps show where the learner is and lead back", async () => {
+  const { questions } = read(`${FIRST}/lab.json`);
+  const { context, tab } = await open(browser, url(FIRST));
+  const steps = tab.getByRole("list", { name: "Steps" });
+  const here = () => steps.locator("[aria-current=step]").innerText();
+
+  assert.match(await here(), /Evidence/);
+  assert.equal(await steps.getByRole("button", { name: /Cause/ }).count(), 0, "the cause is not open yet");
+  await onward(tab, "Predict before answering");
+  await predict(tab, "a guess at it");
+  assert.match(await here(), /Cause/);
+  await steps.getByRole("button", { name: /Prediction, done/ }).click();
+  await tab.locator("blockquote", { hasText: "a guess at it" }).waitFor();
+  await steps.getByRole("button", { name: /Evidence/ }).click();
+  await tab.getByLabel(questions[0].prompt, { exact: true }).waitFor();
+  await context.close();
+});
+
+test("a log reads easily and copies as recorded", async () => {
+  const recorded = read(`${LONG}/recording.json`).outputs.counts.output.replace(/\n$/, "");
+  const { context, tab, errors } = await open(browser, url(LONG));
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await tab.getByRole("button", { name: "Log of the counts service" }).click();
+  const log = tab.getByRole("region", { name: "Log of the counts service" });
+  const shownText = await log.innerText();
+  assert.doesNotMatch(shownText, /counts-1|\| /, "the container's name is still shown");
+  assert.equal(await log.locator(".time").count(), recorded.split("\n").length);
+
+  const wrap = tab.getByRole("button", { name: "Wrap lines" });
+  const wider = () => log.evaluate((pane) => pane.scrollWidth > pane.clientWidth);
+  assert.equal(await wrap.getAttribute("aria-pressed"), "true");
+  assert.equal(await wider(), false);
+  await wrap.click();
+  assert.equal(await wider(), true);
+
+  await log.locator("pre").evaluate((pre) => getSelection().selectAllChildren(pre));
+  await tab.keyboard.press("Control+C");
+  assert.equal(await tab.evaluate(() => navigator.clipboard.readText()), recorded);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("a wide screen does not scroll, and a low one does", async () => {
+  const { context, tab } = await open(browser, url(LONG));
+  const scrolls = () => tab.evaluate(() => document.documentElement.scrollHeight > innerHeight);
+  await tab.getByRole("button", { name: "Log of the counts service" }).click();
+  assert.equal(await scrolls(), false, "the page scrolls at 900px high");
+  await tab.setViewportSize({ width: 1360, height: 500 });
+  assert.equal(await scrolls(), true, "a low window cannot be scrolled");
+  await context.close();
+});
+
+test("on a phone a bar turns between evidence and questions, and each side keeps its place", async () => {
+  const { context, tab, errors } = await open(browser, url(LONG), { width: 390 });
+  const bar = tab.getByRole("group", { name: "Show" });
+  const turn = (name) => bar.getByRole("button", { name }).click();
+  const evidence = tab.getByRole("region", { name: "Evidence" });
+  const questions = tab.getByRole("region", { name: "Questions" });
+
+  // A new case starts with the brief.
+  assert.equal(await evidence.isVisible(), true);
+  assert.equal(await questions.isVisible(), false);
+  await tab.getByRole("combobox", { name: "What to look at" }).selectOption({ label: "Log of the counts service" });
+  const pane = tab.getByRole("region", { name: "Log of the counts service" });
+  await pane.evaluate((element) => (element.scrollTop = 60));
+
+  await turn(/^Questions/);
+  assert.equal(await evidence.isVisible(), false);
+  assert.match(await bar.getByRole("button", { name: /^Questions/ }).innerText(), /0 of 3/);
+  const list = tab.locator(".case-ask-scroll");
+  await list.evaluate((element) => (element.scrollTop = 40));
+  await turn("Evidence");
+  assert.equal(await pane.evaluate((element) => element.scrollTop), 60);
+  await turn(/^Questions/);
+  assert.equal(await list.evaluate((element) => element.scrollTop), await list.evaluate((element) => Math.min(40, element.scrollHeight - element.clientHeight)));
+
+  // On the narrowest screen nothing is cut off at the side.
+  await tab.setViewportSize({ width: 320, height: 640 });
+  assert.equal(await list.evaluate((element) => element.scrollWidth - element.clientWidth), 0);
+  await tab.setViewportSize({ width: 390, height: 900 });
+
+  const box = await bar.boundingBox();
+  assert.ok(box.y + box.height <= 900 && box.height >= 44, `the bar is out of the window: ${JSON.stringify(box)}`);
+  assert.equal(await tab.evaluate(() => document.documentElement.scrollHeight > innerHeight), false);
+  assert.deepEqual(errors, []);
   await context.close();
 });
 
@@ -145,12 +277,14 @@ for (const id of cases) {
     }
     for (const question of questions.filter((q) => q.stage === "evidence")) {
       await answerEvidence(tab, id, question, expected(id, question));
-      await tab.getByText(shown(question.explanation)).waitFor();
+      await why(tab, question);
     }
+    await onward(tab, "Next: your prediction");
     await predict(tab, "a prediction");
     for (const question of questions.filter((q) => q.stage !== "evidence")) {
       await choose(tab, question, right(question));
-      await tab.getByText(shown(question.explanation)).waitFor();
+      await why(tab, question);
+      await onward(tab, question.stage === "cause" ? "Next: how to catch it earlier" : "See the review");
     }
     await tab.getByRole("heading", { name: "Investigated", exact: true }).waitFor();
     await tab.getByText("Show the change").first().click();

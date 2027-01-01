@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- The case page. One header shows the four steps and leads back to them, the
+  page fills the window, and questions come one step and one at a time. Logs
+  wrap, with their times in a column and the repeated container name left out;
+  copying gives the recorded lines. A phone has a bar that turns between
+  evidence and questions. The review is a view of its own.
 - The home page. The headline has the full width, each of the five runs in the
   instrument is a button that shows what the job logged and the size of its file,
   and the labs are grouped by level, shortest first, with a count of those
