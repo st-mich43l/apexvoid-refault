@@ -10,7 +10,7 @@ export type Key = { id: string; stage: Stage; accept?: string[]; options?: Optio
 
 export type Answer = { attempts: number; solved: boolean; revealed: boolean };
 export type Sure = "guess" | "fairly" | "certain";
-export type Progress = { answers: Record<string, Answer>; prediction: string; sure?: Sure; hintsUsed: number; notes: string; seen: string[]; done?: number };
+export type Progress = { answers: Record<string, Answer>; prediction: string; sure?: Sure; hintsUsed: number; notes: string; seen: string[]; done?: number; at?: number };
 
 export const begin = (): Progress => ({ answers: {}, prediction: "", hintsUsed: 0, notes: "", seen: [] });
 
@@ -73,6 +73,15 @@ export const settled = (progress: Progress, id: string) => {
   const record = progress.answers[id];
   return record !== undefined && (record.solved || record.revealed);
 };
+
+/** What a case asks: how many questions about the evidence, and which are the other two. */
+export type Asks = { evidence: number; cause: string; prevention: string };
+
+/** Which of the four steps are done: evidence, prediction, cause, prevention. */
+export function steps(progress: Progress, asks: Asks): boolean[] {
+  const evidence = Object.keys(progress.answers).filter((id) => id !== asks.cause && id !== asks.prevention && settled(progress, id)).length;
+  return [evidence >= asks.evidence, unlocked(progress), settled(progress, asks.cause), settled(progress, asks.prevention)];
+}
 
 export type Outcome = "investigated" | "investigated with hints" | "investigated after seeing an answer";
 

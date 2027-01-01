@@ -1,24 +1,24 @@
 {
-  "recordedAt": "2026-12-31T09:38Z",
+  "recordedAt": "2027-01-01T11:45Z",
   "expected": {
     "dump-size": "0",
     "pg-dump-version": "15"
   },
   "outputs": {
     "log": {
-      "output": "backup-1  | 2026-12-31T09:36:32Z backup completed: /backups/orders-20261231T093632Z.dump\nbackup-1  | 2026-12-31T09:38:32Z backup completed: /backups/orders-20261231T093832Z.dump",
+      "output": "backup-1  | 2027-01-01T11:37:21Z backup completed: /backups/orders-20270101T113721Z.dump\nbackup-1  | 2027-01-01T11:39:21Z backup completed: /backups/orders-20270101T113921Z.dump\nbackup-1  | 2027-01-01T11:41:21Z backup completed: /backups/orders-20270101T114121Z.dump\nbackup-1  | 2027-01-01T11:43:21Z backup completed: /backups/orders-20270101T114321Z.dump\nbackup-1  | 2027-01-01T11:45:21Z backup completed: /backups/orders-20270101T114521Z.dump",
       "leftOut": 0
     },
     "db-log": {
-      "output": "db-1  | \ndb-1  | \ndb-1  | waiting for server to shut down....2026-12-31 09:36:31.610 UTC [41] LOG:  received fast shutdown request\ndb-1  | 2026-12-31 09:36:31.611 UTC [41] LOG:  aborting any active transactions\ndb-1  | 2026-12-31 09:36:31.614 UTC [41] LOG:  background worker \"logical replication launcher\" (PID 47) exited with exit code 1\ndb-1  | 2026-12-31 09:36:31.615 UTC [42] LOG:  shutting down\ndb-1  | 2026-12-31 09:36:31.616 UTC [42] LOG:  checkpoint starting: shutdown immediate\ndb-1  | 2026-12-31 09:36:31.631 UTC [42] LOG:  checkpoint complete: wrote 1180 buffers (7.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.012 s, sync=0.003 s, total=0.016 s; sync files=314, longest=0.001 s, average=0.001 s; distance=7727 kB, estimate=7727 kB; lsn=0/1C91B70, redo lsn=0/1C91B70\ndb-1  | 2026-12-31 09:36:31.636 UTC [41] LOG:  database system is shut down\ndb-1  |  done\ndb-1  | server stopped\ndb-1  | \ndb-1  | PostgreSQL init process complete; ready for start up.\ndb-1  | \ndb-1  | 2026-12-31 09:36:31.729 UTC [1] LOG:  starting PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit\ndb-1  | 2026-12-31 09:36:31.730 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\ndb-1  | 2026-12-31 09:36:31.730 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\ndb-1  | 2026-12-31 09:36:31.730 UTC [1] LOG:  listening on Unix socket \"/run/postgresql/.s.PGSQL.5432\"\ndb-1  | 2026-12-31 09:36:31.733 UTC [59] LOG:  database system was shut down at 2026-12-31 09:36:31 UTC\ndb-1  | 2026-12-31 09:36:31.747 UTC [1] LOG:  database system is ready to accept connections",
-      "leftOut": 43
+      "output": "db-1  | waiting for server to shut down....2027-01-01 11:37:20.124 UTC [41] LOG:  received fast shutdown request\ndb-1  | 2027-01-01 11:37:20.124 UTC [41] LOG:  aborting any active transactions\ndb-1  | 2027-01-01 11:37:20.126 UTC [41] LOG:  background worker \"logical replication launcher\" (PID 47) exited with exit code 1\ndb-1  | 2027-01-01 11:37:20.126 UTC [42] LOG:  shutting down\ndb-1  | 2027-01-01 11:37:20.127 UTC [42] LOG:  checkpoint starting: shutdown immediate\ndb-1  | 2027-01-01 11:37:20.359 UTC [42] LOG:  checkpoint complete: wrote 1172 buffers (7.2%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.021 s, sync=0.208 s, total=0.234 s; sync files=314, longest=0.002 s, average=0.001 s; distance=7653 kB, estimate=7653 kB; lsn=0/1C6D600, redo lsn=0/1C6D600\ndb-1  | 2027-01-01 11:37:20.364 UTC [41] LOG:  database system is shut down\ndb-1  |  done\ndb-1  | server stopped\ndb-1  | \ndb-1  | PostgreSQL init process complete; ready for start up.\ndb-1  | \ndb-1  | 2027-01-01 11:37:20.437 UTC [1] LOG:  starting PostgreSQL 17.11 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit\ndb-1  | 2027-01-01 11:37:20.437 UTC [1] LOG:  listening on IPv4 address \"0.0.0.0\", port 5432\ndb-1  | 2027-01-01 11:37:20.437 UTC [1] LOG:  listening on IPv6 address \"::\", port 5432\ndb-1  | 2027-01-01 11:37:20.438 UTC [1] LOG:  listening on Unix socket \"/var/run/postgresql/.s.PGSQL.5432\"\ndb-1  | 2027-01-01 11:37:20.441 UTC [59] LOG:  database system was shut down at 2027-01-01 11:37:20 UTC\ndb-1  | 2027-01-01 11:37:20.450 UTC [1] LOG:  database system is ready to accept connections\ndb-1  | 2027-01-01 11:42:20.541 UTC [57] LOG:  checkpoint starting: time\ndb-1  | 2027-01-01 11:42:42.779 UTC [57] LOG:  checkpoint complete: wrote 224 buffers (1.4%); 0 WAL file(s) added, 0 removed, 0 recycled; write=22.226 s, sync=0.004 s, total=22.239 s; sync files=21, longest=0.002 s, average=0.001 s; distance=320 kB, estimate=320 kB; lsn=0/1CBD740, redo lsn=0/1CBD6B0",
+      "leftOut": 45
     },
     "files": {
-      "output": "total 0\n-rw-r--r--    1 root     root             0 Dec 31 09:36 orders-20261231T093632Z.dump\n-rw-r--r--    1 root     root             0 Dec 31 09:38 orders-20261231T093832Z.dump",
+      "output": "total 0\n-rw-r--r--    1 root     root             0 Jan  1 11:37 orders-20270101T113721Z.dump\n-rw-r--r--    1 root     root             0 Jan  1 11:39 orders-20270101T113921Z.dump\n-rw-r--r--    1 root     root             0 Jan  1 11:41 orders-20270101T114121Z.dump\n-rw-r--r--    1 root     root             0 Jan  1 11:43 orders-20270101T114321Z.dump\n-rw-r--r--    1 root     root             0 Jan  1 11:45 orders-20270101T114521Z.dump",
       "leftOut": 0
     },
     "space": {
-      "output": "Filesystem                Size      Used Available Use% Mounted on\n/dev/root               144.3G     59.3G     85.0G  41% /sbin/docker-init",
+      "output": "Filesystem                Size      Used Available Use% Mounted on\n/dev/nvme0n1p2          513.0G    125.9G    384.4G  25% /sbin/docker-init",
       "leftOut": 0
     },
     "client": {
@@ -26,15 +26,15 @@
       "leftOut": 0
     },
     "server": {
-      "output": " server_version \n----------------\n 17.12\n(1 row)",
+      "output": " server_version \n----------------\n 17.11\n(1 row)",
       "leftOut": 0
     },
     "orders": {
-      "output": " count |              max              \n-------+-------------------------------\n 20000 | 2026-12-31 09:36:31.180904+00\n(1 row)",
+      "output": " count |              max              \n-------+-------------------------------\n 20000 | 2027-01-01 11:37:19.912234+00\n(1 row)",
       "leftOut": 0
     },
     "tmp": {
-      "output": "pg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.12; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.12; pg_dump version: 15.20",
+      "output": "pg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20\npg_dump: error: aborting because of server version mismatch\npg_dump: detail: server version: 17.11; pg_dump version: 15.20",
       "leftOut": 0
     }
   }

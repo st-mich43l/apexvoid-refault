@@ -29,6 +29,10 @@ test("each lab page names its lab before any script runs", () => {
   for (const lab of labs) named(`labs/${lab.id}.html`, lab.title, lab);
 });
 
+test("the install page has its own title and preview", () => {
+  named("install.html", "Set up your computer", cards().find((card) => card.id === "install"));
+});
+
 test("the interview page has its own title and preview", () => {
   named("interview.html", "Interview practice", cards().find((card) => card.id === "interview"));
 });

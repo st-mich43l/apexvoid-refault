@@ -3,7 +3,7 @@
   "title": "The disk that filled itself",
   "summary": "Saving fails because the disk is full. It was emptied last week, and it filled again.",
   "track": "devops",
-  "level": "Junior to mid",
+  "level": "Mid",
   "minutes": 40,
   "memory": 200,
   "skills": ["Finding what fills a disk", "Reading job logs", "Shell scripting", "Monitoring free space"],

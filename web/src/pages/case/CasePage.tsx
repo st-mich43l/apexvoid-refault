@@ -39,7 +39,9 @@ export default function CasePage({ lab }: { lab: Lab }) {
   const act = <T,>(rule: (progress: Progress) => T): T => {
     let result: T;
     store.update((data) => {
-      result = rule((data.cases[lab.id] ??= rules.begin()));
+      const one = (data.cases[lab.id] ??= rules.begin());
+      result = rule(one);
+      one.at = Date.now(); // The home page carries on with the latest case.
     });
     return result!;
   };

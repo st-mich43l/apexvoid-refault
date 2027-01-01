@@ -3,7 +3,7 @@
   "title": "Backups that never ran",
   "summary": "Every backup says completed. Prove you can restore one before tomorrow's migration.",
   "track": "devops",
-  "level": "Junior to mid",
+  "level": "Mid",
   "minutes": 40,
   "memory": 100,
   "skills": ["PostgreSQL backup and restore", "Shell scripting", "Monitoring for missing data"],

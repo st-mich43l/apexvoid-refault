@@ -38,8 +38,12 @@
 
 .ui-work { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--graphite); color: var(--on-dark); }
 .ui-work :focus-visible { outline-color: var(--signal); outline-offset: -3px; }
+/* The ring is inside the button, so on a filled one it must be dark to be seen. */
+.ui-work .button:not(.button-secondary):focus-visible { outline-color: var(--graphite); }
 .tabs { display: flex; flex-wrap: wrap; gap: 0 28px; padding: 6px 24px 0; border-bottom: 1px solid var(--on-dark-rule); }
 .tabs button { min-height: 48px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--on-dark-muted); font: inherit; cursor: pointer; }
+.tabs button:hover { color: #fff; }
+.tabs button:active { background: var(--selected); }
 .tabs button[aria-selected="true"] { border-bottom-color: var(--signal); color: #fff; font-weight: 600; }
 .panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .panel-body[hidden] { display: none; }
@@ -51,6 +55,12 @@
 .ui-work .button { min-height: 40px; padding-inline: 18px; background: var(--on-dark); color: var(--graphite); }
 .ui-work .button-secondary { background: transparent; color: var(--on-dark); border-color: var(--control); }
 .ui-work .button-signal { min-height: 48px; background: var(--signal); }
+.ui-work .button:hover { background: #fff; }
+.ui-work .button:active { background: #c5d3d8; }
+.ui-work .button-secondary:hover { background: var(--selected); color: #fff; }
+.ui-work .button-secondary:active { background: var(--deep); }
+.ui-work .button-signal:hover { background: #ffd35a; }
+.ui-work .button-signal:active { background: #f0b81c; }
 .ui-work .button:disabled { background: transparent; border-color: var(--on-dark-rule); color: var(--on-dark-muted); cursor: default; }
 .ui-work .problem { margin: 0 24px 12px; }
 .ui-work .problem .button { background: var(--graphite); color: #fff; }
@@ -60,7 +70,9 @@
 .shell-list { list-style: none; margin: 0; padding: 0 24px 8px; display: flex; flex-wrap: wrap; gap: 8px; }
 .shell-list li { display: flex; border: 1px solid var(--on-dark-rule); border-radius: var(--radius-control); }
 .shell-list button { min-height: 32px; min-width: 32px; padding: 0 10px; border: 0; background: none; color: var(--on-dark-muted); font: 400 0.8125rem var(--mono); cursor: pointer; }
-.shell-list button[aria-current] { background: var(--on-dark); color: var(--graphite); font-weight: 600; }
+.shell-list button:hover { background: #20323c; color: #fff; }
+.shell-list button:active { background: var(--deep); }
+.shell-list button[aria-current] { background: var(--selected); box-shadow: var(--selected-edge); color: #fff; font-weight: 600; }
 .shell-area { flex: 1; min-height: 0; padding: 8px 12px 4px 24px; border-top: 1px solid var(--on-dark-rule); background: #101a20; overflow: hidden; }
 .shell { height: 100%; }
 kbd { font: 400 0.8125rem var(--mono); }

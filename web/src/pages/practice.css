@@ -11,6 +11,9 @@
 .choices legend { padding: 0 0 16px; font-size: 1.5rem; font-weight: 600; font-stretch: 108%; letter-spacing: -0.015em; }
 .choices-rows { border-top: 1px solid var(--graphite); }
 .choice { display: flex; align-items: flex-start; gap: 16px; min-height: 48px; padding-block: 14px; border-bottom: 1px solid var(--rule); cursor: pointer; }
+.choice:hover { background: var(--paper); }
+.choice:active { background: #dde4e6; }
+.choice:has(:disabled) { background: none; color: var(--slate); cursor: default; }
 .choice input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--graphite); }
 .choice-text { flex: 1; display: flex; flex-wrap: wrap; gap: 2px 24px; min-width: 0; }
 .choice-text strong { flex: 0 0 160px; font-weight: 650; }
@@ -27,17 +30,12 @@
 .signals { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
 .signals li { padding-top: 12px; border-top: 1px solid var(--on-dark-rule); }
 .warning { display: grid; gap: 16px; }
-.setup-aside .button:disabled { opacity: 0.5; }
-.setup-aside .button-secondary { color: var(--on-dark); border-color: var(--on-dark-rule); }
-.setup-aside .button-secondary:hover { background: transparent; color: #fff; border-color: var(--on-dark); }
 
 .saved { display: grid; gap: 20px; padding-top: 96px; padding-bottom: 64px; }
 .saved h2 { font-size: 1.75rem; }
 .practice-data { display: grid; justify-items: start; gap: 16px; }
 .practice-data .notice { justify-self: stretch; margin: 0; }
 .earlier { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-block: 8px; }
-
-.button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .room-head { border-block: 1px solid var(--rule); margin-bottom: 32px; }
 .room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding-block: 16px; }

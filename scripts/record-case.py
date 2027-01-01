@@ -12,7 +12,8 @@ labs/<id>/case.json lists what to record:
                logs   a service, shown as `refault logs SERVICE`
                run    a command, run in `service` or else in the lab's own shell
              and, never shown to anybody:
-               until   wait until the output matches this
+               until     wait until the output matches this
+               patience  seconds to wait for that, when 200 are too few
                proves  {"question": "pattern"} the output must match, with
                        {value} for what the question's probe read
 
@@ -84,7 +85,7 @@ class Lab:
     def record(self, exhibit, values):
         patterns = [exhibit["until"]] if "until" in exhibit else []
         patterns += [proof.replace("{value}", re.escape(values.get(question, ""))) for question, proof in exhibit.get("proves", {}).items()]
-        end = time.monotonic() + PATIENCE
+        end = time.monotonic() + exhibit.get("patience", PATIENCE)
         while True:
             kept, left_out = self.output(exhibit)
             # What proves an answer has to be in the part that is kept.

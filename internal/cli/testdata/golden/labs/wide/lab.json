@@ -3,7 +3,7 @@
   "title": "The wide lab",
   "summary": "A lab that only tests use.",
   "track": "devops",
-  "level": "entry",
+  "level": "Entry",
   "minutes": 10,
   "skills": [
     "testing"

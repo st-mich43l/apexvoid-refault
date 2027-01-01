@@ -4,11 +4,11 @@ import { fix } from "virtual:case";
 import type { Fix } from "../../case/content";
 import { diff } from "../../case/diff";
 import type { Key, Outcome, Progress } from "../../case/rules";
-import { INSTALL } from "../../install";
 import type { Lab } from "../../labs";
 import { Button } from "../../ui/Button";
 import { CommandBlock } from "../../ui/CommandBlock";
 import { Panel } from "../../ui/Panel";
+import { TextLink } from "../../ui/TextLink";
 import { useLoaded } from "./CasePage";
 import { SURE } from "./Questions";
 import { Text } from "../../case/Text";
@@ -56,7 +56,8 @@ export function Review({ lab, progress, outcome, cause, onAgain }: { lab: Lab; p
       <Panel tone="graphite" className="for-real">
         <h3>Now fix it for real</h3>
         <p>You found the cause. Nothing is repaired yet. Run the lab on your own computer and fix it in your browser: choose “{lab.title}”, and its checks replay the failure against your fix.</p>
-        <CommandBlock lines={[INSTALL, "refault ui"]} />
+        <CommandBlock lines={["refault ui"]} />
+        <TextLink href="/install">Set up your computer</TextLink>
         <p>Or with commands:</p>
         <CommandBlock lines={[`refault start ${lab.id}`]} />
       </Panel>

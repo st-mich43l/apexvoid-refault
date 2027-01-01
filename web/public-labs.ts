@@ -12,7 +12,10 @@ const SITE = "https://refaultlab.apexvoid.net";
 // fix. Name every field the pages show, so that nothing else can ship.
 function publicFields(lab: any) {
   const { id, title, summary, track, level, minutes, memory, elevated, skills, source } = lab;
+  const stage = (name: string) => lab.questions.filter((q: any) => q.stage === name);
   return {
+    // How many questions a case asks of the evidence, and the ids of the other two.
+    asks: { evidence: stage("evidence").length, cause: stage("cause")[0]?.id, prevention: stage("prevention")[0]?.id },
     id, title, summary, track, level, minutes, memory, elevated, skills,
     source: { name: source.name, url: source.url },
     checks: lab.checks.map((check: any) => ({ id: check.id, title: check.title })),
@@ -50,6 +53,13 @@ function ownPage(index: string, { title, summary, path, image }: Page) {
   return page;
 }
 
+const INSTALL: Page = {
+  title: "Set up your computer",
+  summary: "What you need to fix a lab on your own machine, and the commands that install the runner.",
+  path: "/install",
+  image: "install",
+};
+
 const INTERVIEW: Page = {
   title: "Interview practice",
   summary: "Systems questions and design reviews, against a clock, in your browser.",
@@ -85,6 +95,7 @@ export function publicLabs(): Plugin {
         writeFileSync(join(out, "labs", id, "investigate.html"), ownPage(index, { title: `Investigate: ${title}`, summary, path: `/labs/${id}/investigate`, image: id }));
       }
       writeFileSync(join(out, "interview.html"), ownPage(index, INTERVIEW));
+      writeFileSync(join(out, "install.html"), ownPage(index, INSTALL));
     },
   };
 }

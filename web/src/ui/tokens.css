@@ -7,22 +7,29 @@
   --rule: #c3ced2; /* dividing lines on a light ground */
   --signal: #ffc72c; /* only the one thing that needs attention */
   --petrol: #0e5c73; /* link hover and focus on a light ground */
+  --deep: #111c23; /* the darker part of a graphite panel: side lists and read-outs */
   --control: #8a9ba3; /* borders of controls */
 
   /* On graphite. */
   --on-dark: #dce6e9;
-  --on-dark-muted: #b9c8ce;
+  --on-dark-muted: #a9bac1;
   --on-dark-rule: #3a4e58;
-  --on-dark-grid: #31454f;
+  --on-dark-grid: #2c3f49;
+  --selected: #263a45; /* a selected row on graphite, with a light edge on its left */
+  --selected-edge: inset 3px 0 0 var(--on-dark);
   --trace: #8fb9c6;
 
   --sans: "Archivo Variable", system-ui, sans-serif;
   --mono: "Commit Mono", ui-monospace, monospace;
-  --width: 1200px;
+  --width: 1264px; /* 1200px of content and the two gutters */
   --gutter: 32px;
-  --radius-control: 3px;
-  --radius-panel: 6px;
-  --shadow: 0 30px 60px -44px rgba(23, 36, 44, 0.55);
+  --radius-control: 4px;
+  --radius-panel: 8px;
+  /* A highlight along the top edge, a tight shadow and a soft one. */
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 2px rgba(23, 36, 44, 0.16), 0 28px 56px -36px rgba(23, 36, 44, 0.5);
   --motion: 150ms;
   color-scheme: light;
+}
+@media (max-width: 800px) {
+  :root { --gutter: 20px; }
 }
