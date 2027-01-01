@@ -9,9 +9,11 @@ import { Button } from "../../ui/Button";
 import { CommandBlock } from "../../ui/CommandBlock";
 import { Panel } from "../../ui/Panel";
 import { TextLink } from "../../ui/TextLink";
-import { useLoaded } from "./CasePage";
-import { SURE } from "./Questions";
+import { Found } from "../../case/asked";
 import { Text } from "../../case/Text";
+import { PracticeData } from "../PracticeData";
+import { useLoaded } from "./CasePage";
+import { Notes, SURE, type Act } from "./Questions";
 
 const HEADLINE: Record<Outcome, string> = {
   investigated: "Investigated",
@@ -19,25 +21,43 @@ const HEADLINE: Record<Outcome, string> = {
   "investigated after seeing an answer": "Investigated, after seeing an answer",
 };
 
-/** Shown once every question is found: the prediction beside the cause, the repair and the real outage. */
-export function Review({ lab, progress, outcome, cause, onAgain }: { lab: Lab; progress: Progress; outcome: Outcome; cause: Key; onAgain: () => void }) {
+/** Its own view, once every question is found: the prediction beside the cause, the repair and the real outage. */
+export function Review({ lab, progress, outcome, cause, prevention, act, onAgain }: {
+  lab: Lab;
+  progress: Progress;
+  outcome: Outcome;
+  cause: Key & { prompt: string };
+  prevention: Key & { prompt: string };
+  act: Act;
+  onAgain: () => void;
+}) {
   const { value, failed } = useLoaded<Fix>(fix[lab.id], true);
   const [asking, setAsking] = useState(false);
   const attempts = progress.answers[cause.id].attempts;
   const revealed = progress.answers[cause.id].revealed;
+  const right = (question: Key) => question.options!.find((one) => one.correct)!.text;
 
   return (
-    <div className="case-wrap"><div className="review">
+    <div className="review-view">
       <div role="status"><h2>{HEADLINE[outcome]}</h2></div>
-      <dl>
-        <dt>You predicted, {progress.sure === "guess" || !progress.sure ? "as a guess" : SURE[progress.sure].toLowerCase()}</dt>
-        <dd>{progress.prediction}</dd>
-        <dt>The cause</dt>
-        <dd>{cause.options!.find((one) => one.correct)!.text}</dd>
-        <dt>Found</dt>
-        <dd>{revealed ? "It was shown to you" : attempts === 1 ? "On the first try" : `On try ${attempts}`}{progress.hintsUsed > 0 && `, with ${progress.hintsUsed} ${progress.hintsUsed === 1 ? "hint" : "hints"}`}</dd>
-      </dl>
-      <p>Compare your prediction with the cause yourself. What did you miss, and where was it?</p>
+      <div className="review-pair">
+        <div>
+          <h3>You predicted, {progress.sure === "guess" || !progress.sure ? "as a guess" : SURE[progress.sure].toLowerCase()}</h3>
+          <p>{progress.prediction}</p>
+        </div>
+        <div>
+          <h3>The cause</h3>
+          <p><Text>{right(cause)}</Text></p>
+          <details>
+            <summary>Why this is the cause</summary>
+            <p><Text>{cause.explanation ?? ""}</Text></p>
+          </details>
+        </div>
+      </div>
+      <p className="muted">
+        {revealed ? "It was shown to you" : attempts === 1 ? "On the first try" : `On try ${attempts}`}{progress.hintsUsed > 0 && `, with ${progress.hintsUsed} ${progress.hintsUsed === 1 ? "hint" : "hints"}`}. Compare your prediction with the cause yourself. What did you miss, and where was it?
+      </p>
+      <Found long prompt={prevention.prompt} answer={right(prevention)} revealed={progress.answers[prevention.id].revealed} explanation={prevention.explanation ?? ""} />
 
       {failed && <p role="alert">The repair could not be loaded. Reload the page and try again.</p>}
       {value && (
@@ -45,7 +65,7 @@ export function Review({ lab, progress, outcome, cause, onAgain }: { lab: Lab; p
           <h3>One way to repair it</h3>
           <p className="muted">Other repairs can be just as good.</p>
           {value.changes.map((change) => <Change key={change.file} {...change} />)}
-          <details>
+          <details className="post-mortem">
             <summary>Read the post-mortem</summary>
             {/* Markdown from this repository, not user input. */}
             <div className="prose" dangerouslySetInnerHTML={{ __html: marked.parse(value.postmortem, { async: false }) }} />
@@ -73,7 +93,10 @@ export function Review({ lab, progress, outcome, cause, onAgain }: { lab: Lab; p
           <Button tone="secondary" onClick={() => setAsking(true)}>Investigate it again</Button>
         </div>
       )}
-    </div></div>
+      <Notes progress={progress} act={act} />
+      <PracticeData />
+      <p className="review-foot">Labs are inspired by public post-mortems and are not endorsed by the companies involved.</p>
+    </div>
   );
 }
 

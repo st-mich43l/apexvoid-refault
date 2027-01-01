@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { diff } from "../src/case/diff.ts";
+import { readLog } from "../src/case/log.ts";
 import * as cases from "../src/case/rules.ts";
 import * as rules from "../src/interview/rules.ts";
 import { createStore, KEY } from "../src/store.ts";
@@ -192,4 +193,21 @@ test("a case is marked as the command line marks a lab", () => {
 test("a change is shown line by line", () => {
   const lines = diff("a\nb\nc\n", "a\nx\nc\nd\n").map(({ kind, text }) => `${kind} ${text}`);
   assert.deepEqual(lines, ["same a", "removed b", "added x", "same c", "added d"]);
+});
+
+test("a log loses the repeated name and gets a column for its times", () => {
+  const got = readLog("counts-1  | 09:41:02 counts: failover\ncounts-1  | 09:41:07 counts: 120 calls\n");
+  assert.deepEqual(got.lines.map((line) => [line.time, line.text]), [["09:41:02", "failover"], ["09:41:07", "120 calls"]]);
+  assert.equal(got.width, 8);
+  assert.equal(got.lines[0].full, "counts-1  | 09:41:02 counts: failover");
+
+  // The date and zone go, a fraction of a second stays.
+  const stamped = readLog("db-1  | 2026-12-31 09:40:40.150 UTC [1] LOG:  ready");
+  assert.deepEqual([stamped.lines[0].time, stamped.lines[0].text, stamped.width], ["09:40:40.150", "[1] LOG:  ready", 12]);
+
+  // Two containers keep their names, and a time here and there stays in its line.
+  const two = readLog("app-1  | listening\ndb-1  | ready");
+  assert.deepEqual(two.lines.map((line) => line.text), ["app-1  | listening", "db-1  | ready"]);
+  const rare = readLog("gateway-1  | panic\ngateway-1  | goroutine 1\ngateway-1  | 09:00:00 restarting");
+  assert.deepEqual([rare.width, rare.lines[2].text], [0, "09:00:00 restarting"]);
 });

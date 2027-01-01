@@ -1,9 +1,10 @@
 // The pieces of investigating a lab that the website's case page and `refault ui`
 // share. They show and collect; marking is done by whoever uses them.
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ClipboardEvent, type ReactNode } from "react";
 import { Button } from "../ui/Button";
 import { Choices } from "../ui/Choices";
 import { Field } from "../ui/Field";
+import { readLog, type Log } from "./log";
 import { Text } from "./Text";
 
 /** A numbered step. With onToggle, its heading opens and closes it. */
@@ -104,15 +105,49 @@ export function Find({ text, find, wanted, onChange }: { text: string; find: str
   );
 }
 
-/** Output or a file, with what was searched for marked. */
-export function Lines({ text, wanted, numbered }: { text: string; wanted: string; numbered: boolean }) {
-  const lines = useMemo(() => text.replace(/\n$/, "").split("\n"), [text]);
+/**
+ * Output or a file, with what was searched for marked. A log gets a column for
+ * its times and loses the container name that every line repeats. Copying
+ * several lines gives them as recorded.
+ */
+export function Lines({ text, wanted, numbered, log = false, wrap = false }: { text: string; wanted: string; numbered: boolean; log?: boolean; wrap?: boolean }) {
+  const shown = useMemo<Log>(
+    () => (log ? readLog(text) : { width: 0, lines: text.replace(/\n$/, "").split("\n").map((line) => ({ full: line, text: line })) }),
+    [text, log],
+  );
   if (text.trim() === "") return <p className="desk-empty">{numbered ? "This file is empty." : "It printed nothing."}</p>;
+  const classes = [numbered && "numbered", wrap && "wrapped", shown.width && `times times-${shown.width}`].filter(Boolean).join(" ");
+
+  const copy = (event: ClipboardEvent<HTMLPreElement>) => {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const touched = [...event.currentTarget.children].flatMap((element, index) => {
+      if (!range.intersectsNode(element)) return [];
+      const part = document.createRange();
+      part.selectNodeContents(element);
+      if (range.compareBoundaryPoints(Range.START_TO_START, part) > 0) part.setStart(range.startContainer, range.startOffset);
+      if (range.compareBoundaryPoints(Range.END_TO_END, part) < 0) part.setEnd(range.endContainer, range.endOffset);
+      return part.toString().trim() === "" ? [] : [index];
+    });
+    // Within one line, copy just what is selected.
+    if (touched.length < 2) return;
+    event.clipboardData.setData("text/plain", shown.lines.slice(touched[0], touched[touched.length - 1] + 1).map((line) => line.full).join("\n"));
+    event.preventDefault();
+  };
+
   return (
-    <pre className={numbered ? "numbered" : undefined}>
-      {lines.map((line, i) => (
-        <span key={i} className={matches(line, wanted) ? "line hit" : "line"}>{matches(line, wanted) ? <Marked line={line} wanted={wanted} /> : line}{"\n"}</span>
-      ))}
+    <pre className={classes || undefined} onCopy={copy}>
+      {shown.lines.map((line, i) => {
+        const hit = matches(line.full, wanted);
+        const marked = (part: string) => (matches(part, wanted) ? <Marked line={part} wanted={wanted} /> : part);
+        return (
+          <span key={i} className={hit ? "line hit" : "line"}>
+            {line.time !== undefined && <span className="time">{marked(line.time)} </span>}
+            {marked(line.text)}{"\n"}
+          </span>
+        );
+      })}
     </pre>
   );
 }

@@ -1,10 +1,11 @@
 # Design reference
 
-The look of the website and `refault ui`. The home picture is the built page. The three interview screens are references: read their HTML for exact sizes, colours, spacing and wording. It needs an external script to run, so use the PNG files to see them. Do not copy the markup into the app or load anything from a font service.
+The look of the website and `refault ui`. The home and case pictures are the built pages. The three interview screens are references: read their HTML for exact sizes, colours, spacing and wording. It needs an external script to run, so use the PNG files to see them. Do not copy the markup into the app or load anything from a font service.
 
 | Screen | Markup | Picture |
 |---|---|---|
 | Home | `web/src/pages/Home.tsx` and `home.css` | `home.png` |
+| Case | `web/src/pages/case/` and `page.css` | `case.png`, `case-phone.png`, `case-review.png` |
 | Interview setup | `interview-setup.html` | `interview-setup-and-report.png` |
 | Interview in progress | `interview-room.html` | `interview-room.png` |
 | Interview report | `interview-report.html` | `interview-setup-and-report.png` |
@@ -50,6 +51,16 @@ A precision instrument: a cool, quiet ground, graphite ink, fine rules and one s
 - Disabled is a quiet outline, never a grey block, and its label stays readable.
 - A filled control that becomes usable changes at once. A fade would show white text on a half-faded ground.
 - A selected item is never shown by colour alone: it has an edge, a weight or a raised surface.
+
+## The case page
+
+- One 64 px header: back to the labs, the title, four steps and "About this lab". It replaces the site's header.
+- A step is told by its words and the shape of its bar: thick for the one shown, filled for done, hollow or pale for to come.
+- The page fills the window. Evidence and questions scroll by themselves. Below 600 px of height, as at a high zoom, the page scrolls as usual.
+- One step and one question at a time. An answered question is one line with its answer, and the explanation opens on request. Notes stay below every step.
+- Logs wrap, with a button to turn that off. Times are a quiet column, and a container name repeated on every line is left out. Copying gives the recorded lines. No colour points at a line.
+- Up to 800 px, a bar at the bottom turns between Evidence and Questions, and each side keeps its place.
+- The review is a view of its own, at full width.
 
 ## Behaviour
 

@@ -1,0 +1,230 @@
+/* The website's case page. `refault ui` does not load this. */
+.case { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+.case-said { padding: 24px; }
+
+/* One header: back, title, the four steps and the lab. */
+.case-header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; min-height: 64px; padding: 0 24px; }
+.case-header h1 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; font-stretch: 108%; letter-spacing: -0.015em; }
+.case-header a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--slate); font-size: 1rem; }
+.case-header a:hover { color: var(--petrol); }
+.case-about { margin-left: auto; }
+.case-steps { display: flex; gap: 6px; list-style: none; margin: 0 0 0 auto; padding: 0; }
+.case-steps li { width: clamp(72px, 7.8vw, 112px); }
+.case-step { position: relative; display: flex; align-items: flex-start; width: 100%; min-height: 48px; padding: 20px 0 4px; border: 0; background: none; color: var(--slate); font: 400 0.875rem/1.3 var(--sans); text-align: left; }
+button.case-step { cursor: pointer; }
+button.case-step:hover { color: var(--graphite); }
+button.case-step:hover .case-step-name { text-decoration: underline; text-underline-offset: 4px; }
+button.case-step:active::before { opacity: 0.7; }
+/* The bar's shape tells the steps apart: thick is here, filled is done, hollow is to come. */
+.case-step::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 4px; border-radius: 1px; background: #cfd8db; }
+.is-done .case-step::before { background: var(--graphite); }
+.is-current .case-step::before { top: 8px; height: 7px; background: var(--graphite); }
+.is-current .case-step { color: var(--graphite); font-weight: 600; }
+
+.case-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 396px; padding-left: 16px; }
+
+/* Evidence: a list of places to look, and what the chosen one shows. */
+.desk { display: grid; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background: var(--graphite); color: var(--on-dark); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07); }
+.desk :focus-visible { outline-color: var(--signal); outline-offset: -3px; }
+.desk-list { overflow-y: auto; padding: 14px 10px; background: var(--deep); }
+.desk-list h2 { padding: 20px 12px 6px; color: var(--on-dark-muted); font-size: 0.875rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
+.desk-list > div:first-child h2 { display: none; } /* The brief stands alone at the top. */
+.desk-list ul { list-style: none; margin: 0; padding: 0; }
+.desk-list button { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; min-height: 38px; padding: 8px 12px; border: 0; border-radius: var(--radius-control); background: none; color: var(--on-dark); font: inherit; font-size: 0.96875rem; line-height: 1.35; text-align: left; cursor: pointer; }
+.desk-list button.is-file { font-family: var(--mono); font-size: 0.875rem; }
+.desk-list button span { min-width: 0; overflow-wrap: anywhere; }
+.desk-list button:hover { background: var(--graphite); }
+.desk-list button:active { background: #000; }
+.desk-list button[aria-current] { background: var(--selected); box-shadow: var(--selected-edge); color: #fff; font-weight: 600; }
+.desk-list small { flex: none; color: var(--on-dark-muted); font: 400 0.875rem/1 var(--sans); }
+.desk-pick { display: none; }
+
+.desk-view { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.desk-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 16px 24px; border-bottom: 1px solid var(--on-dark-rule); }
+.desk-head > div:first-child { flex: 1 1 240px; min-width: 0; }
+.desk-head h2 { color: #fff; font-size: 1.125rem; letter-spacing: -0.01em; }
+.desk-head p { max-height: 5.2em; margin-top: 2px; overflow-y: auto; color: var(--on-dark-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.desk-head p code { color: var(--trace); }
+.desk-head + .desk-note { border-top: 0; border-bottom: 1px solid var(--on-dark-rule); }
+.desk-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.desk-wrap { min-height: 38px; padding: 0 14px; border: 1px solid #5d727c; border-radius: var(--radius-control); background: transparent; color: var(--on-dark); font: inherit; font-size: 0.9375rem; cursor: pointer; }
+.desk-wrap:hover { border-color: var(--on-dark); }
+.desk-wrap:active { background: var(--deep); }
+.desk-wrap[aria-pressed="true"] { background: var(--selected); }
+.case .desk-pane pre { font-size: 0.875rem; line-height: 1.7; }
+
+.desk-brief { padding-block: 28px; }
+.desk-brief > * { max-width: 44rem; }
+.desk-brief > * + * { margin-top: 1rem; }
+.desk-brief h2 { margin-top: 2rem; color: #fff; font-size: 1.25rem; letter-spacing: -0.015em; }
+.desk-brief ul { padding-left: 1.2rem; display: grid; gap: 0.5rem; }
+.desk-brief strong { color: #fff; }
+.desk-brief code { color: var(--trace); overflow-wrap: anywhere; }
+.desk-brief a { color: #fff; }
+
+/* Questions: one step at a time, with the notes always below. */
+.case-ask { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.case-ask-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; padding: 22px 28px 16px; }
+.case-ask-scroll > * + * { margin-top: 16px; }
+.case-ask h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.case-ask h2:focus { outline: none; }
+.case-ask h2:focus-visible { outline: 3px solid var(--petrol); outline-offset: 3px; }
+.case-ask-scroll > h2 + .q-count { margin-top: 4px; }
+.q-count { padding-bottom: 12px; border-bottom: 1px solid var(--graphite); color: var(--slate); font-size: 0.9375rem; }
+.case-ask-scroll > .q-count + .q { margin-top: 0; }
+.case-ask-scroll > .q + .q { margin-top: 0; }
+.case-notes { flex: none; padding: 12px 28px 20px; border-top: 1px solid var(--rule); }
+.case-notes textarea { height: 104px; max-height: 30vh; background: transparent; }
+@media (max-height: 959px) {
+  .case-notes textarea { height: 76px; }
+}
+@media (max-height: 699px) {
+  .case-notes { padding-block: 6px 8px; }
+  .case-notes textarea { height: 46px; }
+}
+
+.q { padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.q.done { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 20px; color: var(--slate); font-size: 1rem; }
+.q.done.long { grid-template-columns: minmax(0, 1fr); }
+.q-answer { text-align: right; }
+.q-answer strong { color: var(--graphite); font-size: 1.25rem; font-weight: 650; overflow-wrap: anywhere; white-space: pre-wrap; }
+.q-answer small { display: block; font-size: 0.875rem; }
+.long .q-answer { text-align: left; }
+.long .q-answer strong { font-size: 1rem; font-weight: 600; }
+.q.done details { grid-column: 1 / -1; }
+.q.done summary { width: max-content; min-width: 44px; min-height: 32px; padding-block: 4px; font-size: 0.875rem; cursor: pointer; }
+.q.done details p { padding-bottom: 4px; }
+.q.current label { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.q.current > .button { justify-self: start; }
+.value.q { grid-template-columns: minmax(0, 1fr); gap: 8px; } /* An input's own width must not widen the column. */
+.check-field { display: flex; border: 1px solid var(--graphite); border-radius: var(--radius-control); background: var(--paper); box-shadow: 0 0 0 3px rgba(23, 36, 44, 0.1); }
+.check-field:focus-within { outline: 3px solid var(--petrol); outline-offset: 2px; }
+.check-field input { flex: 1; min-width: 0; height: 52px; padding: 0 14px; border: 0; background: none; color: var(--graphite); font: 400 1rem var(--mono); }
+.check-field input:focus-visible { outline: none; }
+.check-field button { margin: 4px; padding: 0 18px; border: 0; border-radius: 3px; background: var(--graphite); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.check-field button:hover { background: #000; }
+.check-field button:active { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55); }
+.check-field button:focus-visible { outline-offset: -5px; outline-color: #fff; }
+.q.later { padding-block: 6px; }
+.q.later button { display: block; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--slate); font: inherit; font-size: 1rem; text-align: left; cursor: pointer; }
+.q.later button:hover { color: var(--graphite); text-decoration: underline; text-underline-offset: 5px; }
+.q.later button:active { color: var(--petrol); }
+
+.case-ask blockquote { margin-inline: 0; padding: 12px 16px; border-radius: var(--radius-control); background: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; }
+.case-ask code, .review-view p code { padding: 0.1em 0.3em; border-radius: var(--radius-control); background: var(--paper); overflow-wrap: anywhere; }
+.case-ask .choices legend { padding-bottom: 12px; font-size: 1.125rem; font-weight: 600; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
+.case-ask .choice-text strong { flex: 1; font-weight: 400; }
+.case-ask .choice:has(:checked) .choice-text strong { font-weight: 600; }
+.case-ask .choice-question .buttons .button:first-child { min-width: 120px; }
+.predict { display: grid; gap: 16px; justify-items: start; }
+.predict .field { justify-self: stretch; }
+.sure { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 0; border: 0; }
+.sure legend { padding: 0 0 4px; font-weight: 650; }
+.sure label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.sure label:hover { color: var(--petrol); }
+.sure label:active { text-decoration: underline; }
+.sure input { width: 20px; height: 20px; margin: 0; accent-color: var(--graphite); }
+.case-onward { display: grid; gap: 8px; justify-items: start; }
+.case-data summary { min-height: 44px; padding-block: 12px; color: var(--slate); font-size: 0.875rem; cursor: pointer; }
+.case-data .practice-data { display: grid; gap: 12px; justify-items: start; color: var(--slate); font-size: 0.9375rem; }
+.case-ask-scroll .case-about-narrow { display: none; }
+
+.case-tabs { display: none; }
+
+/* The review has the whole width. */
+.review-view { width: 100%; max-width: 1064px; margin-inline: auto; padding: 40px var(--gutter) 64px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.review-view > div:first-child h2 { display: inline-block; padding: 6px 14px; border-radius: var(--radius-control); background: var(--signal); font-size: 2rem; }
+.review-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+.review-pair > div { border-top: 1px solid var(--graphite); padding-top: 14px; }
+.review-pair h3 { color: var(--slate); font-size: 0.9375rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; }
+.review-pair h3 + p { margin-top: 8px; font-size: 1.25rem; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-pair details { margin-top: 8px; }
+.review-view summary { min-height: 44px; padding-block: 10px; font-weight: 600; cursor: pointer; }
+.review-view .q { border-block: 1px solid var(--rule); }
+.post-mortem { border-block: 1px solid var(--rule); }
+.review-view .prose { max-width: 44rem; padding: 0 0 20px; border-top: 0; }
+.review-view .prose h2 { margin-top: 1.6rem; font-size: 1.25rem; }
+.change { border-top: 1px solid var(--rule); padding-top: 14px; }
+.change h4 { margin: 0 0 4px; font-size: 1rem; overflow-wrap: anywhere; }
+.diff { position: relative; overflow: auto; max-height: 460px; padding: 14px 0; border-radius: var(--radius-control); background: var(--paper); }
+.diff pre { width: max-content; min-width: 100%; font-size: 0.8125rem; line-height: 1.6; tab-size: 4; }
+.diff .line { display: block; padding-inline: 14px; }
+.diff .removed { background: #f4dcd9; text-decoration: line-through; text-decoration-color: #8a3a32; }
+.diff .added { background: #d5e8df; }
+.for-real h3 { color: #fff; }
+.for-real p { margin: 8px 0 12px; color: var(--on-dark-muted); }
+.review-foot { padding-top: 24px; border-top: 1px solid var(--rule); color: var(--slate); font-size: 0.9375rem; }
+
+@media (pointer: coarse) {
+  .desk-list button, .desk-wrap, .sure label, .q.done summary { min-height: 44px; }
+  .case .desk-find input { min-height: 44px; }
+}
+
+/* The case fills the window: evidence and questions scroll, the page does not. */
+@media (min-height: 600px) {
+  .case:not(.is-review) { height: 100vh; height: 100dvh; overflow: hidden; }
+}
+/* A low window, or a page zoomed far in, scrolls as pages do. */
+@media (max-height: 599px) {
+  .desk { grid-template-rows: auto; }
+  .desk-pane { flex: none; overflow-x: auto; overflow-y: visible; }
+  .case-ask-scroll { overflow: visible; }
+}
+
+@media (max-width: 1100px) {
+  .case-main { grid-template-columns: minmax(0, 1fr) 340px; }
+  .desk { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .desk-list { overflow: visible; padding: 12px 16px; }
+  .desk-list > div { display: none; }
+  .desk-pick { display: grid; gap: 6px; color: var(--on-dark-muted); font-size: 0.875rem; }
+  .desk-pick select { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--graphite); color: #fff; font: inherit; font-size: 1rem; }
+}
+
+/* A phone shows one side at a time, and a bar at the bottom turns between them. */
+@media (max-width: 800px) {
+  .case-header { gap: 0 14px; padding: 4px 20px 0; }
+  .case-header h1 { flex: 1; min-width: 0; font-size: 1.0625rem; }
+  .case-header .case-about { display: none; }
+  .case-steps { order: 3; width: 100%; margin: 0; }
+  .case-steps li { flex: 1; width: auto; }
+  .case-step { min-height: 44px; padding: 0; }
+  .case-step::before { top: 20px; }
+  .is-current .case-step::before { top: 18px; }
+  /* No room for the words: a step to come is an outline. */
+  .case-step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  li:not(.is-done, .is-current) .case-step::before { height: 2px; border: 1px solid var(--control); background: transparent; }
+
+  .case-main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); padding-left: 0; }
+  .case-main > * { grid-area: 1 / 1; }
+  .shows-evidence .case-ask, .shows-questions .desk { visibility: hidden; }
+  .desk { border-radius: 0; }
+  .desk-head, .desk-pane, .desk-note { padding-inline: 16px; }
+  .desk-head { padding-block: 12px; }
+  .desk-head > div:first-child { flex-basis: 100%; }
+  .desk-tools { width: 100%; flex-wrap: nowrap; }
+  .desk-tools .desk-find { flex: 1; min-width: 0; gap: 8px; }
+  .desk-tools .desk-find label { flex: 1; min-width: 0; }
+  .desk-tools .desk-find input { width: 100%; min-width: 0; }
+  .desk-tools .desk-find span { min-width: 0; white-space: nowrap; }
+  .desk-wrap { flex: none; }
+  .case .desk-pane pre { font-size: 0.8125rem; }
+  .case-ask-scroll { padding: 16px 20px; }
+  .case-notes { padding: 8px 20px 16px; }
+  .case-ask-scroll .case-about-narrow { display: inline-flex; }
+  .case-tabs { position: sticky; bottom: 0; flex: none; display: grid; grid-template-columns: 1fr 1fr; padding: 6px; padding-bottom: max(6px, env(safe-area-inset-bottom)); background: var(--graphite); }
+  .case-tabs button { min-height: 48px; border: 0; border-radius: var(--radius-control); background: none; color: var(--on-dark); font: inherit; font-size: 1rem; cursor: pointer; }
+  .case-tabs button:hover { background: var(--selected); }
+  .case-tabs button[aria-pressed="true"] { background: var(--porcelain); color: var(--graphite); font-weight: 600; }
+  .case-tabs button:focus-visible { outline-color: var(--signal); outline-offset: -3px; }
+  .case-tabs span { font-weight: 400; }
+  .review-view { padding-top: 24px; }
+  .review-pair { grid-template-columns: minmax(0, 1fr); }
+}
+/* Where scrolling is the page's, the hidden side takes no room. */
+@media (max-width: 800px) and (max-height: 599px) {
+  .shows-evidence .case-ask, .shows-questions .desk { display: none; }
+}
+/* The bar stays out of the keyboard's way. */
+@media (max-width: 800px) and (pointer: coarse) {
+  .case:has(textarea:focus, input[type="text"]:focus, input[type="search"]:focus) .case-tabs { display: none; }
+}
