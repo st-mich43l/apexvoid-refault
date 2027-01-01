@@ -153,6 +153,40 @@ test("a design review warns first, lets the learner choose, and follows a role",
   await context.close();
 });
 
+test("everything needed to start is in one screen, and on a phone the button stays", async () => {
+  const { context, tab, errors } = await open(browser, "/interview", { width: 1440 });
+  const inWindow = async (locator, height) => {
+    const box = await locator.boundingBox();
+    return box !== null && box.y >= 0 && box.y + box.height <= height;
+  };
+  for (const name of ["Your level", "The round"]) assert.ok(await inWindow(tab.getByRole("group", { name }), 900), `${name} is below the screen`);
+  assert.ok(await inWindow(tab.getByLabel("A role (optional)"), 900));
+  assert.ok(await inWindow(button(tab, "Start the interview"), 900));
+
+  await tab.setViewportSize({ width: 390, height: 844 });
+  for (const scroll of [0, 600, 100000]) {
+    await tab.evaluate((to) => window.scrollTo(0, to), scroll);
+    assert.ok(await inWindow(button(tab, "Start the interview"), 844), `the button is out of sight after scrolling ${scroll}`);
+  }
+  // The warning of a design review takes the button's place, and is brought into view.
+  await tab.getByRole("radio", { name: /Design review/ }).check();
+  await button(tab, "Choose the lab").click();
+  assert.ok(await inWindow(tab.getByRole("heading", { name: "This reveals what caused an outage" }), 844));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("an interview in progress has one header of its own", async () => {
+  const { context, tab, errors } = await open(browser, "/interview");
+  await button(tab, "Start the interview").click();
+  await tab.getByText("Question 1 of 5").waitFor();
+  assert.equal(await tab.getByRole("navigation", { name: "Main" }).isVisible(), false);
+  await tab.getByRole("link", { name: "Labs", exact: true }).click();
+  await tab.getByRole("navigation", { name: "Main" }).waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test("rounds that need a system show the command that works", async () => {
   const { context, tab, errors } = await open(browser, "/interview");
   await tab.getByRole("radio", { name: /Troubleshooting/ }).check();

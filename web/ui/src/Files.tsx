@@ -17,9 +17,15 @@ window.addEventListener("beforeunload", (event) => {
 /** Drops a lab's opened files, for when a reset replaces them. */
 export const forget = (lab: string) => void held.delete(lab);
 
-export function Files({ lab, workspace, shown, tick, onDirty }: { lab: string; workspace: string; shown: boolean; tick: number; onDirty: (names: string[]) => void }) {
-  const [names, setNames] = useState<string[]>([]);
-  const [name, setName] = useState("");
+export function Files({ lab, workspace, name, shown, tick, onNames, onDirty }: {
+  lab: string;
+  workspace: string;
+  name: string; // The file chosen in the side list, or "" before one is.
+  shown: boolean;
+  tick: number;
+  onNames: (names: string[]) => void;
+  onDirty: (names: string[]) => void;
+}) {
   const [buffers, setBuffers] = useState<Record<string, Buffer>>(() => held.get(lab) ?? {});
   useLayoutEffect(() => void held.set(lab, buffers), [buffers]);
   const [said, setSaid] = useState("");
@@ -42,26 +48,21 @@ export function Files({ lab, workspace, shown, tick, onDirty }: { lab: string; w
     }
   }, []);
 
-  const open = (path: string) => {
-    setName(path);
-    setSaid("");
-    if (!latest.current.buffers[path]) void load(path);
-  };
-
-  // List the files again, and see whether the open one changed on disk.
+  // The side list shows the files there are now.
   useEffect(() => {
-    if (!shown) return;
+    get<{ files: string[] }>("/api/files").then((found) => onNames(found.files), (caught) => setSaid(why(caught)));
+  }, [tick]);
+
+  // Open the chosen file, or see whether it changed on disk.
+  useEffect(() => {
+    setSaid("");
+  }, [name]);
+  useEffect(() => {
+    if (!shown || !name) return;
+    const held = latest.current.buffers[name];
+    if (!held) return void load(name);
     void (async () => {
       try {
-        const found = (await get<{ files: string[] }>("/api/files")).files;
-        setNames(found);
-        const { name, buffers } = latest.current;
-        if (!name) {
-          if (found.length > 0) open(found[0]);
-          return;
-        }
-        const held = buffers[name];
-        if (!held) return;
         const disk = await read(name).catch((caught) => (caught instanceof Refused && caught.status === 404 ? null : undefined));
         if (disk !== undefined) set(name, { disk: disk?.hash === held.hash ? undefined : disk });
       } catch (caught) {
@@ -85,15 +86,14 @@ export function Files({ lab, workspace, shown, tick, onDirty }: { lab: string; w
 
   return (
     <div className="files">
-      <div className="tool-row">
-        <div className="pick-one">
-          <label htmlFor="open-file">File</label>
-          <select id="open-file" value={name} onChange={(event) => open(event.target.value)}>
-            {names.map((one) => <option key={one} value={one}>{one}{dirty.includes(one) ? " (unsaved)" : ""}</option>)}
-          </select>
+      <div className="desk-head">
+        <div>
+          <h2><code>{name}</code></h2>
+          <p role="status">{buffer && buffer.text !== buffer.base ? "Not saved yet" : said}</p>
         </div>
-        <span role="status">{buffer && buffer.text !== buffer.base ? "Not saved yet" : said}</span>
-        <Button disabled={!buffer || buffer.text === buffer.base} onClick={() => void save()}>Save</Button>
+        <div className="desk-tools">
+          <Button disabled={!buffer || buffer.text === buffer.base} onClick={() => void save()}>Save</Button>
+        </div>
       </div>
       {buffer?.disk === null && (
         <div className="problem" role="alert">
@@ -116,7 +116,7 @@ export function Files({ lab, workspace, shown, tick, onDirty }: { lab: string; w
       {buffer ? (
         <Editor key={`${name} ${buffer.text.includes("\r\n")}`} path={name} value={buffer.text} onChange={(text) => set(name, { text })} onSave={() => void save()} />
       ) : (
-        <p className="desk-empty tool-row">{said || (names.length === 0 ? "There are no files yet." : "Loading the file.")}</p>
+        <p className="desk-empty tool-row">{said || (name ? "Loading the file." : "Choose a file in the list.")}</p>
       )}
       <p className="desk-note">Your files are in <code>{workspace}</code>. Search with <kbd>Ctrl+F</kbd>. Leave the editor with <kbd>Escape</kbd>, then <kbd>Tab</kbd>.</p>
     </div>

@@ -5,6 +5,8 @@ import "../../src/ui/components.css";
 import "../../src/style.css";
 import "../../src/pages/practice.css";
 import "../../src/pages/case/case.css";
+import "../../src/case/workspace.css";
+import "../../src/ui/groups.css";
 import "./ui.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

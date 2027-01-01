@@ -4,11 +4,14 @@ import type { Choices as ChoiceContent, Evidence } from "../../case/content";
 import * as rules from "../../case/rules";
 import type { Progress } from "../../case/rules";
 import type { Lab } from "../../labs";
-import { CaseHeader, StepNav } from "./CaseHeader";
+import { StepNav } from "../../case/header";
+import { LabHeader } from "./CaseHeader";
 import { useLoaded } from "./CasePage";
 import { Desk } from "./Desk";
 import { Questions, type Act } from "./Questions";
 import { Review } from "./Review";
+
+const STEPS = ["Evidence", "Prediction", "Cause", "Prevention"];
 
 export type View = number | "review";
 type Side = "evidence" | "questions";
@@ -56,9 +59,9 @@ export function Investigation({ lab, evidence, progress, act }: { lab: Lab; evid
 
   return (
     <div className={reviewing ? "case is-review" : `case shows-${side}`}>
-      <CaseHeader lab={lab}>
-        <StepNav view={reviewing ? "review" : step} done={done} reachable={[true, true, unlocked, done[2]]} onChoose={go} />
-      </CaseHeader>
+      <LabHeader lab={lab}>
+        <StepNav names={STEPS} view={reviewing ? "review" : step} done={done} reachable={[true, true, unlocked, done[2]]} onChoose={go} />
+      </LabHeader>
       {reviewing ? (
         outcome
           ? <Review lab={lab} progress={progress} outcome={outcome} cause={cause!} prevention={prevention!} act={act} onAgain={again} />

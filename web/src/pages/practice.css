@@ -21,30 +21,63 @@
 .choice-aside { flex: 0 0 60px; font-variant-numeric: tabular-nums; }
 .choices + .field-note { margin-top: 10px; }
 
-.setup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 48px 64px; }
-.setup-choices { flex: 999 1 540px; min-width: 0; display: grid; gap: 40px; }
-.setup-aside { flex: 1 1 340px; display: grid; gap: 16px; }
-.setup-aside h2 { font-size: 1.75rem; }
+/* Everything needed to start is in one screen at 1440 by 900. */
+.setup-head { padding-block: 16px 28px; }
+.setup-head h1 { font-size: clamp(1.75rem, 2.8vw, 2.25rem); line-height: 1.2; font-stretch: 112%; letter-spacing: -0.025em; }
+.setup-head .lead { max-width: none; margin-top: 6px; font-size: 1.0625rem; }
+.setup { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 48px; }
+.setup-choices { flex: 999 1 560px; min-width: 0; display: grid; gap: 24px; }
+.setup .choices legend { padding-bottom: 10px; font-size: 1.1875rem; }
+.setup .choice { gap: 12px; padding-block: 10px; font-size: 1rem; }
+.setup .choice input { margin-top: 1px; }
+.setup .choice-text { gap: 2px 20px; }
+.across .choices-rows { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.across .choice { padding-inline: 2px 12px; }
+.across .choice-text { display: block; }
+.across .choice-text strong, .across .choice-note { display: block; }
+.across .choice-note { font-size: 0.875rem; line-height: 1.4; }
+.rounds .choice-text strong { flex-basis: 150px; }
+.setup .field-note { margin-top: 6px; }
+.setup .field { grid-template-columns: 184px minmax(0, 1fr); align-items: center; gap: 4px 0; }
+.setup .field .field-note { grid-column: 2; }
+.setup-aside { flex: 1 1 320px; display: grid; gap: 14px; padding: 28px; }
+.setup-aside h2 { font-size: 1.5rem; }
 .setup-aside h3 { font-size: 1.0625rem; color: #fff; }
+.setup-aside h3:focus { outline: none; }
+.setup-aside h3:focus-visible { outline: 3px solid var(--signal); outline-offset: 3px; }
 .setup-aside a { color: #fff; }
-.signals { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; }
-.signals li { padding-top: 12px; border-top: 1px solid var(--on-dark-rule); }
+.setup-go { display: grid; }
+.signals { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 10px; font-size: 1rem; }
+.signals li { padding-top: 10px; border-top: 1px solid var(--on-dark-rule); }
 .warning { display: grid; gap: 16px; }
+@media (max-width: 800px) {
+  .across .choices-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+  .setup .field { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .setup .field .field-note { grid-column: 1; }
+  /* The button that starts stays in reach while the choices are made. */
+  .setup-go { position: fixed; inset: auto 0 0 0; z-index: 1; padding: 8px var(--gutter); padding-bottom: max(8px, env(safe-area-inset-bottom)); background: var(--graphite); box-shadow: 0 -1px 0 var(--on-dark-rule); }
+  body:has(.setup-go) { padding-bottom: 72px; }
+  html:has(.setup-go) { scroll-padding-bottom: 80px; }
+}
 
-.saved { display: grid; gap: 20px; padding-top: 96px; padding-bottom: 64px; }
+.saved { display: grid; gap: 20px; padding-top: 72px; padding-bottom: 64px; }
 .saved h2 { font-size: 1.75rem; }
 .practice-data { display: grid; justify-items: start; gap: 16px; }
 .practice-data .notice { justify-self: stretch; margin: 0; }
 .earlier { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding-block: 8px; }
 
-.room-head { border-block: 1px solid var(--rule); margin-bottom: 32px; }
-.room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; padding-block: 16px; }
-.room-bar h1 { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.01em; }
-.room-clock { flex: 1 1 280px; display: flex; align-items: center; gap: 16px; color: var(--slate); }
+/* An interview in progress has one header of its own, in place of the site's. */
+body:has(.room) header.bar { display: none; }
+.room-head { border-bottom: 1px solid var(--rule); margin-bottom: 28px; }
+.room-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 64px; padding-block: 8px; }
+.room-back { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; color: var(--slate); font-size: 1rem; }
+.room-bar h1 { font-size: 1.25rem; line-height: 1.3; font-weight: 600; font-stretch: 108%; letter-spacing: -0.015em; }
+.room-clock { flex: 1 1 240px; display: flex; align-items: center; gap: 16px; color: var(--slate); }
 .bar-track { flex: 1; height: 4px; background: var(--rule); border-radius: 2px; overflow: hidden; }
 .bar-track div { height: 4px; background: var(--graphite); }
-.room-time { color: var(--graphite); font-size: 1.625rem; font-weight: 560; font-stretch: 110%; font-variant-numeric: tabular-nums; }
+.room-time { color: var(--graphite); font-size: 1.5rem; font-weight: 560; font-stretch: 110%; font-variant-numeric: tabular-nums; }
 .room-buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.room-buttons .button { min-height: 44px; padding-inline: 18px; }
 .room-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: 48px; padding-bottom: 64px; }
 .room-work { display: grid; gap: 24px; min-width: 0; }
 .room-work h2 { font-size: 1.0625rem; font-weight: 650; }
@@ -75,6 +108,8 @@
 
 @media (max-width: 900px) {
   .room-body { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .room-bar h1 { flex: 1; min-width: 0; font-size: 1.0625rem; }
+  .room-clock { order: 2; flex-basis: 100%; }
   /* The task is read before the first question, and is below the later ones. */
   .starting .room-task { order: -1; }
   .ratings > li { grid-template-columns: minmax(0, 1fr); }

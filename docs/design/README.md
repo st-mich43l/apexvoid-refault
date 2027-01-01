@@ -1,12 +1,13 @@
 # Design reference
 
-The look of the website and `refault ui`. The home and case pictures are the built pages. The three interview screens are references: read their HTML for exact sizes, colours, spacing and wording. It needs an external script to run, so use the PNG files to see them. Do not copy the markup into the app or load anything from a font service.
+The look of the website and `refault ui`. The home, case, setup and `refault ui` pictures are the built pages. The three interview screens are references: read their HTML for exact sizes, colours, spacing and wording. It needs an external script to run, so use the PNG files to see them. Do not copy the markup into the app or load anything from a font service.
 
 | Screen | Markup | Picture |
 |---|---|---|
 | Home | `web/src/pages/Home.tsx` and `home.css` | `home.png` |
-| Case | `web/src/pages/case/` and `page.css` | `case.png`, `case-phone.png`, `case-review.png` |
-| Interview setup | `interview-setup.html` | `interview-setup-and-report.png` |
+| Case | `web/src/pages/case/` and `web/src/case/` | `case.png`, `case-phone.png`, `case-review.png` |
+| `refault ui`, a lab | `web/ui/src/` and `web/src/case/` | `ui-lab.png` |
+| Interview setup | `interview-setup.html`, built in `Setup.tsx` | `setup.png`, `interview-setup-and-report.png` |
 | Interview in progress | `interview-room.html` | `interview-room.png` |
 | Interview report | `interview-report.html` | `interview-setup-and-report.png` |
 
@@ -61,6 +62,18 @@ A precision instrument: a cool, quiet ground, graphite ink, fine rules and one s
 - Logs wrap, with a button to turn that off. Times are a quiet column, and a container name repeated on every line is left out. Copying gives the recorded lines. No colour points at a line.
 - Up to 800 px, a bar at the bottom turns between Evidence and Questions, and each side keeps its place.
 - The review is a view of its own, at full width.
+
+## `refault ui`
+
+- It uses the case page's header, side list and question styles, from `web/src/case/`. Change them there, and both apps follow.
+- The header has six steps, and Stop and Reset where the website has "About this lab".
+- The side list holds the brief, the terminal, the logs, the check results and the files. A file with unsaved edits says so.
+- "Check my fix" stays below the system, on the darker side, where signal yellow may be used.
+
+## Interview
+
+- Everything needed to start is in one screen at 1440 by 900. On a phone the button that starts is fixed at the bottom.
+- An interview in progress replaces the site's header with one of its own.
 
 ## Behaviour
 

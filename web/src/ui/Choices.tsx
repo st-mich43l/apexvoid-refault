@@ -3,7 +3,8 @@ import type { ReactNode } from "react";
 export type Choice = { value: string; label: string; note?: ReactNode; aside?: string; disabled?: boolean };
 
 /** One of several, as ruled rows of radio buttons. */
-export function Choices({ legend, name, options, value, onChange, disabled }: {
+export function Choices({ legend, name, options, value, onChange, disabled, className = "" }: {
+  className?: string;
   legend: string;
   name: string;
   options: Choice[];
@@ -12,7 +13,7 @@ export function Choices({ legend, name, options, value, onChange, disabled }: {
   disabled?: boolean;
 }) {
   return (
-    <fieldset className="choices" disabled={disabled}>
+    <fieldset className={`choices ${className}`.trim()} disabled={disabled}>
       <legend>{legend}</legend>
       <div className="choices-rows">
         {options.map((option) => (

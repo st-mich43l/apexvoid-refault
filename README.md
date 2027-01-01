@@ -36,7 +36,7 @@ go install github.com/st-mich43l/apexvoid-refault/cmd/refault@latest
 refault ui
 ```
 
-🖥️ **`refault ui`** opens Refault in your browser, served by the program on your own computer. Choose a lab, and the brief and its six steps sit beside a terminal in the running system, your files, the logs and the checks. A passed check shows your files beside the reference. It listens on `127.0.0.1` only, and no other website can reach it. `--no-open` prints the address instead, and Ctrl+C stops the server and leaves the lab running.
+🖥️ **`refault ui`** opens Refault in your browser, served by the program on your own computer. Choose a lab, and its six steps run along the top: a terminal in the running system, your files, the logs and the checks sit beside one question at a time. A passed check shows your files beside the reference. It listens on `127.0.0.1` only, and no other website can reach it. `--no-open` prints the address instead, and Ctrl+C stops the server and leaves the lab running.
 
 ### ⌨️ Or with commands
 

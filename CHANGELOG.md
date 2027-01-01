@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- `refault ui` has the case page's look: one header with its six steps, a list on
+  the side for the brief, the terminal, the logs, the check results and your
+  files, and questions one at a time. Logs wrap, with a button to turn that off.
+  The list of labs is grouped by level, with a filter by track.
+- Interview setup fits in one screen, and on a phone the button that starts stays
+  in view. An interview in progress has one header of its own.
+- A lab's page keeps the commands behind "Or work with commands".
+- The site's header is 64 px high.
 - The case page. One header shows the four steps and leads back to them, the
   page fills the window, and questions come one step and one at a time. Logs
   wrap, with their times in a column and the repeated container name left out;

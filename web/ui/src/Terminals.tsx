@@ -124,14 +124,19 @@ export function Terminals({ lab, services, preferred, shown, running }: { lab: s
 
   return (
     <div className="terminals">
-      <div className="tool-row">
-        <div className="pick-one">
-          <label htmlFor="shell-service">Service</label>
-          <select id="shell-service" ref={toolbar} value={service} onChange={(event) => setService(event.target.value)}>
-            {(services.length > 0 ? services : [preferred]).map((one) => <option key={one} value={one}>{one}</option>)}
-          </select>
+      <div className="desk-head repeats-list">
+        <div>
+          <h2>Terminal</h2>
+          <p>A shell in the running system.</p>
         </div>
-        <Button disabled={!running} onClick={() => void open(service, true)}>New terminal</Button>
+        <div className="desk-tools">
+          <label className="pick-one">Service
+            <select id="shell-service" ref={toolbar} value={service} onChange={(event) => setService(event.target.value)}>
+              {(services.length > 0 ? services : [preferred]).map((one) => <option key={one} value={one}>{one}</option>)}
+            </select>
+          </label>
+          <Button disabled={!running} onClick={() => void open(service, true)}>New terminal</Button>
+        </div>
       </div>
       {shells.length > 0 && (
         <ul className="shell-list" aria-label="Open terminals">

@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { Find, Lines } from "../../src/case/parts";
+import { Find, Lines, WrapButton } from "../../src/case/parts";
 import { Button } from "../../src/ui/Button";
 import { get, why } from "./api";
 
@@ -8,6 +8,7 @@ export function Logs({ services, shown, tick }: { services: string[]; shown: boo
   const [logs, setLogs] = useState<{ text: string; lines: number }>();
   const [failed, setFailed] = useState("");
   const [find, setFind] = useState("");
+  const [wrap, setWrap] = useState(true);
   const [again, setAgain] = useState(0);
   const wanted = useDeferredValue(find.trim());
   const pane = useRef<HTMLDivElement>(null);
@@ -28,22 +29,27 @@ export function Logs({ services, shown, tick }: { services: string[]; shown: boo
 
   return (
     <>
-      <div className="tool-row">
-        <div className="pick-one">
-          <label htmlFor="log-service">Service</label>
-          <select id="log-service" value={service} onChange={(event) => setService(event.target.value)}>
-            <option value="">All services</option>
-            {services.map((one) => <option key={one} value={one}>{one}</option>)}
-          </select>
+      <div className="desk-head repeats-list">
+        <div>
+          <h2>Logs</h2>
+          <p>{logs ? `The last ${logs.lines} lines of each service.` : "What the services print."}</p>
         </div>
-        <Find text={logs?.text ?? ""} find={find} wanted={wanted} onChange={setFind} />
-        <Button onClick={() => setAgain((before) => before + 1)}>Refresh</Button>
+        <div className="desk-tools">
+          <label className="pick-one">Service
+            <select id="log-service" value={service} onChange={(event) => setService(event.target.value)}>
+              <option value="">All services</option>
+              {services.map((one) => <option key={one} value={one}>{one}</option>)}
+            </select>
+          </label>
+          <Find text={logs?.text ?? ""} find={find} wanted={wanted} onChange={setFind} />
+          <WrapButton wrap={wrap} onChange={setWrap} />
+          <Button onClick={() => setAgain((before) => before + 1)}>Refresh</Button>
+        </div>
       </div>
       {failed && <p className="tool-row" role="alert">{failed}</p>}
       <div className="desk-pane" ref={pane} tabIndex={0} role="region" aria-label="Logs">
-        {logs ? <Lines text={logs.text} wanted={wanted} numbered={false} /> : !failed && <p className="desk-empty">Loading the logs.</p>}
+        {logs ? <Lines text={logs.text} wanted={wanted} numbered={false} log wrap={wrap} /> : !failed && <p className="desk-empty">Loading the logs.</p>}
       </div>
-      {logs && <p className="desk-note">The last {logs.lines} lines of each service.</p>}
     </>
   );
 }
