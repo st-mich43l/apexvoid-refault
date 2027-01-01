@@ -124,12 +124,14 @@ test("the latest started case is offered, and investigated ones are counted", as
   await context.close();
 });
 
-test("the header stays on one line on a small screen", async () => {
+test("on a small screen the header stays on one line, and the headline on two", async () => {
   for (const width of [320, 390]) {
     const { context, tab } = await open(browser, "/", { width });
     const tops = await tab.locator("header.bar a").evaluateAll((links) => links.map((link) => Math.round(link.getBoundingClientRect().top)));
     assert.equal(new Set(tops).size, 1, `the header wraps at ${width}px`);
     assert.equal(await tab.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    const lines = await tab.locator("h1 span").evaluateAll((spans) => spans.map((span) => Math.round(span.offsetHeight / parseFloat(getComputedStyle(span).lineHeight))));
+    assert.deepEqual(lines, [1, 1], `the headline wraps at ${width}px`);
     await context.close();
   }
 });
