@@ -1,0 +1,41 @@
+{
+  "id": "thumbnails-stuck-at-release",
+  "kind": "code",
+  "language": "go",
+  "title": "The thumbnail service hangs at every release",
+  "summary": "Workers make thumbnails from a queue. The old process does not stop, loses what it was doing and says nothing about broken uploads.",
+  "level": "Senior",
+  "minutes": 35,
+  "roles": ["sre", "platform"],
+  "edit": ["pool.go"],
+  "cases": [
+    { "id": "TestHandlesEveryJob", "title": "Handles every job once and returns", "example": true },
+    { "id": "TestReturnsTheErrorOfACall", "title": "Returns the error of a call that fails", "example": true },
+    { "id": "TestRunsAsManyCallsAsWorkers", "title": "Runs as many calls at once as there are workers, and no more" },
+    { "id": "TestStartsNoCallAfterAnError", "title": "Starts no call after one has failed" },
+    { "id": "TestAnErrorCancelsTheOtherCalls", "title": "A failure cancels the calls still running" },
+    { "id": "TestCancellingStopsAnIdlePool", "title": "Cancelling stops a pool that has no work" },
+    { "id": "TestStartsNoCallAfterCancelling", "title": "Starts no call after it is cancelled" },
+    { "id": "TestWaitsForTheCallsInProgress", "title": "Returns only when every call has ended" },
+    { "id": "TestSeveralCallsFailAtOnce", "title": "Copes with several calls that fail at the same moment" },
+    { "id": "TestLeavesNoGoroutineBehind", "title": "Leaves no goroutine behind" }
+  ],
+  "hints": [
+    "List every way Process can be told to stop. For each, ask what a worker that is waiting, and a worker that is busy, does then.",
+    "Starting no new call, telling the running calls to stop, and waiting for them are three separate jobs.",
+    "When two channels are ready, select picks either one. More than one call can also fail at the same moment."
+  ],
+  "solution": [
+    {
+      "file": "pool.go",
+      "why": "Each worker waits for work and for the stop signal together, and looks again after it takes a job. The first failure is kept exactly once and cancels the context every call was given. Process waits for all workers before it returns."
+    }
+  ],
+  "wrong": [
+    { "name": "returns-before-the-work-ends", "why": "Returning as soon as it is cancelled leaves calls running, and their work is lost when the process exits.", "fails": ["TestWaitsForTheCallsInProgress"] },
+    { "name": "a-goroutine-for-every-job", "why": "Without a limit, a burst of uploads uses all the memory.", "fails": ["TestRunsAsManyCallsAsWorkers"] },
+    { "name": "error-does-not-cancel", "why": "The other calls go on with work whose result will be thrown away.", "fails": ["TestAnErrorCancelsTheOtherCalls"] },
+    { "name": "waits-for-work-for-ever", "why": "Looking for the stop signal only between jobs never sees it while no job arrives.", "fails": ["TestCancellingStopsAnIdlePool"] },
+    { "name": "unguarded-error", "why": "Two calls that fail together write the same variable.", "fails": ["TestSeveralCallsFailAtOnce"] }
+  ]
+}

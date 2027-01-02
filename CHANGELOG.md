@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- The engine for drills, short exercises marked by tests that run in a
+  container on the learner's own computer, with no network, and the first two:
+  retrying with a deadline, in Python, and a worker pool that stops cleanly, in
+  Go. `refault verify-drill` proves a drill, and CI runs it.
 - `refault-jobs`, a maintainer's tool that collects job ads from public
   Greenhouse and Lever boards, or takes one that is pasted, and keeps them in
   `~/.refault-jobs/` with personal data removed. No ad is in the repository, and

@@ -16,3 +16,8 @@ var Interviews embed.FS
 //
 //go:embed jobs/titles.json
 var TitleRules []byte
+
+// Drills holds the short exercises. The all: prefix takes their _files.
+//
+//go:embed all:drills
+var Drills embed.FS

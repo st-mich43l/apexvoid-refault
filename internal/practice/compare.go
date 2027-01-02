@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+
+	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 )
 
 // File sets one of the learner's files beside the reference.
@@ -18,6 +20,11 @@ type File struct {
 // Compare reads each file of the reference fix and the learner's version of it
 // from dir. A link that leads out of dir is refused.
 func (s Session) Compare(dir string) ([]File, error) {
+	return CompareFiles(dir, s.Lab.Solution, s.Lab.ReferenceFile)
+}
+
+// CompareFiles sets the files of dir beside a reference.
+func CompareFiles(dir string, changes []lab.Change, reference func(name string) (string, error)) ([]File, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
@@ -25,9 +32,9 @@ func (s Session) Compare(dir string) ([]File, error) {
 	defer root.Close()
 
 	var files []File
-	for _, change := range s.Lab.Solution {
+	for _, change := range changes {
 		f := File{Name: change.File, Why: change.Why}
-		if f.Reference, err = s.Lab.ReferenceFile(change.File); err != nil {
+		if f.Reference, err = reference(change.File); err != nil {
 			return nil, err
 		}
 		file, err := root.Open(filepath.FromSlash(change.File))

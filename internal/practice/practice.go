@@ -295,34 +295,44 @@ func (s Session) NextHint() (Hint, bool, error) {
 	if s.Progress.Prediction == "" {
 		return Hint{}, false, ErrNeedsPrediction
 	}
-	used := s.Progress.HintsUsed
-	if used >= len(s.Lab.Hints) {
-		return Hint{}, false, nil
+	hint, ok := NextHint(s.Progress, s.Lab.Hints)
+	return hint, ok, nil
+}
+
+// NextHint counts one more hint as shown and returns it, or false when all have
+// been shown. A lab asks for a prediction first; a drill does not.
+func NextHint(p *state.Progress, hints []string) (Hint, bool) {
+	used := p.HintsUsed
+	if used >= len(hints) {
+		return Hint{}, false
 	}
-	s.Progress.HintsUsed++
-	return Hint{used + 1, len(s.Lab.Hints), s.Lab.Hints[used]}, true, nil
+	p.HintsUsed++
+	return Hint{used + 1, len(hints), hints[used]}, true
 }
 
 // RecordPass stores the first time every check passed, and how it was reached.
 // Later passes and later help change nothing.
-func (s Session) RecordPass(now time.Time) {
-	if s.Passed() {
+func (s Session) RecordPass(now time.Time) { RecordPass(s.Progress, now) }
+
+// RecordPass is the same rule for anything that has progress.
+func RecordPass(p *state.Progress, now time.Time) {
+	if p.PassedAt != nil {
 		return
 	}
-	s.Progress.PassedAt = &now
-	s.Progress.Outcome = s.outcome()
+	p.PassedAt = &now
+	p.Outcome = outcome(p)
 }
 
-func (s Session) outcome() string {
-	if s.Progress.SolutionShown {
+func outcome(p *state.Progress) string {
+	if p.SolutionShown {
 		return SolvedAfterAnswer
 	}
-	for _, a := range s.Progress.Answers {
+	for _, a := range p.Answers {
 		if a.Revealed {
 			return SolvedAfterAnswer
 		}
 	}
-	if s.Progress.HintsUsed > 0 {
+	if p.HintsUsed > 0 {
 		return SolvedWithHints
 	}
 	return Solved
