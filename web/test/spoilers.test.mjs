@@ -135,3 +135,41 @@ test("the evidence does not say what it proves", () => {
     for (const word of ['proves:', 'until:', 'fromFiles', '"proves"', '"until"']) assert.ok(!evidence.includes(word), `${lab.id}: ${word}`);
   }
 });
+
+// Drills. The design may be read on its page, a hint when it is asked for, and
+// the example only after a pass or on request. What proves the drill, never.
+const DRILLS = new URL("../../drills/", import.meta.url);
+const drills = entries(DRILLS)
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => {
+    const of = (file) => JSON.parse(read(new URL(`${entry.name}/${file}`, DRILLS)) || "{}");
+    return { ...of("drill.json"), design: of("design.json"), solution: of("solution.json"), task: read(new URL(`${entry.name}/TASK.md`, DRILLS)) };
+  })
+  .filter((drill) => drill.kind === "architecture");
+
+test("no page loads a drill's hint or example before it is asked for", () => {
+  assert.ok(drills.length > 0);
+  const pages = files(DIST).filter((file) => file.pathname.endsWith(".html")).map(read).join("\n");
+  const first = text(["index.html", "src/pages/drill/DrillPage.tsx", "src/pages/drill/DrillList.tsx"]) + plain(pages);
+  for (const drill of drills) {
+    const secrets = [...drill.hints, drill.solution.why];
+    assert.deepEqual(contains(first, secrets), [], `${drill.id}: spoilers in the first load`);
+    assert.deepEqual(contains(first, drill.design.scenarios.map((s) => s.title)), [], `${drill.id}: the design is in the first load`);
+
+    const part = (name) => text([`virtual:drill/${name}/${drill.id}`]);
+    const design = part("design");
+    assert.equal(contains(design, drill.design.scenarios.map((s) => s.title)).length, drill.design.scenarios.length, `${drill.id}: a scenario is missing`);
+    assert.deepEqual(contains(design, secrets), [], `${drill.id}: the design tells`);
+    for (const key of ['"reference"', "reference:", "failsAtStart"]) assert.ok(!design.includes(key), `${drill.id}: ${key} is with the design`);
+    assert.equal(contains(part("hints"), drill.hints).length, drill.hints.length, `${drill.id}: a hint is missing`);
+    assert.deepEqual(contains(part("hints"), [drill.solution.why]), [], `${drill.id}: the hints tell`);
+    assert.equal(contains(part("answer"), [drill.solution.why]).length, 1, `${drill.id}: the example is missing`);
+  }
+});
+
+test("what proves a drill is nowhere in the website", () => {
+  for (const drill of drills) {
+    assert.deepEqual(contains(built, drill.solution.wrong.map((wrong) => wrong.why)), [], `${drill.id}: a wrong design`);
+  }
+  assert.ok(!built.includes("failsAtStart"));
+});

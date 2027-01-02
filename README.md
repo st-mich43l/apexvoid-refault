@@ -128,7 +128,7 @@ Your sentence is kept and shown beside the example at the end. It is not marked.
 
 The first `start` of each language builds its image, which needs the network once: about 70 MB for Python and 660 MB for Go. You do not need Python or Go for this. A check has no network, reads a copy of your source files only, and stops after 60 seconds or 1 MB of output. A testing drill's check takes about 8 seconds, because your tests run 11 times.
 
-There are six drills so far, two of each kind; the code and testing ones are in Python and Go. Architecture drills on the website, and drills in `refault ui`, are [planned](docs/ROADMAP.md#milestone-8-drills).
+There are six drills so far, two of each kind; the code and testing ones are in Python and Go. The architecture drills are also [on the website](https://refaultlab.apexvoid.net/drills), with nothing to install. Drills in `refault ui` are [planned](docs/ROADMAP.md#milestone-8-drills).
 
 ## 🎤 Practise an interview
 

@@ -7,6 +7,7 @@ The look of the website and `refault ui`. The home, case, setup and `refault ui`
 | Home | `web/src/pages/Home.tsx` and `home.css` | `home.png` |
 | Case | `web/src/pages/case/` and `web/src/case/` | `case.png`, `case-phone.png`, `case-review.png` |
 | `refault ui`, a lab | `web/ui/src/` and `web/src/case/` | `ui-lab.png` |
+| Architecture drill | `web/src/drill/` and `web/src/pages/drill/` | none yet |
 | Interview setup | `interview-setup.html`, built in `Setup.tsx` | `setup.png`, `interview-setup-and-report.png` |
 | Interview in progress | `interview-room.html` | `interview-room.png` |
 | Interview report | `interview-report.html` | `interview-setup-and-report.png` |
@@ -69,6 +70,12 @@ A precision instrument: a cool, quiet ground, graphite ink, fine rules and one s
 - The header has six steps, and Stop and Reset where the website has "About this lab".
 - The side list holds the brief, the terminal, the logs, the check results and the files. A file with unsaved edits says so.
 - "Check my fix" stays below the system, on the darker side, where signal yellow may be used.
+
+## Architecture drill
+
+- The task is read first, across the page. Below it the design is beside the changes, so that what a change does is seen.
+- The diagram is two boxes wide at most, one row for each step from where requests arrive, and is read on a phone without scrolling sideways. A solid line is a call that is waited for, a dashed one is not, and each has the number it has in the list below.
+- What differs from the design as given is told by a heavier line and a word, never by colour.
 
 ## Interview
 

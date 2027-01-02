@@ -10,6 +10,8 @@ on:
       - "web/**"
       - "labs/**"
       - "interviews/**"
+      - "drills/**"
+      - "internal/drill/model/rules.json"
       - "deployment-template/**"
       - ".github/workflows/deploy-web.yml"
 

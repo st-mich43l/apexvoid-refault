@@ -1,0 +1,7 @@
+/* The list of drills and what is around a drill. */
+.drills { padding-top: 0; }
+.drills .group:first-child { margin-top: 0; }
+.drills .group h2 { font-size: 1.5rem; font-stretch: 110%; }
+.drills-more { display: grid; gap: 32px; padding-top: 48px; padding-bottom: 64px; }
+.drills-more .panel { display: grid; gap: 12px; max-width: 44rem; }
+.drills-more .panel h2 { font-size: 1.5rem; }

@@ -1,0 +1,73 @@
+/* An architecture drill. Shared pieces are in ui/. */
+.drill-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 48px 64px; padding-bottom: 64px; }
+.drill-brief { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 24px 64px; border-top: 1px solid var(--graphite); padding-top: 24px; }
+.drill-brief > div, .drill-work { display: grid; gap: 20px; min-width: 0; }
+.drill-body h2 { font-size: 1.5rem; }
+.drill-body h3 { font-size: 1.0625rem; }
+.drill-task > * + * { margin-top: 1rem; }
+.drill-task code { overflow-wrap: anywhere; }
+.drill-list { padding-left: 1.2rem; display: grid; gap: 6px; }
+
+.design { display: grid; gap: 12px; min-width: 0; }
+.design > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.design-drawn { display: grid; gap: 16px; padding: 20px 0; border-radius: var(--radius-panel); background: var(--paper); box-shadow: 0 1px 2px rgba(23, 36, 44, 0.12), 0 18px 36px -28px rgba(23, 36, 44, 0.45); }
+.design-lines { margin: 0; padding: 0 16px 0 40px; display: grid; gap: 6px; font-size: 0.9375rem; }
+.design-mark { margin-left: 8px; font-weight: 650; }
+.design-mark::before { content: "("; }
+.design-mark::after { content: ")"; }
+.design-gone { padding-inline: 16px; font-size: 0.9375rem; font-weight: 650; }
+.design-kind { display: block; color: var(--slate); font-weight: 400; font-size: 0.875rem; }
+.design-was { display: block; font-weight: 700; font-size: 0.875rem; }
+.design .table { font-size: 0.9375rem; }
+.design .table th { width: 40%; }
+.design .table th, .design .table td { padding-right: 12px; }
+
+.diagram { display: block; width: 100%; max-width: 460px; height: auto; margin-inline: auto; font-family: var(--sans); font-size: 13px; fill: var(--graphite); }
+.diagram rect { fill: var(--porcelain); stroke: var(--control); stroke-width: 1; }
+.diagram .box.is-marked rect { stroke: var(--graphite); stroke-width: 3; }
+.diagram .box-name { font-size: 14px; font-weight: 650; }
+.diagram .box-kind { fill: var(--slate); }
+.diagram .box-mark { font-weight: 700; }
+.diagram .edge { fill: none; stroke: var(--slate); stroke-width: 1.5; }
+.diagram .edge.is-free { stroke-dasharray: 5 4; }
+.diagram .edge.is-marked { stroke: var(--graphite); stroke-width: 3; }
+.diagram marker path { fill: var(--graphite); }
+.diagram .badge circle { fill: var(--paper); stroke: var(--slate); }
+.diagram .badge text { font-size: 12px; font-weight: 650; text-anchor: middle; }
+.diagram .badge.is-marked circle { fill: var(--graphite); stroke: var(--graphite); }
+.diagram .badge.is-marked text { fill: #fff; }
+
+.changes { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 12px; }
+.changes legend { padding: 0 0 12px; font-size: 1.5rem; font-weight: 600; font-stretch: 108%; letter-spacing: -0.015em; }
+.changes li { padding-block: 4px; }
+.changes li.is-made { background: var(--paper); box-shadow: inset 3px 0 0 var(--graphite); padding-inline: 12px 8px; }
+.change { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: start; gap: 12px; min-height: 44px; padding-block: 10px; cursor: pointer; }
+.change:hover .change-text { text-decoration: underline; text-decoration-thickness: 1px; }
+.change input { width: 24px; height: 24px; margin: 0; accent-color: var(--graphite); }
+.change:has(:disabled) { color: var(--slate); cursor: default; }
+.change:has(:disabled):hover .change-text { text-decoration: none; }
+.change-cost { white-space: nowrap; color: var(--slate); }
+.change-needs { padding: 0 0 8px 36px; color: var(--slate); font-size: 0.875rem; }
+.changes .field { padding: 0 0 10px 36px; gap: 4px; }
+.changes .field label { font-size: 0.9375rem; }
+
+.drill-outcome { font-size: 1.0625rem; }
+.drill-said { font-weight: 600; }
+.results, .example, .drill-help { display: grid; gap: 12px; min-width: 0; }
+.results h2:focus, .example h2:focus { outline: none; }
+.results h2:focus-visible, .example h2:focus-visible { outline: 3px solid var(--petrol); }
+.scenario { border-top: 1px solid var(--rule); }
+.scenario summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
+.scenario.is-failed { border-top: 3px solid var(--graphite); }
+.scenario ol { padding: 0 0 12px 1.4rem; display: grid; gap: 6px; }
+.scenario-rule { color: var(--slate); font-size: 0.875rem; white-space: nowrap; }
+.drill-help > ol { padding-left: 1.4rem; display: grid; gap: 8px; }
+.example .ruled li { padding-block: 10px; }
+
+.model-rules { grid-column: 1 / -1; max-width: 52rem; display: grid; gap: 16px; border-top: 1px solid var(--graphite); padding-top: 28px; }
+.model-rules ol { padding-left: 1.4rem; display: grid; gap: 12px; }
+.model-sources { display: flex; flex-wrap: wrap; gap: 0 24px; font-size: 0.9375rem; }
+
+@media (max-width: 900px) {
+  .drill-body, .drill-brief { grid-template-columns: minmax(0, 1fr); }
+}
