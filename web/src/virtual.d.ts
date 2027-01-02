@@ -10,8 +10,8 @@ declare module "virtual:runs" {
 }
 
 declare module "virtual:drills" {
-  /** The drills the website can run, with nothing of what is asked for on their pages. */
-  const drills: { id: string; title: string; summary: string; level: "Entry" | "Mid" | "Senior"; minutes: number; hints: number }[];
+  /** Every drill, with nothing of what is asked for on its page. Only a design has hints here. */
+  const drills: { id: string; kind: "code" | "testing" | "architecture"; language?: "go" | "python"; title: string; summary: string; level: "Entry" | "Mid" | "Senior"; minutes: number; hints: number }[];
   export default drills;
 }
 
@@ -20,6 +20,8 @@ declare module "virtual:drill" {
   export const design: Record<string, Loader<{ task: string; design: import("./drill/model").Design }>>;
   export const hints: Record<string, Loader<string[]>>;
   export const answer: Record<string, Loader<import("./drill/Drill").Answer>>;
+  /** Of a code or testing drill. */
+  export const task: Record<string, Loader<string>>;
 }
 
 declare module "virtual:interview" {

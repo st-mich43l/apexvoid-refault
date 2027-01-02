@@ -2,6 +2,18 @@
 .drills { padding-top: 0; }
 .drills .group:first-child { margin-top: 0; }
 .drills .group h2 { font-size: 1.5rem; font-stretch: 110%; }
+.drills .row { grid-template-columns: minmax(0, 1fr) 72px 136px 62px; }
 .drills-more { display: grid; gap: 32px; padding-top: 48px; padding-bottom: 64px; }
 .drills-more .panel { display: grid; gap: 12px; max-width: 44rem; }
 .drills-more .panel h2 { font-size: 1.5rem; }
+@media (max-width: 800px) {
+  .drills .row { grid-template-columns: auto auto minmax(0, 1fr); }
+}
+
+/* A code or testing drill on the website: what it asks, and how to start it. */
+.drill-task-only { display: grid; gap: 1rem; max-width: 46rem; padding-bottom: 8px; border-top: 1px solid var(--graphite); padding-top: 24px; }
+.drill-task-only h2 { margin-top: 1rem; font-size: 1.5rem; }
+.drill-task-only ul, .drill-task-only ol { padding-left: 1.2rem; display: grid; gap: 6px; }
+.drill-task-only code { overflow-wrap: anywhere; }
+.drill-task-only pre { overflow: auto; }
+.drills-filter { max-width: 32rem; margin-top: 24px; }

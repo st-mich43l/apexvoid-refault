@@ -143,15 +143,18 @@ const drills = entries(DRILLS)
   .filter((entry) => entry.isDirectory())
   .map((entry) => {
     const of = (file) => JSON.parse(read(new URL(`${entry.name}/${file}`, DRILLS)) || "{}");
-    return { ...of("drill.json"), design: of("design.json"), solution: of("solution.json"), task: read(new URL(`${entry.name}/TASK.md`, DRILLS)) };
-  })
-  .filter((drill) => drill.kind === "architecture");
+    const dir = new URL(`${entry.name}/`, DRILLS);
+    // Why each file of the reference is as it is, which solution.json would hide.
+    return { ...of("drill.json"), explained: of("drill.json").solution ?? [], dir, design: of("design.json"), solution: of("solution.json"), task: read(new URL("TASK.md", dir)) };
+  });
+const designs = drills.filter((drill) => drill.kind === "architecture");
+const boxed = drills.filter((drill) => drill.kind !== "architecture");
 
 test("no page loads a drill's hint or example before it is asked for", () => {
-  assert.ok(drills.length > 0);
+  assert.ok(designs.length > 0);
   const pages = files(DIST).filter((file) => file.pathname.endsWith(".html")).map(read).join("\n");
   const first = text(["index.html", "src/pages/drill/DrillPage.tsx", "src/pages/drill/DrillList.tsx"]) + plain(pages);
-  for (const drill of drills) {
+  for (const drill of designs) {
     const secrets = [...drill.hints, drill.solution.why];
     assert.deepEqual(contains(first, secrets), [], `${drill.id}: spoilers in the first load`);
     assert.deepEqual(contains(first, drill.design.scenarios.map((s) => s.title)), [], `${drill.id}: the design is in the first load`);
@@ -168,8 +171,27 @@ test("no page loads a drill's hint or example before it is asked for", () => {
 });
 
 test("what proves a drill is nowhere in the website", () => {
-  for (const drill of drills) {
+  for (const drill of designs) {
     assert.deepEqual(contains(built, drill.solution.wrong.map((wrong) => wrong.why)), [], `${drill.id}: a wrong design`);
   }
   assert.ok(!built.includes("failsAtStart"));
+});
+
+test("a code or testing drill ships its task, and nothing of how it is marked", () => {
+  assert.ok(boxed.length > 0);
+  for (const drill of boxed) {
+    // A line of the task that survives Markdown being kept as a string.
+    const line = drill.task.split("\n").find((one) => one.length > 40 && !one.includes('"'));
+    assert.ok(built.includes(plain(line)), `${drill.id}: the task is missing`);
+    const secrets = [...drill.hints, ...drill.explained.map((change) => change.why), ...(drill.wrong ?? []).map((one) => one.why), ...(drill.broken ?? []).map((one) => one.why)];
+    assert.deepEqual(contains(built, secrets), [], `${drill.id}: the website tells`);
+    // Lines that only its hidden files have.
+    const start = files(new URL("_files/start/", drill.dir)).map(read).join("\n") + drill.task;
+    for (const folder of ["solution", "second", "checks", "broken", "correct", "wrong", "weak"]) {
+      const at = new URL(`_files/${folder}/`, drill.dir);
+      if (!existsSync(at)) continue;
+      const lines = files(at).map(read).join("\n").split("\n").map((one) => one.trim()).filter((one) => one.length >= 32 && !start.includes(one));
+      assert.deepEqual(contains(built, lines), [], `${drill.id}: ${folder} is in the website`);
+    }
+  }
 });

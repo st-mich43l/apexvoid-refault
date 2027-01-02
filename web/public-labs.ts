@@ -70,7 +70,7 @@ const INTERVIEW: Page = {
 
 const DRILL_LIST: Page = {
   title: "Drills",
-  summary: "Short exercises about one skill: correct a system design, and see each scenario worked out.",
+  summary: "Short exercises about one skill: write code, write tests, or correct a system design.",
   path: "/drills",
   image: "drills",
 };
