@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -306,4 +308,18 @@ func TestADesignIsChangedAndMarkedOnTheServer(t *testing.T) {
 		t.Errorf("a change to a code drill: %d %v", status, out)
 	}
 	p.untouched()
+}
+
+func TestMemoryTroubleInADrillDoesNotSpeakOfALab(t *testing.T) {
+	var all jobs
+	j, err := all.start(context.Background(), "check", "", codeDrill, 512, func(context.Context, *job) error {
+		return errors.New("cannot allocate memory")
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all.wait.Wait()
+	if p := j.view().Problem; p == nil || !strings.Contains(p.Next, "A drill's container may use 512 MB") {
+		t.Errorf("%+v", p)
+	}
 }

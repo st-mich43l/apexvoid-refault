@@ -72,6 +72,9 @@ func (j *job) finish(err error, memory int) {
 		j.failure = err.Error()
 	}
 	j.problem = classify(j.failure+"\n"+j.out.String(), memory, err != nil)
+	if j.Drill != "" && j.problem != nil && j.problem.Kind == "memory" {
+		j.problem.Next = fmt.Sprintf("A drill's container may use %d MB. Stop other containers, or give Docker more memory, then try again.", memory)
+	}
 }
 
 type jobs struct {
