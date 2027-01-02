@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- `refault-jobs`, a maintainer's tool that collects job ads from public
+  Greenhouse and Lever boards, or takes one that is pasted, and keeps them in
+  `~/.refault-jobs/` with personal data removed. No ad is in the repository, and
+  `refault` does not contain it. See `docs/jobs.md`.
+
 ### Changed
 
 - `refault ui` has the case page's look: one header with its six steps, a list on

@@ -3,6 +3,7 @@ dist/
 # The screens of refault ui are embedded in the binary, so go install needs no Node.
 !internal/ui/dist/
 /refault
+/refault-jobs
 *.exe
 .env
 .DS_Store

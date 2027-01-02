@@ -193,9 +193,10 @@ What the checks measure and how you rate your own answers are never added into o
 | --- | --- |
 | `labs/` | One folder per lab |
 | `interviews/` | Interview material that is not about one lab, and the role paths |
+| `jobs/` | The job boards and title rules of `refault-jobs`, the maintainer's [job ad collector](docs/jobs.md) |
 | `cmd/`, `internal/` | The runner, in Go |
 | `web/` | The website, and in `web/ui` the screens of `refault ui`, in React and TypeScript |
-| `docs/` | [Roadmap](docs/ROADMAP.md) and [role paths](docs/roles.md) |
+| `docs/` | [Roadmap](docs/ROADMAP.md), [role paths](docs/roles.md) and [job ads](docs/jobs.md) |
 | `deploy/` | [How to deploy the website](deploy/README.md), and a Compose file for local preview |
 | `deployment-template/` | The production Compose template, rendered by Ansible |
 
