@@ -211,7 +211,7 @@ func TestACheckThatDidNotWorkIsNoAnswer(t *testing.T) {
 func TestACheckCopiesOnlyTheProgram(t *testing.T) {
 	var d *Drill
 	for _, each := range drills(t) {
-		if each.Language == "python" {
+		if each.ID == "labels-lost-to-a-hiccup" {
 			d = each
 		}
 	}
@@ -236,7 +236,12 @@ func TestACheckCopiesOnlyTheProgram(t *testing.T) {
 
 	// The drill's tests win over whatever the learner's folder holds.
 	work := t.TempDir()
-	if err := d.assemble(work, files); err != nil {
+	files["test_retry.py"] = []byte("x = 1\n")
+	all, err := d.withTests(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.assemble(work, all); err != nil {
 		t.Fatal(err)
 	}
 	test, err := os.ReadFile(filepath.Join(work, "test_retry.py"))

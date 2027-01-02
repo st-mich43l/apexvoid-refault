@@ -332,6 +332,16 @@ func TestRealDockerHostilePrograms(t *testing.T) {
 					}
 				}
 			})
+			if language == "python" {
+				// A skipped test is no pass, even when the program skips it.
+				check("skipping the tests", program{"import pytest", "    pytest.skip(\"later\")\n"}, func(t *testing.T, result Result, _ time.Duration) {
+					for _, c := range result.Cases {
+						if c.Status != Skipped {
+							t.Errorf("%s: %s", c.ID, c.Status)
+						}
+					}
+				})
+			}
 			t.Run("the time limit of a check", func(t *testing.T) {
 				r.box = func(ctx context.Context, b docker.Box) (docker.Ran, error) {
 					b.Time = 3 * time.Second

@@ -1,0 +1,85 @@
+{
+  "id": "untested-backup-cleanup",
+  "kind": "testing",
+  "language": "python",
+  "title": "The backup cleanup has never been tested",
+  "summary": "A job deletes old backups by a set of rules. Write the tests that would notice when it deletes the wrong one.",
+  "level": "Mid",
+  "minutes": 30,
+  "roles": [
+    "devops",
+    "sre"
+  ],
+  "edit": [
+    "test_retention.py"
+  ],
+  "hints": [
+    "Take one rule at a time and find the two backups that the rule treats differently. Put one of them exactly where the rule changes its mind.",
+    "Two things in the description are easy to forget: a backup that did not finish, and a time that is not written in UTC.",
+    "The store is yours to fake. Ask what the job should do when the store says no, and what is left when backups stopped long ago."
+  ],
+  "solution": [
+    {
+      "file": "test_retention.py",
+      "why": "Each test sets up the few backups that one sentence of the description tells apart, and states exactly which go. The time and the store are fakes, so ages are exact and a failing delete costs one line."
+    }
+  ],
+  "broken": [
+    {
+      "name": "keeps-the-first-of-a-day",
+      "area": "which backup of a day is kept",
+      "why": "The last copy of a day holds the whole day's work. The first holds almost none of it.",
+      "fails": [
+        "test_keeps_the_newest_of_each_day"
+      ]
+    },
+    {
+      "name": "keeps-at-the-limit",
+      "area": "what happens exactly at an age limit",
+      "why": "Rules about age are decided at their edge. A test that stays away from the edge cannot say which side it is on.",
+      "fails": [
+        "test_an_unfinished_backup_goes_at_48_hours"
+      ]
+    },
+    {
+      "name": "unfinished-counts",
+      "area": "which backups can stand for a day or a month",
+      "why": "A copy that did not finish cannot be restored, and here it pushes out one that can.",
+      "fails": [
+        "test_an_unfinished_backup_does_not_stand_for_its_day"
+      ]
+    },
+    {
+      "name": "deletes-the-last-copy",
+      "area": "what is left when backups stopped long ago",
+      "why": "If the backup job breaks and nobody notices, the cleanup then deletes the last copy there is.",
+      "fails": [
+        "test_keeps_the_last_good_backup_however_old"
+      ]
+    },
+    {
+      "name": "uses-the-local-day",
+      "area": "which day a backup belongs to",
+      "why": "Servers write times with their own offset. The same moment then falls on another day, and the wrong copy is kept.",
+      "fails": [
+        "test_the_day_is_the_day_in_utc"
+      ]
+    },
+    {
+      "name": "stops-at-a-failure",
+      "area": "what happens when a delete fails",
+      "why": "One locked file stops every later delete, and the storage grows without a sound.",
+      "fails": [
+        "test_a_delete_that_fails_does_not_stop_the_others"
+      ]
+    },
+    {
+      "name": "deletes-a-running-copy",
+      "area": "copies that may still be running",
+      "why": "Deleting a copy while it is written loses the newest work.",
+      "fails": [
+        "test_keeps_everything_younger_than_48_hours"
+      ]
+    }
+  ]
+}

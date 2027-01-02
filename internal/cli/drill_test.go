@@ -131,3 +131,47 @@ func TestACheckNeverBuildsAnImage(t *testing.T) {
 		t.Fatalf("the check ran:\n%s", after)
 	}
 }
+
+// The fake container says the same of every version, which is what tests that
+// check nothing do.
+func TestATestingDrill(t *testing.T) {
+	fake := dockertest.Install(t)
+	t.Setenv("REFAULT_HOME", t.TempDir())
+	const id = "untested-backup-cleanup"
+	has := func(out string, want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%q is not in:\n%s", w, out)
+			}
+		}
+	}
+	has(must(t, "drill", "list", "--kind", "testing"), id+"  (testing, Python, Mid", "untested-version-picker  (testing, Go")
+	has(must(t, "drill", "start", id), "Write your tests in: test_retention.py")
+	fake.Set("image", "")
+
+	test := func(body, code string) {
+		fake.Set("box", "@refault build\n@refault test\n@refault case test_a\n"+body+"\n@refault end test_a "+code+"\n@refault done\n")
+		fake.Set("boxexit", code)
+	}
+	check := func(want ...string) {
+		t.Helper()
+		out, err := run(t, "", "drill", "check")
+		if !errors.Is(err, ErrChecksFailed) {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		has(out, want...)
+	}
+	test("--- PASS: test_a", "0")
+	check("each of 7 broken ones", "1 test passes the correct versions.", "caught 0 of 7", "  - what happens when a delete fails\n")
+	test("--- FAIL: test_a\nassert 1 == 2", "1")
+	check("Your tests reject a version that follows the description.", "It is the code in your folder.", "FAIL  test_a\n      assert 1 == 2")
+
+	has(must(t, "drill", "solution"), "Nothing shown.")
+	out := must(t, "drill", "solution", "--yes")
+	has(out, "== test_retention.py", "+++ reference/test_retention.py",
+		"== Broken: which backup of a day is kept\n", "--- correct/retention.py", "+++ broken/retention.py")
+	if strings.Contains(out, "Your tests passed.") {
+		t.Errorf("they did not:\n%s", out)
+	}
+}

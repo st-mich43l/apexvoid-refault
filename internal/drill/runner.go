@@ -120,20 +120,33 @@ func Prepare(ctx context.Context, d *Drill, out io.Writer, wait func()) error {
 		return err
 	}
 	defer os.RemoveAll(dir)
-	files, err := images.ReadDir(path.Join("images", d.Language))
+	if err := buildContext(dir, d.Language); err != nil {
+		return err
+	}
+	return docker.Build(ctx, tag, dir, out)
+}
+
+// buildContext writes the files a language's image is built from. An image keeps
+// their modes, and the box's user must be able to read them, whatever the umask.
+func buildContext(dir, language string) error {
+	files, err := images.ReadDir(path.Join("images", language))
 	if err != nil {
 		return err
 	}
 	for _, f := range files {
-		b, err := images.ReadFile(path.Join("images", d.Language, f.Name()))
+		b, err := images.ReadFile(path.Join("images", language, f.Name()))
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(dir, f.Name()), b, 0o644); err != nil {
+		target := filepath.Join(dir, f.Name())
+		if err := os.WriteFile(target, b, 0o644); err != nil {
+			return err
+		}
+		if err := os.Chmod(target, 0o644); err != nil {
 			return err
 		}
 	}
-	return docker.Build(ctx, tag, dir, out)
+	return nil
 }
 
 // Start writes the drill's files, keeping those already there, and makes it the
@@ -168,7 +181,11 @@ func (r *Runner) Check(ctx context.Context, d *Drill) (Result, *state.Progress, 
 	if err != nil {
 		return Result{}, nil, err
 	}
-	result, err := r.mark(ctx, d, program)
+	mark := r.mark
+	if d.Kind == KindTesting {
+		mark = r.markTests
+	}
+	result, err := mark(ctx, d, program)
 	if err != nil || !result.Passed {
 		return result, progress, err
 	}
@@ -182,39 +199,55 @@ func (r *Runner) Check(ctx context.Context, d *Drill) (Result, *state.Progress, 
 	return result, progress, err
 }
 
-// mark runs the tests against a program, in a box that sees a copy of it and the
-// tests, and nothing else of this computer.
+// mark runs the tests of a code drill against a program.
 func (r *Runner) mark(ctx context.Context, d *Drill, program map[string][]byte) (Result, error) {
-	tag, err := Image(d.Language)
+	box, err := r.boxes(ctx, d)
 	if err != nil {
 		return Result{}, err
 	}
-	run := r.box
-	if run == nil {
-		if has, err := docker.HasImage(ctx, tag); err != nil {
-			return Result{}, err
-		} else if !has {
-			return Result{}, ErrNoImage
-		}
-		run = func(ctx context.Context, b docker.Box) (docker.Ran, error) { return b.Run(ctx) }
-	}
-	private, err := os.MkdirTemp("", "refault-drill-") // Closed to other users.
+	files, err := d.withTests(program)
 	if err != nil {
 		return Result{}, err
 	}
-	defer os.RemoveAll(private)
-	work := filepath.Join(private, "work")
-	if err := os.Mkdir(work, 0o755); err != nil {
-		return Result{}, err
-	}
-	if err := d.assemble(work, program); err != nil {
-		return Result{}, err
-	}
-	ran, err := run(ctx, docker.Box{Image: tag, Dir: work})
+	ran, err := box(ctx, files, 0)
 	if err != nil {
 		return Result{}, err
 	}
 	return read(d.Cases, ran)
+}
+
+// boxes returns what runs some files of a drill: each time in a new box that
+// sees a copy of them, and nothing else of this computer. A limit of zero is the
+// time a box may take.
+func (r *Runner) boxes(ctx context.Context, d *Drill) (func(context.Context, map[string][]byte, time.Duration) (docker.Ran, error), error) {
+	tag, err := Image(d.Language)
+	if err != nil {
+		return nil, err
+	}
+	run := r.box
+	if run == nil {
+		if has, err := docker.HasImage(ctx, tag); err != nil {
+			return nil, err
+		} else if !has {
+			return nil, ErrNoImage
+		}
+		run = func(ctx context.Context, b docker.Box) (docker.Ran, error) { return b.Run(ctx) }
+	}
+	return func(ctx context.Context, files map[string][]byte, limit time.Duration) (docker.Ran, error) {
+		private, err := os.MkdirTemp("", "refault-drill-") // Closed to other users.
+		if err != nil {
+			return docker.Ran{}, err
+		}
+		defer os.RemoveAll(private)
+		work := filepath.Join(private, "work")
+		if err := os.Mkdir(work, 0o755); err != nil {
+			return docker.Ran{}, err
+		}
+		if err := d.assemble(work, files); err != nil {
+			return docker.Ran{}, err
+		}
+		return run(ctx, docker.Box{Image: tag, Dir: work, Time: limit})
+	}, nil
 }
 
 // Hint returns the next hint, or false when all have been shown. A drill asks

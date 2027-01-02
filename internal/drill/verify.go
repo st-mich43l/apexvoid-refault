@@ -12,11 +12,17 @@ import (
 // repeats is how often a correct solution must pass, one after the other.
 const repeats = 5
 
-// Verify proves for a code drill, on real Docker, that the starting files fail,
-// that the reference and the second solution pass five times in a row, and that
-// each wrong solution passes the examples and is refused by the cases it names.
-// say is told each thing as it is shown. The image must be built.
+// Verify proves on real Docker what a drill claims. say is told each thing as it
+// is shown. The image must be built.
+//
+// For a code drill: the starting files fail, the reference and the second
+// solution pass five times in a row, and each wrong solution passes the examples
+// and is refused by the cases it names. verifyTests says what is proved of a
+// testing drill.
 func (r *Runner) Verify(ctx context.Context, d *Drill, say func(string)) error {
+	if d.Kind == KindTesting {
+		return r.verifyTests(ctx, d, say)
+	}
 	start, err := d.folder("start")
 	if err != nil {
 		return err
