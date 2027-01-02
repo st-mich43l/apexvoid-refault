@@ -130,7 +130,7 @@ The first `start` of each language builds its image, which needs the network onc
 
 🖥️ **`refault ui`** has every drill too, under **Drills**: the task beside an editor for a code or testing drill, and the drawn design for an architecture drill. It is the same work as on the command line, so you can move between the two.
 
-There are six drills so far, two of each kind; the code and testing ones are in Python and Go. The architecture drills are also [on the website](https://refaultlab.apexvoid.net/drills), with nothing to install.
+There are six drills so far, two of each kind; the code and testing ones are in Python and Go. The architecture drills are also [on the website](https://refaultlab.apexvoid.net/drills), with nothing to install. The website shows what a code or testing drill asks, and the command that starts it.
 
 ## 🎤 Practise an interview
 

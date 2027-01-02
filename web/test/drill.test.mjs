@@ -129,3 +129,18 @@ test("a design with every part added still fits", async () => {
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test("a drill that runs code shows its task and how to start it, and nothing to type in", async () => {
+  const { context, tab, errors } = await open(browser, "/drills");
+  await tab.getByRole("button", { name: "Code", exact: true }).click();
+  assert.equal(await tab.getByRole("link", { name: /^Orders disappeared/ }).count(), 0, "the filter keeps every drill");
+  await check(tab, "drill-6-code-list");
+  await tab.getByRole("link", { name: /^Labels are lost/ }).click();
+  await tab.getByRole("heading", { name: "Start it on your computer" }).waitFor();
+  await tab.getByText("refault drill start labels-lost-to-a-hiccup").waitFor();
+  await tab.getByRole("heading", { name: /must do$/ }).waitFor();
+  assert.equal(await tab.locator("textarea, input, [contenteditable]").count(), 0, "there is something to type in");
+  await check(tab, "drill-7-code-task");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
