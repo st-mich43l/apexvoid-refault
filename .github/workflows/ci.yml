@@ -77,6 +77,22 @@ jobs:
       - run: go test -count=1 -v -run Cluster ./internal/cli
         env: { REFAULT_CLUSTER_TEST: "1" }
 
+  drills: # Every drill proved on real Docker, and programs that behave badly.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: go build -o /tmp/refault ./cmd/refault
+      - name: Starting files fail, both solutions pass, wrong ones are refused
+        run: /tmp/refault verify-drill
+      - name: A drill's container holds a program that behaves badly
+        run: go test -count=1 -v -run RealDocker ./internal/drill
+        env: { REFAULT_DOCKER_TEST: "1" }
+      - name: Image sizes
+        run: docker images 'refault-drill-*'
+
   ui: # The screens of refault ui: the committed build, and a lab fixed in a browser.
     runs-on: ubuntu-latest
     timeout-minutes: 30

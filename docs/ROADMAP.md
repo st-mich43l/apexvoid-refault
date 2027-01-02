@@ -18,6 +18,7 @@ Build one milestone per session. Tell the agent:
 | | | **Stop: 10 people try it** | See "Test with people" | |
 | 5 | 4 | Practice that lasts | Cold variants, learning paths, a kit for lab authors | 0.3.0 |
 | 6 | 5 | Accounts and progress | Optional GitHub sign-in, progress sync, public profile | 0.4.0 |
+| Beside these | 8 | Drills | Short exercises in code, testing and architecture | |
 
 Milestone numbers never change. Follow the order column. Milestone 7 is the exception: its engine, commands and content are built first, and only its screens wait for Milestone 1.
 
@@ -27,6 +28,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - `refault ui` (Milestone 1): every lab in the browser, served on the learner's own computer, with terminals, an editor, logs, checks and the comparison. Its screens are built from `web/ui` into `internal/ui/dist`, and CI fails when the two differ. Not yet tried with Docker on macOS or Windows.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
+- `internal/drill`: drills, their files and how they are marked. `drills/<id>/` holds each one. Two code drills so far (Milestone 8, part one); `verify-drill` proves them, and the learner's commands are next.
 - `cmd/refault-jobs`: the maintainer's collector of job ads, with its rules in `jobs/` and `internal/jobs/`. The learner's command does not contain it. It is the first step towards measuring which skills employers ask for; see `docs/jobs.md`.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and every lab can be investigated there from evidence recorded in the running broken lab.
 
@@ -305,6 +307,49 @@ Write the content in separate pull requests, one round at a time. The owner revi
 - Tests cover the clock, pausing, a restart in the middle, a surprise lab when every lab is passed, and hidden examples.
 - A test fails if a lab's real title, id or cause appears during a surprise interview.
 - With the screens: a Playwright test completes one Mid troubleshooting interview, from setup to report.
+
+---
+
+## Milestone 8: drills
+
+A drill is an exercise of 15 to 40 minutes about one skill. A lab is a whole incident; a drill is for writing code, writing tests or correcting a design, and nothing else.
+
+| Kind | The learner gets | The learner does | What decides |
+|---|---|---|---|
+| `code` | A small program, what it must do, a few example tests | Writes or repairs the code | More tests, run against it |
+| `testing` | Code that works, and its description | Writes the tests | They pass on correct versions and fail on broken ones |
+| `architecture` | A design with faults, its requirements and a budget | Corrects the design | Fixed scenarios, run on a model of it |
+
+### Rules
+
+- The learner's code never runs on our servers, and never in the `refault` process. It runs in a container on their computer: no network, no capabilities, `no-new-privileges`, not root, read-only but for a small `/tmp`, with limits on memory, CPU, processes, time (60 seconds) and output (1 MB). Only a copy of their source files and the tests is mounted.
+- Marking is deterministic. No AI, no score, and no claim about being hired.
+- Matching the reference is never required. Each drill proves it with a second solution.
+- A failed case says the input, what was expected and what happened. It does not print the reference or say how to fix it.
+- A failure of Docker or of the image is never shown as a wrong answer.
+- Hints, the reference and the result work as in labs. Progress is in `drills.json`, and a drill never changes the active lab.
+- Fictional companies, our own tasks, and titles that give no answer away.
+
+### Parts
+
+1. The engine and code drills, on the command line.
+2. Testing drills.
+3. Architecture drills: first the model, its evaluator of at most ten rules and the commands, then the website.
+4. Code and testing drills in `refault ui`.
+5. Content: six drills of each kind, two Entry, two Mid and two Senior.
+
+### A drill's folder
+
+```text
+drills/<id>/
+  drill.json      Title, level, roles, cases, hints, reasons and wrong solutions
+  TASK.md         What the program must do
+  _files/start/   The learner's files, with the example tests
+  _files/checks/  The tests that run only in a check
+  _files/solution/, second/, wrong/<name>/
+```
+
+The underscore keeps Go's tools away from the drill's code. `refault verify-drill <id>` proves that the starting files fail, both solutions pass five times in a row, and each wrong one passes the examples and is refused by the case it names.
 
 ---
 

@@ -110,6 +110,8 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.start(ctx, rest)
 	case "interview": // Separate from the learner's labs and their progress.
 		return a.interview(ctx, rest)
+	case "verify-drill": // For CI, as verify-lab is.
+		return a.verifyDrill(ctx, rest)
 	case "ui":
 		return a.ui(ctx, rest)
 	case "verify-lab": // For CI: proves the broken state fails and the fix passes.

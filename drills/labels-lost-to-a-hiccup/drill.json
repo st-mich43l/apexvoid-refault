@@ -1,0 +1,39 @@
+{
+  "id": "labels-lost-to-a-hiccup",
+  "kind": "code",
+  "language": "python",
+  "title": "Labels are lost when the rate service hiccups",
+  "summary": "A call to another team's service fails now and then. Make the caller try again without making things worse.",
+  "level": "Mid",
+  "minutes": 25,
+  "roles": ["devops", "sre", "architect"],
+  "edit": ["retry.py"],
+  "cases": [
+    { "id": "test_returns_the_first_answer", "title": "Returns the answer of a call that works", "example": true },
+    { "id": "test_tries_again_until_the_service_answers", "title": "Tries again until the service answers", "example": true },
+    { "id": "test_each_call_gets_the_time_left", "title": "Each call gets only the time that is left" },
+    { "id": "test_waits_are_random_below_a_limit", "title": "Waits are random, from nothing up to a limit" },
+    { "id": "test_the_limit_doubles_and_stops_at_two_seconds", "title": "The limit doubles and stops at two seconds" },
+    { "id": "test_other_errors_are_not_retried", "title": "Other errors reach the caller at once" },
+    { "id": "test_gives_up_when_no_time_would_be_left", "title": "Gives up, without waiting, when no time would be left" },
+    { "id": "test_no_attempt_after_the_budget", "title": "Makes no attempt after the time is used up" },
+    { "id": "test_keeps_trying_while_there_is_time", "title": "Keeps trying for as long as there is time" }
+  ],
+  "hints": [
+    "Write down what must be true before a wait starts, and before a call starts. Both are about the time that is left.",
+    "The limit of a wait and the wait itself are two different numbers.",
+    "Only one kind of failure says that trying again can help."
+  ],
+  "solution": [
+    {
+      "file": "retry.py",
+      "why": "One deadline is worked out at the start, so a call, a wait and the number of attempts are all bounded by the budget. The wait is drawn at random below a limit that doubles, so that clients that failed together spread out. Only Unavailable is retried."
+    }
+  ],
+  "wrong": [
+    { "name": "same-wait-for-everyone", "why": "Waits that only double keep failed clients in step, so they all return together.", "fails": ["test_waits_are_random_below_a_limit"] },
+    { "name": "sleeps-past-the-budget", "why": "Checking the time only before a call lets a wait run past the deadline.", "fails": ["test_gives_up_when_no_time_would_be_left"] },
+    { "name": "retries-every-error", "why": "An error that will never succeed is repeated until the time is gone.", "fails": ["test_other_errors_are_not_retried"] },
+    { "name": "same-timeout-for-every-call", "why": "A call near the deadline may then take the whole budget again.", "fails": ["test_each_call_gets_the_time_left"] }
+  ]
+}
