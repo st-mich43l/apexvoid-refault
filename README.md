@@ -80,6 +80,31 @@ The evidence is listed in `labs/<id>/case.json` and saved in `recording.json`. N
 python3 scripts/record-case.py backups-that-never-ran
 ```
 
+## 🧩 Drills
+
+A drill is a short exercise about one skill: 15 to 40 minutes, with no incident around it. You write or repair a small program, and tests decide. Your code runs in a container on your own computer, with no network, and never in the `refault` program itself.
+
+```bash
+refault drill list                       # the drills and your results
+refault drill start labels-lost-to-a-hiccup
+refault drill check                      # your code against the tests
+```
+
+| Command | What it does |
+| --- | --- |
+| `refault drill list [--kind <kind>] [--role <role>]` | Shows the drills |
+| `refault drill start <drill>` | Writes the files to `~/.refault/drills/<drill>` and prints the task |
+| `refault drill check [<drill>]` | Runs the example tests and more, and says for each what went in and what came out |
+| `refault drill hint [<drill>]` | Shows the next hint |
+| `refault drill solution [<drill>]` | Compares your files with one way to do it. Before a pass it asks first and records it |
+| `refault drill reset [<drill>]` | Back to the starting files |
+
+Without a name, a command works on the last drill you started. Results are recorded as for labs, and a drill never touches the lab you are working on.
+
+The first `start` of each language builds its image, which needs the network once: about 70 MB for Python and 660 MB for Go. You do not need Python or Go for this. A check has no network, reads a copy of your source files only, and stops after 60 seconds or 1 MB of output.
+
+There are two drills so far, both about writing code. Testing and architecture drills are [planned](docs/ROADMAP.md#milestone-8-drills).
+
 ## 🎤 Practise an interview
 
 **In your browser, with nothing to install:** [refaultlab.apexvoid.net/interview](https://refaultlab.apexvoid.net/interview) has the two rounds that need no running system, systems questions and design review, at the same levels and against the same clock. Your answers stay in the browser's own storage, and one button deletes them. The written examples appear after you have answered, and you rate yourself. The report can be copied or downloaded as Markdown. Troubleshooting, code change and incident story run on your computer:
@@ -192,6 +217,7 @@ What the checks measure and how you rate your own answers are never added into o
 | 📁 Path | Contents |
 | --- | --- |
 | `labs/` | One folder per lab |
+| `drills/` | One folder per drill |
 | `interviews/` | Interview material that is not about one lab, and the role paths |
 | `jobs/` | The job boards and title rules of `refault-jobs`, the maintainer's [job ad collector](docs/jobs.md) |
 | `cmd/`, `internal/` | The runner, in Go |

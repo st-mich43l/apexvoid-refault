@@ -44,6 +44,10 @@ type Docker struct {
 //	slow     how long "up" takes, as a Go duration
 //	services what "config --services" lists (default app and backup)
 //	running  what "ps" lists
+//	image    "image ls" finds an image
+//	nocreate "create" fails
+//	box      what an attached "start" of a drill's container prints
+//	boxexit  the exit status of that container (default 0)
 //
 // "system dial-stdio" is a small Docker Engine whose shells echo what is typed.
 func Install(t testing.TB) *Docker {
@@ -118,6 +122,22 @@ func play(dir string, args []string) int {
 	switch {
 	case line == " system dial-stdio ":
 		return engine(dir)
+	case strings.HasPrefix(line, " image ls "):
+		if _, ok := read("image"); ok {
+			fmt.Println("0123456789ab")
+		}
+	case strings.HasPrefix(line, " build "), strings.HasPrefix(line, " rm "):
+	case strings.HasPrefix(line, " create "):
+		if _, fails := read("nocreate"); fails {
+			fmt.Fprintln(os.Stderr, "Error response from daemon: no space left on device")
+			return 1
+		}
+	case strings.HasPrefix(line, " start --attach "):
+		output, _ := read("box")
+		fmt.Print(output)
+		value, _ := read("boxexit")
+		status, _ := strconv.Atoi(strings.TrimSpace(value))
+		return status
 	case strings.Contains(line, " config --services "):
 		services, ok := read("services")
 		if !ok {
