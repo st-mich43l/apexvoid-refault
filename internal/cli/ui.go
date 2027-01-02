@@ -13,5 +13,9 @@ func (a *App) ui(ctx context.Context, args []string) error {
 	if len(args) > 0 && !noOpen {
 		return errors.New("usage: refault ui [--no-open]")
 	}
-	return ui.Serve(ctx, ui.Options{Labs: a.labs, Home: a.runner.Home, Out: a.Out, NoOpen: noOpen})
+	drills, err := a.drills()
+	if err != nil {
+		return err
+	}
+	return ui.Serve(ctx, ui.Options{Labs: a.labs, Drills: drills.Drills, Home: a.runner.Home, Out: a.Out, NoOpen: noOpen})
 }

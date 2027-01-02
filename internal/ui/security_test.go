@@ -22,6 +22,10 @@ var routes = []string{
 	"GET /api/file?path=compose.yaml", "PUT /api/file", "GET /api/terminal", "POST /api/start", "POST /api/stop",
 	"POST /api/reset", "POST /api/check", "POST /api/predict", "POST /api/hint", "POST /api/answer",
 	"POST /api/reveal", "POST /api/solution",
+	"GET /api/drills", "GET /api/drill?id=" + codeDrill, "GET /api/drill/files?id=" + codeDrill,
+	"GET /api/drill/file?id=" + codeDrill + "&path=retry.py", "PUT /api/drill/file", "POST /api/drill/start",
+	"POST /api/drill/check", "POST /api/drill/cancel", "POST /api/drill/hint", "POST /api/drill/solution",
+	"POST /api/drill/reset", "POST /api/drill/change", "POST /api/drill/explain", "POST /api/drill/undo",
 }
 
 func (p *page) each(change func(*http.Request), want int) {
@@ -131,10 +135,17 @@ func TestNoCORSAndAStrictPolicy(t *testing.T) {
 
 func TestAFormCannotChangeAnything(t *testing.T) {
 	p := serve(t)
-	r := p.request("POST", "/api/start", `{"lab":"`+labID+`"}`)
-	r.Header.Set("Content-Type", "text/plain")
-	if res := p.send(r); res.StatusCode != http.StatusUnsupportedMediaType {
-		t.Errorf("got %s", res.Status)
+	for _, route := range routes {
+		method, path, _ := strings.Cut(route, " ")
+		if method == "GET" {
+			continue
+		}
+		r := p.request(method, path, `{"lab":"`+labID+`","id":"`+codeDrill+`"}`)
+		r.Header.Set("Content-Type", "text/plain")
+		// A lab's actions other than a start need an active lab first.
+		if res := p.send(r); res.StatusCode != http.StatusUnsupportedMediaType && res.StatusCode != http.StatusConflict {
+			t.Errorf("%s: got %s", route, res.Status)
+		}
 	}
 	p.untouched()
 }

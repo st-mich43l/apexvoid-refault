@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Drills in `refault ui`. A code or testing drill has the task beside an editor,
+  a check that saves first, shows that it runs and can be cancelled, and the
+  comparison, with each broken version of a testing drill. An architecture drill
+  has the website's screen. The browser and a terminal see the same files,
+  design and result.
 - Architecture drills on the website, at `/drills`, with nothing to install. The
   design is drawn from its data and offered as tables too, what differs from
   the original is marked, and changes are made with check boxes. The rules of

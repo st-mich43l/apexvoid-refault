@@ -77,6 +77,10 @@ A precision instrument: a cool, quiet ground, graphite ink, fine rules and one s
 - The diagram is two boxes wide at most, one row for each step from where requests arrive, and is read on a phone without scrolling sideways. A solid line is a call that is waited for, a dashed one is not, and each has the number it has in the list below.
 - What differs from the design as given is told by a heavier line and a word, never by colour.
 
+## Drills in `refault ui`
+
+A code or testing drill uses the frame of a lab: the files and editor on the dark side, the check bar under them, and the task, results and hints beside them. A phone shows one side at a time. The result of a check is said in words first, then case by case. An architecture drill uses the screen of the website. A broken version is shown beside the correct one with the unchanged lines folded away.
+
 ## Interview
 
 - Everything needed to start is in one screen at 1440 by 900. On a phone the button that starts is fixed at the bottom.

@@ -209,6 +209,8 @@ func (a *App) drillCheck(ctx context.Context, r *drill.Runner, d *drill.Drill, _
 	switch {
 	case errors.Is(err, drill.ErrNoImage):
 		return fmt.Errorf("the image for this drill is not built. Run `refault drill start %s`; your files are kept", d.ID)
+	case errors.Is(err, drill.ErrNoReason):
+		return errors.New("a change has no sentence on what it gives up: write it in `refault ui`, or `refault drill undo` the change and make it again")
 	case errors.Is(err, context.Canceled):
 		return errors.New("the check was interrupted. Its container is removed, and nothing was recorded")
 	case err != nil:

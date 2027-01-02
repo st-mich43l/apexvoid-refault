@@ -1,5 +1,6 @@
-// An architecture drill: read the design, change it, check it. It keeps nothing
-// itself, so that the website and `refault ui` can each keep progress their way.
+// An architecture drill: read the design, change it, check it. It keeps and marks
+// nothing itself: the website does both in the browser, and `refault ui` asks its
+// server.
 import { marked } from "marked";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
@@ -12,34 +13,47 @@ import type { DrillProgress, Judged } from "./rules.ts";
 
 type Loader<T> = () => Promise<{ default: T }>;
 export type Answer = { reference: string[]; why: string };
+export type Checked = Judged & { made: string[] };
+
+/** What the learner's actions do, which is for the caller to say. */
+export type Does = {
+  toggle: (id: string, made: boolean) => void;
+  explain: (id: string, because: string) => void;
+  /** Marks the design and records a pass. Nothing when it could not be marked. */
+  check: (made: string[]) => Checked | undefined | Promise<Checked | undefined>;
+  hint: () => void;
+  /** The example has been asked for. */
+  sawExample: () => void;
+  reset: () => void;
+};
+
+const same = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
 
 /** Something that loads when it is first needed, and can be tried again. */
 function useAsked<T>(load: Loader<T>, wanted: boolean) {
   const [value, setValue] = useState<T>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!wanted || value !== undefined) return;
+    if (!wanted) return;
     let current = true;
     setFailed(false);
     load().then((found) => current && setValue(() => found.default), () => current && setFailed(true));
     return () => void (current = false);
-  }, [load, wanted, value]);
+  }, [load, wanted]);
   return { value, failed };
 }
 
-export function Drill({ task, design, hints: hintCount, progress, act, loadHints, loadAnswer, onReset }: {
+export function Drill({ task, design, hints: hintCount, progress, does, loadHints, loadAnswer }: {
   task: string;
   design: Design;
   hints: number;
   progress: DrillProgress;
-  /** Applies a rule to the saved progress, and returns what the rule says. */
-  act: <T>(rule: (progress: DrillProgress) => T) => T;
+  does: Does;
   loadHints: Loader<string[]>;
   loadAnswer: Loader<Answer>;
-  onReset: () => void;
 }) {
   const made = rules.chosen(design, progress);
-  const [result, setResult] = useState<{ made: string; judged: Judged }>();
+  const [result, setResult] = useState<Checked>();
   const [missing, setMissing] = useState<string[]>([]);
   const [asking, setAsking] = useState<"example" | "reset">();
   const [example, setExample] = useState(false);
@@ -48,24 +62,22 @@ export function Drill({ task, design, hints: hintCount, progress, act, loadHints
   const resultHead = useRef<HTMLHeadingElement>(null);
   const exampleHead = useRef<HTMLHeadingElement>(null);
   // A result is of the design it was worked out for, and of no other.
-  const shown = result && result.made === made.join() ? result.judged : undefined;
+  const shown = result && same(result.made, made) ? result : undefined;
 
   useEffect(() => void (result && resultHead.current?.focus()), [result]);
   useEffect(() => void (example && answer.value && exampleHead.current?.focus()), [example, answer.value]);
 
-  const check = () => {
+  const check = async () => {
     const without = rules.unexplained(design, progress);
     setMissing(without);
     if (without.length > 0) {
       document.getElementById(`because-${without[0]}`)?.focus();
       return;
     }
-    const judged = rules.judge(design, made);
-    if (judged.passed) act(rules.recordPass);
-    setResult({ made: made.join(), judged });
+    setResult(await does.check(made));
   };
   const showExample = () => {
-    act(rules.showSolution);
+    does.sawExample();
     setAsking(undefined);
     setExample(true);
   };
@@ -97,13 +109,13 @@ export function Drill({ task, design, hints: hintCount, progress, act, loadHints
           progress={progress}
           onToggle={(id, on) => {
             setMissing([]);
-            act((p) => (on ? void rules.choose(design, p, id) : rules.undo(design, p, id)));
+            does.toggle(id, on);
           }}
-          onExplain={(id, because) => act((p) => rules.explain(p, id, because))}
+          onExplain={does.explain}
         />
 
         <div className="buttons">
-          <Button onClick={check}>Check the design</Button>
+          <Button onClick={() => void check()}>Check the design</Button>
           {progress.outcome && <p className="drill-outcome">Result: <strong>{progress.outcome}</strong></p>}
         </div>
         {toWrite.length > 0 && <p className="drill-said" role="alert">Say what each change gives up before a check. Still to write: {toWrite.map(text).join("; ")}</p>}
@@ -115,7 +127,7 @@ export function Drill({ task, design, hints: hintCount, progress, act, loadHints
             ? <ol>{hints.value.slice(0, progress.hintsUsed).map((hint) => <li key={hint}>{hint}</li>)}</ol>
             : <p role="status">{hints.failed ? "The hints could not be loaded. Reload the page and try again." : "Loading the hint."}</p>)}
           <div className="buttons">
-            {progress.hintsUsed < hintCount && <Button tone="secondary" onClick={() => act((p) => rules.hint(p, hintCount))}>Show a hint ({progress.hintsUsed + 1} of {hintCount})</Button>}
+            {progress.hintsUsed < hintCount && <Button tone="secondary" onClick={does.hint}>Show a hint ({progress.hintsUsed + 1} of {hintCount})</Button>}
             {!example && <Button tone="secondary" onClick={() => (progress.outcome || progress.sawSolution ? showExample() : setAsking("example"))}>Show one design that passes</Button>}
             <Button tone="secondary" onClick={() => setAsking("reset")}>Start again</Button>
           </div>
@@ -129,7 +141,7 @@ export function Drill({ task, design, hints: hintCount, progress, act, loadHints
           {asking === "reset" && (
             <div className="confirm">
               <p>This removes your changes, your sentences, the hints shown and the result of this drill.</p>
-              <Button onClick={() => { onReset(); setAsking(undefined); setExample(false); setResult(undefined); setMissing([]); }}>Remove them</Button>
+              <Button onClick={() => { does.reset(); setAsking(undefined); setExample(false); setResult(undefined); setMissing([]); }}>Remove them</Button>
               <Button tone="secondary" onClick={() => setAsking(undefined)}>Keep them</Button>
             </div>
           )}
@@ -148,7 +160,7 @@ export function Drill({ task, design, hints: hintCount, progress, act, loadHints
 function Results({ judged, head }: { judged: Judged; head: React.Ref<HTMLHeadingElement> }) {
   const good = judged.scenarios.filter((s) => s.works && !s.lost && !s.twice).length;
   return (
-    <section className="results" aria-labelledby="results-name">
+    <section className="judged" aria-labelledby="results-name">
       <h2 id="results-name" ref={head} tabIndex={-1}>
         {judged.passed ? "All scenarios pass, within the budget" : `${good} of ${judged.scenarios.length} scenarios pass`}
       </h2>

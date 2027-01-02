@@ -366,3 +366,155 @@ test("without Docker, the page says so and what to do", async () => {
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+// Drills, on the same server and the same real Docker.
+const drillFile = (id, ...path) => readFileSync(join(REPO, "drills", id, ...path), "utf8");
+const drillAbout = (id) => JSON.parse(drillFile(id, "drill.json"));
+const CODE = "labels-lost-to-a-hiccup";
+const TESTS = "untested-backup-cleanup";
+const DESIGN = "orders-lost-with-a-data-centre";
+const containers = () => execFileSync("docker", ["ps", "-aq", "--filter", "label=refault.drill"], { encoding: "utf8" }).trim();
+
+/** Opens a drill from the list and starts it, which builds its image the first time. */
+async function openDrill(tab, id) {
+  // With a lab active the page opens on it, and the drills are reached through the list of labs.
+  const labs = tab.getByRole("navigation", { name: "Practice" }).or(tab.getByRole("link", { name: "Labs" }));
+  await labs.first().waitFor();
+  if (await tab.getByRole("navigation", { name: "Practice" }).count() === 0) await tab.getByRole("link", { name: "Labs" }).click();
+  await tab.getByRole("navigation", { name: "Practice" }).getByRole("link", { name: "Drills" }).click();
+  await tab.getByRole("link", { name: `Open ${drillAbout(id).title}` }).click();
+  await tab.getByRole("heading", { level: 1, name: drillAbout(id).title }).waitFor();
+}
+const started = (tab, button) => tab.getByRole("button", { name: button }).waitFor({ timeout: 600_000 });
+const heading = (tab, name) => tab.getByRole("heading", { name, exact: true }).waitFor({ timeout: 120_000 });
+
+test("a code drill: start, fail, cancel, pass, compare, and two tabs", { timeout: 900_000 }, async () => {
+  const { server, address } = await serve();
+  const { context, tab, errors } = await visit(address);
+  await openDrill(tab, CODE);
+  await check(tab, "ui-drill-1-intro");
+  await tab.getByRole("button", { name: "Start the drill" }).click();
+  await started(tab, "Check my code");
+  await editorOf(tab, "retry.py").waitFor();
+  await check(tab, "ui-drill-2-room");
+
+  // The starting files fail, and the failure is said as behaviour.
+  await tab.getByRole("button", { name: "Check my code" }).click();
+  await heading(tab, /^\d of 9 cases passed$/);
+  const solution = drillFile(CODE, "_files", "solution", "retry.py");
+  assert.ok(!(await tab.content()).includes("random.uniform"), "the reference left before it was asked for");
+  await check(tab, "ui-drill-3-failed");
+
+  // A running check can be cancelled, and leaves no container behind.
+  const start = drillFile(CODE, "_files", "start", "retry.py");
+  await editorOf(tab, "retry.py").fill(`import time\ntime.sleep(100)\n${start}`);
+  await tab.getByRole("button", { name: "Check my code" }).click();
+  await tab.getByRole("button", { name: "Cancel the check" }).click();
+  await tab.getByText("The check was cancelled.").waitFor();
+  await until(() => containers() === "", "a container was left behind");
+
+  // What is typed is saved by the check.
+  await editorOf(tab, "retry.py").fill(solution);
+  await tab.getByText("A check saves your edits first.").waitFor();
+  await tab.getByRole("button", { name: "Check my code" }).click();
+  await heading(tab, "Passed");
+  assert.equal(readFileSync(join(home, "drills", CODE, "retry.py"), "utf8"), solution);
+  await check(tab, "ui-drill-4-passed");
+
+  // A second tab saves its own edit. The first does not write over it, and does
+  // not mark something it does not show.
+  const second = await context.newPage();
+  await second.goto(`${new URL(tab.url()).origin}/#drills/${CODE}`, { waitUntil: "networkidle" });
+  await second.getByRole("textbox", { name: "retry.py", exact: true }).fill(`${solution}# from the second tab\n`);
+  await second.getByRole("button", { name: "Save", exact: true }).click();
+  await second.getByText("Saved retry.py.").waitFor();
+  await second.close();
+  await editorOf(tab, "retry.py").fill(`${solution}# from the first tab\n`);
+  await tab.getByRole("button", { name: "Check my code" }).click();
+  await tab.getByText("Not checked: retry.py changed on disk").waitFor();
+  assert.match(readFileSync(join(home, "drills", CODE, "retry.py"), "utf8"), /second tab/);
+
+  await tab.getByRole("button", { name: "Compare with one way to do it" }).click();
+  await heading(tab, "Your code passed. Compare.");
+  await check(tab, "ui-drill-5-compare");
+  await tab.getByRole("button", { name: "Back to the drill" }).click();
+
+  await tab.getByRole("button", { name: "Start again" }).click();
+  await tab.getByRole("dialog").getByRole("button", { name: "Start again" }).click();
+  await tab.getByText("Not checked yet").waitFor();
+  await until(() => readFileSync(join(home, "drills", CODE, "retry.py"), "utf8") === start, "the starting files did not come back");
+  assert.deepEqual(errors, []);
+  server.kill("SIGINT");
+  await context.close();
+});
+
+test("a testing drill: weak tests, better tests, and the broken versions", { timeout: 900_000 }, async () => {
+  const { server, address } = await serve();
+  const { context, tab, errors } = await visit(address);
+  await openDrill(tab, TESTS);
+  await tab.getByRole("button", { name: "Start the drill" }).click();
+  await started(tab, "Check my tests");
+  await tab.getByRole("button", { name: "Give me a hint" }).click();
+  await tab.getByText(drillAbout(TESTS).hints[0].split("`")[0]).waitFor();
+
+  await editorOf(tab, "test_retention.py").fill(drillFile(TESTS, "_files", "weak", "test_retention.py"));
+  await tab.getByRole("button", { name: "Check my tests" }).click();
+  await heading(tab, /^Your tests caught \d of 7 broken versions$/);
+  await tab.getByText("Not caught, by the part of the description each one breaks:").waitFor();
+  const page = await tab.content();
+  for (const broken of drillAbout(TESTS).broken) assert.ok(!page.includes(broken.name) && !page.includes(broken.why), `${broken.name} is told`);
+  await check(tab, "ui-drill-6-missed");
+
+  await editorOf(tab, "test_retention.py").fill(drillFile(TESTS, "_files", "solution", "test_retention.py"));
+  await tab.getByRole("button", { name: "Check my tests" }).click();
+  await heading(tab, "Your tests caught 7 of 7 broken versions");
+  await tab.getByText("solved with hints").waitFor();
+  await tab.getByRole("button", { name: "Compare with one way to do it" }).click();
+  await heading(tab, "Your tests passed. Compare.");
+  assert.equal(await tab.getByRole("heading", { name: /^Broken: / }).count(), 7);
+  await check(tab, "ui-drill-7-broken");
+  assert.deepEqual(errors, []);
+  server.kill("SIGINT");
+  await context.close();
+});
+
+test("an architecture drill, shared with the terminal", async () => {
+  const { server, address } = await serve();
+  const { context, tab, errors } = await visit(address);
+  const design = JSON.parse(drillFile(DESIGN, "design.json"));
+  const { reference, why } = JSON.parse(drillFile(DESIGN, "solution.json"));
+  const text = (id) => design.changes.find((c) => c.id === id).text;
+  const box = (id) => tab.getByRole("checkbox", { name: new RegExp(`^${text(id)}`) });
+  const cli = (...args) => execFileSync(binary, ["drill", ...args], { env: { ...process.env, REFAULT_HOME: home }, encoding: "utf8" });
+
+  await openDrill(tab, DESIGN);
+  await tab.getByRole("heading", { name: "The design" }).waitFor();
+  assert.ok(!(await tab.content()).includes(why), "the example left before it was asked for");
+  await tab.getByRole("button", { name: "Check the design" }).click();
+  await heading(tab, "1 of 4 scenarios pass");
+  await check(tab, "ui-drill-8-design");
+
+  for (const id of reference) await box(id).check();
+  await tab.getByRole("button", { name: "Check the design" }).click();
+  await tab.getByText("Say what each change gives up").waitFor();
+  const sentences = tab.getByLabel(/^What does it give up\?/);
+  for (let i = 0; i < reference.length; i++) await sentences.nth(i).fill(`It costs something, number ${i + 1}.`);
+  await tab.getByRole("button", { name: "Check the design" }).click();
+  await heading(tab, "All scenarios pass, within the budget");
+  await tab.locator(".drill-outcome", { hasText: "solved" }).waitFor();
+
+  // The terminal sees the same design, and a change made there shows in the page.
+  assert.match(cli("show", DESIGN), /You said it gives up: It costs something, number 1\./);
+  cli("undo", reference[0]);
+  await focusAgain(tab);
+  await tab.waitForFunction((id) => !document.getElementById(`because-${id}`), reference[0]);
+  assert.equal(await box(reference[0]).isChecked(), false);
+
+  await tab.getByRole("button", { name: "Show one design that passes" }).click();
+  await tab.getByText(why).waitFor();
+  await tab.reload({ waitUntil: "networkidle" });
+  await tab.locator(".drill-outcome", { hasText: "solved" }).waitFor(); // The server keeps it.
+  assert.deepEqual(errors, []);
+  server.kill("SIGINT");
+  await context.close();
+});

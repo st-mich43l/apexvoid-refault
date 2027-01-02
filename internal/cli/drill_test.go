@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
+	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
 const drillID = "labels-lost-to-a-hiccup"
@@ -223,6 +224,18 @@ func TestAnArchitectureDrill(t *testing.T) {
 	has(must(t, "drill", "undo", "booking-queue"), "Taken back: booking-queue, queue-worker.")
 	has(must(t, "drill", "reset", "--yes"), "The design is as it was given.")
 	has(must(t, "drill", "show"), "0 of 11 points spent")
+
+	// A box ticked in `refault ui` waits for its sentence, and is not marked yet.
+	home := os.Getenv("REFAULT_HOME")
+	err = state.UpdateDrills(home, func(s *state.Drills) error {
+		s.Designs[id] = []state.Choice{{ID: "booking-queue"}}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	has(must(t, "drill", "show"), "You said it gives up: (not said yet)")
+	refused("has no sentence", "drill", "check")
 	if calls := fake.Calls(); calls != "" {
 		t.Errorf("a design used Docker:\n%s", calls)
 	}

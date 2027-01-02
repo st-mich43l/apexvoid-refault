@@ -53,9 +53,9 @@
 
 .drill-outcome { font-size: 1.0625rem; }
 .drill-said { font-weight: 600; }
-.results, .example, .drill-help { display: grid; gap: 12px; min-width: 0; }
-.results h2:focus, .example h2:focus { outline: none; }
-.results h2:focus-visible, .example h2:focus-visible { outline: 3px solid var(--petrol); }
+.judged, .example, .drill-help { display: grid; gap: 12px; min-width: 0; }
+.judged h2:focus, .example h2:focus { outline: none; }
+.judged h2:focus-visible, .example h2:focus-visible { outline: 3px solid var(--petrol); }
 .scenario { border-top: 1px solid var(--rule); }
 .scenario summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
 .scenario.is-failed { border-top: 3px solid var(--graphite); }

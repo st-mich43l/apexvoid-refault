@@ -4,7 +4,7 @@ import { GROUPS, TRACKS, trackName } from "../../src/ui/levels";
 import { RuledList } from "../../src/ui/RuledList";
 import { Segmented } from "../../src/ui/Segmented";
 import type { Job, Summary } from "./api";
-import { JobOutput } from "./bits";
+import { Bar, JobOutput } from "./bits";
 
 export function Labs({ labs, active, job, onStart }: { labs: Summary[]; active: string; job: Job | null; onStart: (id: string) => void }) {
   const [track, setTrack] = useState("all");
@@ -12,13 +12,13 @@ export function Labs({ labs, active, job, onStart }: { labs: Summary[]; active: 
     document.title = "Labs | Refault";
   }, []);
   const title = (id: string) => labs.find((one) => one.id === id)?.title ?? id;
-  const shown = job && (job.running || job.error);
+  const shown = job && !job.drill && (job.running || job.error);
   const tracks = [["all", "All"], ...TRACKS.map((one) => [one, trackName[one]] as const)] as const;
   const listed = track === "all" ? labs : labs.filter((lab) => lab.track === track);
 
   return (
     <>
-      <header className="wrap bar"><a className="wordmark" href="#labs">Refault</a></header>
+      <Bar at="labs" />
       <main id="main" tabIndex={-1} className="wrap picker">
         <div className="catalogue-head">
           <div>

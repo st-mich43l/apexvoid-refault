@@ -5,6 +5,20 @@ import type { Job, Problem } from "./api";
 
 export const ACTING = { start: "Starting", stop: "Stopping", reset: "Resetting", check: "Checking" };
 const FAILED = { start: "The lab did not start", stop: "The lab did not stop", reset: "The lab was not reset", check: "The check did not run" };
+const DRILL_FAILED = { ...FAILED, start: "The drill did not start" };
+
+/** The header of the two lists. */
+export function Bar({ at }: { at: "labs" | "drills" }) {
+  return (
+    <header className="wrap bar">
+      <a className="wordmark" href="#labs">Refault</a>
+      <nav aria-label="Practice">
+        <a href="#labs" aria-current={at === "labs" ? "page" : undefined}>Labs</a>
+        <a href="#drills" aria-current={at === "drills" ? "page" : undefined}>Drills</a>
+      </nav>
+    </header>
+  );
+}
 
 export function ProblemNote({ problem }: { problem: Problem }) {
   return (
@@ -23,7 +37,7 @@ export function JobOutput({ job, title }: { job: Job; title: string }) {
   }, [job.output]);
   return (
     <div className="job">
-      <p role="status"><strong>{job.running ? `${ACTING[job.kind]} ${title}…` : job.error ? `${FAILED[job.kind]}.` : "Finished."}</strong></p>
+      <p role="status"><strong>{job.running ? `${ACTING[job.kind]} ${title}…` : job.error ? `${(job.drill ? DRILL_FAILED : FAILED)[job.kind]}.` : "Finished."}</strong></p>
       {job.problem && <ProblemNote problem={job.problem} />}
       {job.error && !job.problem && <p role="alert">{job.error}</p>}
       {job.output && <pre ref={out} tabIndex={0} aria-label="Output" role="region">{job.output}</pre>}

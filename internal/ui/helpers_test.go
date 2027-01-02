@@ -14,6 +14,8 @@ import (
 
 	refault "github.com/st-mich43l/apexvoid-refault"
 	"github.com/st-mich43l/apexvoid-refault/internal/dockertest"
+	"github.com/st-mich43l/apexvoid-refault/internal/drill"
+	"github.com/st-mich43l/apexvoid-refault/internal/interview"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 )
 
@@ -51,7 +53,7 @@ func serveLabs(t *testing.T, labs []*lab.Lab) *page {
 	home := t.TempDir()
 	ctx, cancel := context.WithCancel(context.Background())
 	ts := httptest.NewUnstartedServer(nil)
-	s, err := newServer(ctx, Options{Labs: labs, Home: home, Out: io.Discard}, ts.Listener.Addr().String())
+	s, err := newServer(ctx, Options{Labs: labs, Drills: drills(t), Home: home, Out: io.Discard}, ts.Listener.Addr().String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,6 +74,28 @@ func serveLabs(t *testing.T, labs []*lab.Lab) *page {
 	}
 	p.cookie = res.Cookies()[0]
 	return p
+}
+
+// drills are those built into the program.
+func drills(t *testing.T) []*drill.Drill {
+	t.Helper()
+	labs, err := lab.LoadAll(refault.Labs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roles, err := interview.LoadRoles(refault.Interviews, labs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, r := range roles {
+		ids = append(ids, r.ID)
+	}
+	list, err := drill.LoadAll(refault.Drills, ids)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return list
 }
 
 // request is what the page of refault ui would send.

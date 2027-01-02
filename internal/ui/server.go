@@ -1,4 +1,4 @@
-// Package ui is `refault ui`: the whole of a lab on one page, served to the
+// Package ui is `refault ui`: a lab or a drill on one page, served to the
 // learner's own browser.
 package ui
 
@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/st-mich43l/apexvoid-refault/internal/drill"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 	"github.com/st-mich43l/apexvoid-refault/internal/runner"
 )
@@ -28,6 +29,7 @@ var dist embed.FS
 
 type Options struct {
 	Labs   []*lab.Lab
+	Drills []*drill.Drill
 	Home   string
 	Out    io.Writer
 	NoOpen bool // Print the address instead of opening the browser.
@@ -37,10 +39,11 @@ type Options struct {
 }
 
 type Server struct {
-	labs  []*lab.Lab
-	home  string
-	guard *guard
-	ctx   context.Context // Ends when the server stops.
+	labs   []*lab.Lab
+	drills *drill.Runner
+	home   string
+	guard  *guard
+	ctx    context.Context // Ends when the server stops.
 
 	out io.Writer
 
@@ -48,9 +51,10 @@ type Server struct {
 	terminals terminals
 	shells    sync.WaitGroup
 
-	mu    sync.Mutex
-	last  map[string]*checked // The last check of each lab, while the server runs.
-	saved sync.Mutex          // One save of a file at a time.
+	mu        sync.Mutex
+	last      map[string]*checked      // The last check of each lab, while the server runs.
+	lastDrill map[string]*drillChecked // The same of each drill.
+	saved     sync.Mutex               // One save of a file at a time.
 }
 
 func newServer(ctx context.Context, o Options, host string) (*Server, error) {
@@ -58,7 +62,8 @@ func newServer(ctx context.Context, o Options, host string) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Server{labs: o.Labs, home: o.Home, out: o.Out, guard: g, ctx: ctx, last: map[string]*checked{}}, nil
+	return &Server{labs: o.Labs, drills: &drill.Runner{Drills: o.Drills, Home: o.Home}, home: o.Home, out: o.Out, guard: g, ctx: ctx,
+		last: map[string]*checked{}, lastDrill: map[string]*drillChecked{}}, nil
 }
 
 func (s *Server) runner(out io.Writer) *runner.Runner {

@@ -48,6 +48,7 @@ type Docker struct {
 //	nocreate "create" fails
 //	box      what an attached "start" of a drill's container prints
 //	boxexit  the exit status of that container (default 0)
+//	boxslow  how long it runs first, as a Go duration
 //
 // "system dial-stdio" is a small Docker Engine whose shells echo what is typed.
 func Install(t testing.TB) *Docker {
@@ -133,6 +134,10 @@ func play(dir string, args []string) int {
 			return 1
 		}
 	case strings.HasPrefix(line, " start --attach "):
+		if value, ok := read("boxslow"); ok {
+			wait, _ := time.ParseDuration(value)
+			time.Sleep(wait)
+		}
 		output, _ := read("box")
 		fmt.Print(output)
 		value, _ := read("boxexit")

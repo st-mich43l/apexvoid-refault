@@ -4,6 +4,7 @@ package cli
 // not in files.
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -148,7 +149,7 @@ func (a *App) drillShow(r *drill.Runner, d *drill.Drill) error {
 		}
 		fmt.Fprintf(a.Out, "%s %-26s %s  %s%s\n", box, c.ID, points(c.Cost), c.Text, needs)
 		if on {
-			fmt.Fprintf(a.Out, "      You said it gives up: %s\n", choice.Because)
+			fmt.Fprintf(a.Out, "      You said it gives up: %s\n", cmp.Or(choice.Because, "(not said yet)"))
 		}
 	}
 	fmt.Fprint(a.Out, "\nThis is a simplified model. `refault drill rules` lists its rules.\n")
