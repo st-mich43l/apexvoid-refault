@@ -41,6 +41,9 @@ Work on a lab
   check                Replay the failure and test your fix
   solution [--yes]     Compare your files with the reference fix
 
+Practise one skill
+  drill                Short exercises; "refault drill help" shows its commands
+
 Practise an interview
   interview            Start one; "refault interview help" shows its commands
 
@@ -110,6 +113,8 @@ func (a *App) Run(ctx context.Context, args []string) error {
 		return a.start(ctx, rest)
 	case "interview": // Separate from the learner's labs and their progress.
 		return a.interview(ctx, rest)
+	case "drill": // Separate from the labs too.
+		return a.drill(ctx, rest)
 	case "verify-drill": // For CI, as verify-lab is.
 		return a.verifyDrill(ctx, rest)
 	case "ui":
@@ -153,8 +158,10 @@ func (a *App) find(id string) (*lab.Lab, error) {
 }
 
 // progress says where the learner is with a lab.
-func (a *App) progress(id string) string {
-	p := a.state.Labs[id]
+func (a *App) progress(id string) string { return describe(a.state.Labs[id]) }
+
+// describe says where a learner is with a lab or a drill.
+func describe(p *state.Progress) string {
 	switch {
 	case p == nil:
 		return "not started"

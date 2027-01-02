@@ -18,6 +18,9 @@ Work on a lab
   check                Replay the failure and test your fix
   solution [--yes]     Compare your files with the reference fix
 
+Practise one skill
+  drill                Short exercises; "refault drill help" shows its commands
+
 Practise an interview
   interview            Start one; "refault interview help" shows its commands
 
