@@ -28,7 +28,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - `refault ui` (Milestone 1): every lab in the browser, served on the learner's own computer, with terminals, an editor, logs, checks and the comparison. Its screens are built from `web/ui` into `internal/ui/dist`, and CI fails when the two differ. Not yet tried with Docker on macOS or Windows.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
-- `internal/drill`: drills, their files and how they are marked. `drills/<id>/` holds each one. Two code drills so far (Milestone 8, part one); only the command line has them.
+- `internal/drill`: drills, their files and how they are marked. `drills/<id>/` holds each one. Two code drills and two testing drills so far (Milestone 8, parts one and two); only the command line has them.
 - `cmd/refault-jobs`: the maintainer's collector of job ads, with its rules in `jobs/` and `internal/jobs/`. The learner's command does not contain it. It is the first step towards measuring which skills employers ask for; see `docs/jobs.md`.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and every lab can be investigated there from evidence recorded in the running broken lab.
 
@@ -333,7 +333,7 @@ A drill is an exercise of 15 to 40 minutes about one skill. A lab is a whole inc
 ### Parts
 
 1. The engine and code drills, on the command line. **Done.**
-2. Testing drills.
+2. Testing drills. **Done.**
 3. Architecture drills: first the model, its evaluator of at most ten rules and the commands, then the website.
 4. Code and testing drills in `refault ui`.
 5. Content: six drills of each kind, two Entry, two Mid and two Senior.
@@ -342,14 +342,23 @@ A drill is an exercise of 15 to 40 minutes about one skill. A lab is a whole inc
 
 ```text
 drills/<id>/
-  drill.json      Title, level, roles, cases, hints, reasons and wrong solutions
-  TASK.md         What the program must do
-  _files/start/   The learner's files, with the example tests
+  drill.json      Title, level, roles, hints, reasons, and what proves the drill
+  TASK.md         What the program does or must do
+  _files/start/   What the learner is given: the program and the tests
+
+  A code drill adds:
   _files/checks/  The tests that run only in a check
   _files/solution/, second/, wrong/<name>/
+
+  A testing drill adds:
+  _files/correct/<name>/  The same program written differently
+  _files/broken/<name>/   The program with one fault
+  _files/solution/, second/, weak/   Sets of tests
 ```
 
-The underscore keeps Go's tools away from the drill's code. `refault verify-drill <id>` proves that the starting files fail, both solutions pass five times in a row, and each wrong one passes the examples and is refused by the case it names.
+The underscore keeps Go's tools away from the drill's code. `refault verify-drill <id>` proves, for a code drill, that the starting files fail, both solutions pass five times in a row, and each wrong one passes the examples and is refused by the case it names. For a testing drill it proves that the starting tests do not pass, that both full sets of tests pass every correct version and find every fault five times in a row, that the tests named in `drill.json` find each one, and that the weak set misses at least one.
+
+A test finds a fault when it runs to its end and fails. A test that raises or panics counts; one that runs out of its 5 seconds, ends the test program or does not build does not.
 
 ---
 

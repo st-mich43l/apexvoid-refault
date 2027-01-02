@@ -22,6 +22,10 @@ const (
 	Failed   Status = "failed"
 	TimedOut Status = "timed out"
 	NotRun   Status = "not run"
+	Skipped  Status = "skipped"
+	// Crashed is a test whose program ended before the test could report: it is
+	// no pass, and no finding of its own either.
+	Crashed Status = "crashed"
 )
 
 // StoppedByMemory joins the limits of docker.Box: the program used all its memory.
@@ -41,6 +45,8 @@ type Result struct {
 	Build   string
 	Stopped string // The limit that ended the check early, or empty.
 	Passed  bool
+	// Testing is what came of a testing drill, which has no Cases of its own.
+	Testing *TestingResult
 }
 
 // Limit says in words which limit ended a check.
@@ -75,16 +81,27 @@ func Clean(s string) string {
 
 const marker = "@refault "
 
-// read turns the output of a box into a result. An error means that the check
-// did not work, which is never the learner's answer being wrong.
-func read(cases []Case, ran docker.Ran) (Result, error) {
+// transcript is what one run of the tests printed, read.
+type transcript struct {
+	build   string // The compiler's words, when the program does not build.
+	stopped string // The limit that ended the run, or empty.
+	names   []string
+	status  map[string]Status
+	message map[string]string
+	running string // The test that had not ended when the run did.
+	crashed bool   // The test program ended before all its tests did.
+	clean   bool   // The run ended well.
+}
+
+// parse reads the output of a box. An error means that the check did not work,
+// which is never the learner's answer being wrong. positions keeps the file and
+// line of a failure, which matters when the learner wrote the test.
+func parse(ran docker.Ran, positions bool) (transcript, error) {
 	var (
-		result                       = Result{Stopped: ran.Stopped}
+		t                            = transcript{stopped: ran.Stopped, status: map[string]Status{}, message: map[string]string{}}
 		built, tested, done, broken  bool
 		before, block, brokenMessage []string
-		running                      string
-		statuses                     = map[string]Status{}
-		messages                     = map[string]string{}
+		at                           string
 	)
 	output := Clean(string(ran.Output))
 	for _, line := range strings.Split(output, "\n") {
@@ -97,20 +114,25 @@ func read(cases []Case, ran docker.Ran) (Result, error) {
 			tested = true
 		case marked && word == "done":
 			done = true
+		case marked && word == "crashed":
+			t.crashed = true
 		case marked && len(fields) == 2 && fields[0] == "case":
-			running, block = fields[1], nil
-		case marked && len(fields) == 3 && fields[0] == "end" && fields[1] == running:
+			t.running, block, at = fields[1], nil, ""
+		case marked && len(fields) == 2 && fields[0] == "at":
+			at = fields[1]
+		case marked && len(fields) == 3 && fields[0] == "end" && fields[1] == t.running:
 			code, err := strconv.Atoi(fields[2])
-			status, message := judge(running, code, err, block)
-			if old, ok := statuses[running]; !ok || old == Passed {
-				statuses[running], messages[running] = status, message
+			status, message := judge(t.running, code, err, block, positions)
+			if positions && at != "" && status == Failed {
+				message += "\nat " + at
 			}
-			running = ""
+			t.note(t.running, status, message)
+			t.running = ""
 		case marked && word == "broken":
 			broken, block = true, nil
 		case marked && word == "end-broken":
 			brokenMessage, broken = append(brokenMessage, block...), false
-		case running != "" || broken:
+		case t.running != "" || broken:
 			block = append(block, line)
 		case built && !tested:
 			before = append(before, line)
@@ -118,30 +140,68 @@ func read(cases []Case, ran docker.Ran) (Result, error) {
 	}
 
 	if ran.Stopped == "" && ran.Exit == 137 {
-		result.Stopped = StoppedByMemory
+		t.stopped = StoppedByMemory
 	}
 	switch {
 	case !built: // Whatever ended it, the program never had its turn.
-		return result, fmt.Errorf("the check could not run (exit status %d):\n%s", ran.Exit, tail(output))
-	case built && !tested && result.Stopped == "":
+		return t, fmt.Errorf("the check could not run (exit status %d):\n%s", ran.Exit, tail(output))
+	case built && !tested && t.stopped == "":
 		if ran.Exit != 3 {
-			return result, fmt.Errorf("the check did not finish (exit status %d):\n%s", ran.Exit, tail(output))
+			return t, fmt.Errorf("the check did not finish (exit status %d):\n%s", ran.Exit, tail(output))
 		}
-		result.Build = compilerSaid(before)
-		return result, nil
-	case tested && !done && result.Stopped == "":
-		return result, fmt.Errorf("the check did not finish (exit status %d):\n%s", ran.Exit, tail(output))
+		t.build = compilerSaid(before)
+		return t, nil
+	case tested && !done && !t.crashed && t.stopped == "":
+		return t, fmt.Errorf("the check did not finish (exit status %d):\n%s", ran.Exit, tail(output))
 	case len(brokenMessage) > 0:
-		result.Build = compilerSaid(brokenMessage)
-		return result, nil
+		t.build = compilerSaid(brokenMessage)
+		return t, nil
 	}
+	t.clean = t.stopped == "" && ran.Exit == 0
+	return t, nil
+}
 
-	result.Passed = result.Stopped == "" && ran.Exit == 0
+// rank orders what several reports of one name say: a failure outweighs a pass,
+// and a pass outweighs a skip.
+func rank(s Status) int {
+	switch s {
+	case Skipped:
+		return 0
+	case Passed:
+		return 1
+	}
+	return 2
+}
+
+func (t *transcript) note(name string, status Status, message string) {
+	old, seen := t.status[name]
+	if !seen {
+		t.names = append(t.names, name)
+	}
+	if !seen || rank(status) > rank(old) {
+		t.status[name], t.message[name] = status, message
+	}
+}
+
+// read turns the output of a box into the result of a code drill.
+func read(cases []Case, ran docker.Ran) (Result, error) {
+	t, err := parse(ran, false)
+	result := Result{Stopped: t.stopped, Build: t.build}
+	if err == nil && t.crashed && t.stopped == "" {
+		// A program under test that ends the process leaves nothing to mark.
+		err = fmt.Errorf("the check did not finish (exit status %d):\n%s", ran.Exit, tail(Clean(string(ran.Output))))
+	}
+	if err != nil || t.build != "" {
+		return result, err
+	}
+	result.Passed = t.clean
 	for _, c := range cases {
-		status, ok := statuses[c.ID]
-		message := messages[c.ID]
+		status, ok := t.status[c.ID]
+		message := t.message[c.ID]
 		switch {
-		case !ok && c.ID == running:
+		case status == Crashed:
+			status = Failed // Here the tests are the drill's, so the program is at fault.
+		case !ok && c.ID == t.running:
 			status, message = TimedOut, "was still running when the check stopped"
 		case !ok:
 			status, message = NotRun, "did not run: the program or the check stopped before it"
@@ -152,21 +212,27 @@ func read(cases []Case, ran docker.Ran) (Result, error) {
 	return result, nil
 }
 
-// judge decides one case from its block. It passes only when the test program
+// judge decides one test from its block. It passes only when the test program
 // ended well and said so: a program that ends the process early has not passed.
-func judge(name string, code int, err error, block []string) (Status, string) {
+func judge(name string, code int, err error, block []string, positions bool) (Status, string) {
 	text := strings.Join(block, "\n")
+	reported := func(outcome string) bool {
+		line := "--- " + outcome + ": " + name
+		return slices.ContainsFunc(block, func(l string) bool { return l == line || strings.HasPrefix(l, line+" ") })
+	}
 	switch {
-	case err == nil && code == 0 && slices.ContainsFunc(block, func(l string) bool {
-		return l == "--- PASS: "+name || strings.HasPrefix(l, "--- PASS: "+name+" ")
-	}):
+	case err == nil && code == 0 && reported("PASS"):
 		return Passed, ""
+	case err == nil && code == 0 && reported("SKIP"):
+		return Skipped, "was skipped"
 	case strings.Contains(text, "test timed out after") || strings.Contains(text, "did not finish within"):
 		return TimedOut, "did not finish within 5 seconds"
 	case code == 137:
-		return Failed, "the program was ended, most likely for using too much memory"
+		return Crashed, "the program was ended, most likely for using too much memory"
+	case reported("FAIL"):
+		return Failed, explain(block, positions)
 	}
-	return Failed, explain(block)
+	return Crashed, explain(block, positions)
 }
 
 const (
@@ -180,9 +246,10 @@ var (
 	accessHeader = regexp.MustCompile(`^(Previous )?([Aa]tomic )?([Rr]ead|[Ww]rite) at 0x`)
 )
 
-// raceBetween names the two places of a data race in the program: the first line
-// of each access, and not where the goroutines were started.
-func raceBetween(block []string) string {
+// raceBetween names the two places of a data race: the first line of each
+// access, and not where the goroutines were started. Lines of tests are named
+// only when the learner wrote them.
+func raceBetween(block []string, tests bool) string {
 	var places []string
 	access := false
 	for _, line := range block {
@@ -190,7 +257,7 @@ func raceBetween(block []string) string {
 			access = true
 			continue
 		}
-		if m := sourceLine.FindStringSubmatch(line); access && m != nil && !strings.Contains(m[1], "_test.go") {
+		if m := sourceLine.FindStringSubmatch(line); access && m != nil && (tests || !strings.Contains(m[1], "_test.go")) {
 			access = false
 			if !slices.Contains(places, m[1]) && len(places) < 2 {
 				places = append(places, m[1])
@@ -220,9 +287,9 @@ func said(block []string) []string {
 }
 
 // explain picks from a failed case what says how the program behaved.
-func explain(block []string) string {
+func explain(block []string, positions bool) string {
 	if slices.Contains(block, "WARNING: DATA RACE") {
-		return shorten(append([]string{raceBetween(block)}, said(block)...))
+		return shorten(append([]string{raceBetween(block, positions)}, said(block)...))
 	}
 
 	var lines []string
@@ -234,10 +301,14 @@ func explain(block []string) string {
 		}
 		trimmed := strings.TrimSpace(line)
 		if trimmed == "" || trimmed == "FAIL" || trimmed == "PASS" || strings.HasPrefix(trimmed, "=== ") ||
-			strings.HasPrefix(trimmed, "--- FAIL") || strings.HasPrefix(trimmed, "--- PASS") {
+			strings.HasPrefix(trimmed, "--- FAIL") || strings.HasPrefix(trimmed, "--- PASS") ||
+			strings.HasPrefix(trimmed, "--- SKIP") {
 			continue
 		}
-		lines = append(lines, testPosition.ReplaceAllString(line, "$1"))
+		if !positions {
+			line = testPosition.ReplaceAllString(line, "$1")
+		}
+		lines = append(lines, line)
 	}
 	// What the program printed on the way comes before the test's own words.
 	if at := slices.IndexFunc(lines, func(l string) bool { return strings.HasPrefix(strings.TrimSpace(l), "input:") }); at > 0 {

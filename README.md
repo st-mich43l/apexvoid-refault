@@ -82,28 +82,37 @@ python3 scripts/record-case.py backups-that-never-ran
 
 ## 🧩 Drills
 
-A drill is a short exercise about one skill: 15 to 40 minutes, with no incident around it. You write or repair a small program, and tests decide. Your code runs in a container on your own computer, with no network, and never in the `refault` program itself.
+A drill is a short exercise about one skill: 15 to 40 minutes, with no incident around it. What you write runs in a container on your own computer, with no network, and never in the `refault` program itself.
+
+| Kind | You get | You do | What decides |
+| --- | --- | --- | --- |
+| `code` | A small program, what it must do, and example tests | Write or repair the program | More tests, run against it |
+| `testing` | A program that works, and what it does | Write its tests | They pass on correct versions and fail on broken ones |
 
 ```bash
 refault drill list                       # the drills and your results
 refault drill start labels-lost-to-a-hiccup
-refault drill check                      # your code against the tests
+refault drill check                      # marks what you wrote
 ```
 
 | Command | What it does |
 | --- | --- |
 | `refault drill list [--kind <kind>] [--role <role>]` | Shows the drills |
 | `refault drill start <drill>` | Writes the files to `~/.refault/drills/<drill>` and prints the task |
-| `refault drill check [<drill>]` | Runs the example tests and more, and says for each what went in and what came out |
+| `refault drill check [<drill>]` | Marks what you wrote |
 | `refault drill hint [<drill>]` | Shows the next hint |
-| `refault drill solution [<drill>]` | Compares your files with one way to do it. Before a pass it asks first and records it |
+| `refault drill solution [<drill>]` | Compares your files with one way to do it, and in a testing drill shows each broken version. Before a pass it asks first and records it |
 | `refault drill reset [<drill>]` | Back to the starting files |
 
 Without a name, a command works on the last drill you started. Results are recorded as for labs, and a drill never touches the lab you are working on.
 
-The first `start` of each language builds its image, which needs the network once: about 70 MB for Python and 660 MB for Go. You do not need Python or Go for this. A check has no network, reads a copy of your source files only, and stops after 60 seconds or 1 MB of output.
+In a code drill a check says, for each case that fails, what went in, what was expected and what happened.
 
-There are two drills so far, both about writing code. Testing and architecture drills are [planned](docs/ROADMAP.md#milestone-8-drills).
+In a testing drill a check runs your tests on versions of the program that do what the description says, written differently, and then on versions with one fault each. A test that reaches into private details fails the first. For each fault your tests miss, it names the part of the description that the fault breaks, not the change.
+
+The first `start` of each language builds its image, which needs the network once: about 70 MB for Python and 660 MB for Go. You do not need Python or Go for this. A check has no network, reads a copy of your source files only, and stops after 60 seconds or 1 MB of output. A testing drill's check takes about 8 seconds, because your tests run 11 times.
+
+There are four drills so far, two of each kind, in Python and Go. Architecture drills are [planned](docs/ROADMAP.md#milestone-8-drills).
 
 ## 🎤 Practise an interview
 

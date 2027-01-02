@@ -17,15 +17,16 @@ import (
 	"github.com/st-mich43l/apexvoid-refault/internal/state"
 )
 
-const drillUsage = `Drills are exercises of 15 to 40 minutes, each about one skill. Your code runs
-in a container on this computer.
+const drillUsage = `Drills are exercises of 15 to 40 minutes, each about one skill. What you write
+runs in a container on this computer. In a "code" drill you write the program;
+in a "testing" drill you write the tests for one that is given.
 
 Usage: refault drill <command>
 
   list [--kind <kind>] [--role <role>]
                         Show the drills and your results
   start <drill>         Write a drill's files to a folder of its own
-  check [<drill>]       Run the tests against your code
+  check [<drill>]       Mark what you wrote
   hint [<drill>]        Show the next hint
   solution [<drill>] [--yes]
                         Compare your files with one way to do it
@@ -136,8 +137,12 @@ func (a *App) drillStart(ctx context.Context, r *drill.Runner, d *drill.Drill, _
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(a.Out, "# %s\n\n%s\nYour files: %s\nChange: %s\nThen run `refault drill check`.\n",
-		d.Title, task, r.Workspace(d.ID), strings.Join(d.Edit, ", "))
+	what := "Change"
+	if d.Kind == drill.KindTesting {
+		what = "Write your tests in"
+	}
+	fmt.Fprintf(a.Out, "# %s\n\n%s\nYour files: %s\n%s: %s\nThen run `refault drill check`.\n",
+		d.Title, task, r.Workspace(d.ID), what, strings.Join(d.Edit, ", "))
 	return nil
 }
 
@@ -151,6 +156,9 @@ func (a *App) drillCheck(ctx context.Context, r *drill.Runner, d *drill.Drill, _
 	ctx, done := closing(ctx)
 	defer done()
 	fmt.Fprintf(a.Out, "Checking %s...\n", d.ID)
+	if d.Kind == drill.KindTesting {
+		fmt.Fprintf(a.Out, "Your tests run on the correct versions, then on each of %d broken ones.\n", len(d.Broken))
+	}
 	result, progress, err := r.Check(ctx, d)
 	switch {
 	case errors.Is(err, drill.ErrNoImage):
@@ -174,6 +182,9 @@ func (a *App) started(r *drill.Runner, d *drill.Drill) error {
 // drillResult prints a check. The messages come from the learner's program, and
 // the drill package has made them safe to print.
 func (a *App) drillResult(result drill.Result, progress *state.Progress) error {
+	if result.Testing != nil {
+		return a.testingResult(result, progress)
+	}
 	if result.Build != "" {
 		fmt.Fprintf(a.Out, "\nYour program does not build:\n%s\n", indent(result.Build))
 		return ErrChecksFailed
@@ -214,6 +225,70 @@ func (a *App) drillResult(result drill.Result, progress *state.Progress) error {
 	return nil
 }
 
+// testingResult prints the marking of the learner's tests. It says which part of
+// the description a missed fault breaks, and not what was changed.
+func (a *App) testingResult(result drill.Result, progress *state.Progress) error {
+	t := result.Testing
+	if len(t.Changed) > 0 {
+		fmt.Fprintf(a.Out, "\nYou changed %s. A check uses its own copy of the program, so the change had no effect.\n",
+			strings.Join(t.Changed, ", "))
+	}
+	failed := func(text string) error {
+		fmt.Fprint(a.Out, "\n"+text)
+		return ErrChecksFailed
+	}
+	switch {
+	case result.Build != "":
+		what := "Your tests do not build against a version that follows the description:"
+		if t.Own {
+			what = "Your tests do not build:"
+		}
+		return failed(what + "\n" + indent(result.Build) + "\n")
+	case t.None != "":
+		return failed(t.None + "\n")
+	case len(t.Unstable) > 0:
+		return failed("Your tests give different results on the same code, so they cannot be marked:\n" +
+			indent(strings.Join(t.Unstable, "\n")) + "\n")
+	case len(t.Rejected) > 0:
+		where := "It is not the code in your folder, and it does what the description says."
+		if t.Own {
+			where = "It is the code in your folder."
+		}
+		fmt.Fprintf(a.Out, "\nYour tests reject a version that follows the description.\n%s\n\n", where)
+		for _, c := range t.Rejected {
+			fmt.Fprintf(a.Out, "FAIL  %s\n%s\n", c.Title, indent(c.Message))
+		}
+		return ErrChecksFailed
+	}
+	if limit := result.Limit(); limit != "" {
+		return failed(strings.Replace(limit, "your program", "your tests", 1) + "\n")
+	}
+	passing := "tests pass"
+	if t.Tests == 1 {
+		passing = "test passes"
+	}
+	fmt.Fprintf(a.Out, "\n%d %s the correct versions.\nYour tests caught %d of %d broken versions.\n",
+		t.Tests, passing, t.Caught(), len(t.Broken))
+	if !result.Passed {
+		fmt.Fprint(a.Out, "\nNot caught, by the part of the description each one breaks:\n")
+		for _, b := range t.Broken {
+			if !b.Caught {
+				note := ""
+				if b.Note != "" {
+					note = " (" + b.Note + ")"
+				}
+				fmt.Fprintf(a.Out, "  - %s%s\n", b.Area, note)
+			}
+		}
+		return ErrChecksFailed
+	}
+	if progress.Outcome != "" {
+		fmt.Fprintf(a.Out, "Result: %s\n", progress.Outcome)
+	}
+	fmt.Fprintln(a.Out, "`refault drill solution` shows each broken version, why it matters, and one set of tests.")
+	return nil
+}
+
 func indent(text string) string { return "      " + strings.ReplaceAll(text, "\n", "\n      ") }
 
 func (a *App) drillHint(_ context.Context, r *drill.Runner, d *drill.Drill, _ bool) error {
@@ -242,8 +317,22 @@ func (a *App) drillSolution(_ context.Context, r *drill.Runner, d *drill.Drill, 
 	if err != nil {
 		return err
 	}
+	var versions []drill.Version
+	if d.Kind == drill.KindTesting {
+		if versions, err = d.BrokenVersions(); err != nil {
+			return err
+		}
+	}
+	for _, v := range versions {
+		fmt.Fprintf(a.Out, "\n== Broken: %s\n%s\n\n%s", v.Area, v.Why,
+			diff.Unified("correct/"+v.File, "broken/"+v.File, v.Correct, v.Broken))
+	}
 	if passed {
-		fmt.Fprintln(a.Out, "Your code passed. The reference is one other way to do it.")
+		what := "code"
+		if d.Kind == drill.KindTesting {
+			what = "tests"
+		}
+		fmt.Fprintf(a.Out, "\nYour %s passed. The reference is one other way to do it.\n", what)
 	}
 	for _, f := range files {
 		fmt.Fprintf(a.Out, "\n== %s\n%s\n\n", f.Name, f.Why)

@@ -6,6 +6,10 @@ timeout -s KILL 75 python /opt/refault/build.py || exit $?
 echo "@refault test"
 PYTHONPATH=/opt/refault:/work timeout -s KILL 75 python -m pytest -q -s -p no:cacheprovider -p refault_report /work 2>&1
 status=$?
-[ "$status" -le 2 ] || exit "$status"
-printf '\n@refault done\n'
+# 5: pytest found no test, which a testing drill tells the learner. Any other
+# status above 2 means that the tests ended the test program.
+case "$status" in
+0 | 1 | 2 | 5) printf '\n@refault done\n' ;;
+*) printf '\n@refault crashed\n' ;;
+esac
 exit "$status"

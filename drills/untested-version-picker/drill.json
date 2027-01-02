@@ -1,0 +1,85 @@
+{
+  "id": "untested-version-picker",
+  "kind": "testing",
+  "language": "go",
+  "title": "Nothing tests which version gets released",
+  "summary": "A release job asks a function for the newest version and deploys it. Write the tests that would notice a wrong answer.",
+  "level": "Entry",
+  "minutes": 20,
+  "roles": [
+    "devops",
+    "platform"
+  ],
+  "edit": [
+    "release_test.go"
+  ],
+  "hints": [
+    "Go through the description line by line and give each line two tags that it treats differently.",
+    "Numbers with two digits sort differently as text. That is true of more than one number here.",
+    "The source is yours to fake: it can list tags that are not versions, list nothing at all, or fail."
+  ],
+  "solution": [
+    {
+      "file": "release_test.go",
+      "why": "One test for each sentence of the description, with the fewest tags that can tell it apart. The source is a fake, so a repository that cannot be reached is one line."
+    }
+  ],
+  "broken": [
+    {
+      "name": "numbers-as-text",
+      "area": "how the numbers of a version are compared",
+      "why": "As text, 1.9.0 is after 1.10.0, so the job would deploy last month's release.",
+      "fails": [
+        "TestNumbersAreComparedAsNumbers"
+      ]
+    },
+    {
+      "name": "candidate-beats-release",
+      "area": "a candidate and the release it leads to",
+      "why": "The untried candidate is deployed although the finished release exists.",
+      "fails": [
+        "TestAReleaseIsNewerThanItsCandidates"
+      ]
+    },
+    {
+      "name": "candidates-always",
+      "area": "when candidates may be chosen",
+      "why": "A candidate reaches production that nobody asked to try.",
+      "fails": [
+        "TestCandidatesCountOnlyWhenAsked"
+      ]
+    },
+    {
+      "name": "candidates-as-text",
+      "area": "the order of the candidates of one version",
+      "why": "From the tenth candidate on, an older one is deployed and the latest fixes are missing.",
+      "fails": [
+        "TestCandidatesAreOrderedByNumber"
+      ]
+    },
+    {
+      "name": "loose-tags",
+      "area": "which tags are versions",
+      "why": "Any tag that only looks like a version can then be deployed.",
+      "fails": [
+        "TestOtherTagsAreIgnored"
+      ]
+    },
+    {
+      "name": "nothing-is-no-error",
+      "area": "what happens when there is nothing to choose",
+      "why": "The job goes on with an empty version and deploys whatever that means to the next step.",
+      "fails": [
+        "TestNoVersionIsAnError"
+      ]
+    },
+    {
+      "name": "loses-the-listing-error",
+      "area": "what happens when the tags cannot be listed",
+      "why": "An outage reads as a repository without releases, and the cause is lost.",
+      "fails": [
+        "TestAListingErrorIsReturned"
+      ]
+    }
+  ]
+}

@@ -25,7 +25,7 @@ import (
 const KindCode = "code"
 
 // Kinds are the kinds of drill there are.
-var Kinds = []string{KindCode}
+var Kinds = []string{KindCode, KindTesting}
 
 type Language struct {
 	ID, Name  string
@@ -78,7 +78,8 @@ type Drill struct {
 	Cases    []Case       `json:"cases"`
 	Hints    []string     `json:"hints"`
 	Solution []lab.Change `json:"solution"`
-	Wrong    []Wrong      `json:"wrong"`
+	Wrong    []Wrong      `json:"wrong,omitempty"`  // Code drills.
+	Broken   []Broken     `json:"broken,omitempty"` // Testing drills.
 
 	files fs.FS
 }
@@ -141,8 +142,8 @@ func (d *Drill) validate(dir string, roles []string) error {
 		return fmt.Errorf("a drill takes 15 to 40 minutes, not %d", d.Minutes)
 	case len(d.Hints) == 0:
 		return errors.New("at least one hint is required")
-	case len(d.Wrong) == 0:
-		return errors.New("name at least one wrong solution that looks right")
+	case len(d.Edit) == 0:
+		return errors.New("name the files the learner changes")
 	}
 	for i, role := range d.Roles {
 		if !slices.Contains(roles, role) || slices.Contains(d.Roles[:i], role) {
@@ -156,6 +157,19 @@ func (d *Drill) validate(dir string, roles []string) error {
 	if err != nil {
 		return err
 	}
+	if d.Kind == KindTesting {
+		return d.validateTesting(language, start)
+	}
+	return d.validateCode(language, start)
+}
+
+func (d *Drill) validateCode(language Language, start map[string][]byte) error {
+	switch {
+	case len(d.Broken) > 0:
+		return errors.New("a code drill has no \"broken\" versions")
+	case len(d.Wrong) == 0:
+		return errors.New("name at least one wrong solution that looks right")
+	}
 	checks, err := d.folder("checks")
 	if err != nil {
 		return err
@@ -164,9 +178,6 @@ func (d *Drill) validate(dir string, roles []string) error {
 		if !language.isTest(path.Base(name)) {
 			return fmt.Errorf("checks/%s is not a test file", name)
 		}
-	}
-	if len(d.Edit) == 0 {
-		return errors.New("name the files the learner changes")
 	}
 	for _, name := range d.Edit {
 		if _, ok := start[name]; !ok || language.isTest(path.Base(name)) {
@@ -279,16 +290,21 @@ func (d *Drill) folder(name string) (map[string][]byte, error) {
 	return files, err
 }
 
-// overlay reads the files of a solution, which replace those of start/.
+// overlay reads the files of a folder that replace those of start/: a program,
+// except that what a learner of a testing drill writes is tests.
 func (d *Drill) overlay(name string) (map[string][]byte, error) {
 	files, err := d.folder(name)
 	if err != nil {
 		return nil, err
 	}
 	language := languages[d.Language]
+	tests := d.Kind == KindTesting && !strings.HasPrefix(name, "correct/") && !strings.HasPrefix(name, "broken/")
 	for file := range files {
-		if path.Ext(file) != language.extension || language.isTest(path.Base(file)) {
+		switch {
+		case path.Ext(file) != language.extension || !tests && language.isTest(path.Base(file)):
 			return nil, fmt.Errorf("_files/%s/%s is not a source file of the program", name, file)
+		case tests && !language.isTest(path.Base(file)):
+			return nil, fmt.Errorf("_files/%s/%s is not a test file", name, file)
 		}
 	}
 	return files, nil

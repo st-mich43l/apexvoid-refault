@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -64,8 +65,9 @@ func (d *Drill) Unpack(dir string) error {
 // skipped are folders that hold nothing of the learner's program.
 var skipped = []string{"__pycache__", "venv", "node_modules", "vendor"}
 
-// learnerFiles reads the source files of the learner's program: not their tests,
-// because a check brings its own, and never through a link.
+// learnerFiles reads the source files of the learner's folder, never through a
+// link. The tests of a code drill are left out: a check brings its own. Those of
+// a testing drill are the learner's work.
 func (d *Drill) learnerFiles(dir string) (map[string][]byte, error) {
 	language := languages[d.Language]
 	root, err := os.OpenRoot(dir)
@@ -85,7 +87,8 @@ func (d *Drill) learnerFiles(dir string) (map[string][]byte, error) {
 			}
 			return nil
 		}
-		if path.Ext(base) != language.extension || language.isTest(base) || strings.HasPrefix(base, ".") {
+		if path.Ext(base) != language.extension || strings.HasPrefix(base, ".") ||
+			d.Kind != KindTesting && language.isTest(base) {
 			return nil
 		}
 		if !entry.Type().IsRegular() {
@@ -109,17 +112,17 @@ func (d *Drill) learnerFiles(dir string) (map[string][]byte, error) {
 	return files, err
 }
 
-// assemble writes what a check mounts: the program, then the tests, which win
-// over a file of the same name.
-func (d *Drill) assemble(dir string, program map[string][]byte) error {
+// withTests adds the tests of a code drill to a program. They win over a file of
+// the same name.
+func (d *Drill) withTests(program map[string][]byte) (map[string][]byte, error) {
 	language := languages[d.Language]
 	start, err := d.folder("start")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	checks, err := d.folder("checks")
 	if err != nil {
-		return err
+		return nil, err
 	}
 	files := map[string][]byte{}
 	for name, content := range program {
@@ -133,6 +136,12 @@ func (d *Drill) assemble(dir string, program map[string][]byte) error {
 	for name, content := range checks {
 		files[name] = content
 	}
+	return files, nil
+}
+
+// assemble writes what a check mounts.
+func (d *Drill) assemble(dir string, program map[string][]byte) error {
+	files := maps.Clone(program)
 	if d.Language == "go" {
 		files["go.mod"] = []byte(goMod)
 	}

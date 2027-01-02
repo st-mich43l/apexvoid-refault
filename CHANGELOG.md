@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Testing drills: the program is given and the learner writes the tests. They
+  must pass on correct versions written differently and fail on versions with
+  one fault each. A test that gives different results on the same code is
+  reported, and a fault found only by a hang or a crash of the test file does
+  not count. The first two: which backups a cleanup job deletes, in Python, and
+  which version a release job picks, in Go.
 - Drills: short exercises about one skill, marked by tests that run in a
   container on the learner's own computer, with no network. `refault drill list`,
   `start`, `check`, `hint`, `solution` and `reset`. A failed case says what went

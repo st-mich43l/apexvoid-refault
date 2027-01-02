@@ -36,9 +36,18 @@ def pytest_runtest_logreport(report):
         crash = getattr(report.longrepr, "reprcrash", None)
         message = crash.message if crash else str(report.longrepr)
         _failures.setdefault(report.nodeid, message.removeprefix("Failed: "))
+        # The line of the test file, which helps whoever wrote the test.
+        lines = getattr(getattr(report.longrepr, "reprtraceback", None), "reprentries", None)
+        where = getattr(lines[0], "reprfileloc", None) if lines else None
+        if where:
+            _places.setdefault(report.nodeid, f"{where.path}:{where.lineno}".removeprefix("/work/"))
+    elif report.skipped:
+        _skipped.add(report.nodeid)
 
 
 _failures = {}
+_places = {}
+_skipped = set()
 
 
 @pytest.hookimpl(wrapper=True)
@@ -46,7 +55,12 @@ def pytest_runtest_protocol(item, nextitem):
     result = yield
     name = item.originalname
     failure = _failures.pop(item.nodeid, None)
-    body = f"--- PASS: {name}" if failure is None else failure
+    if failure is not None:
+        body = f"--- FAIL: {name}\n{failure}"
+        if place := _places.pop(item.nodeid, None):
+            body += f"\n@refault at {place}"
+    else:
+        body = f"--- {'SKIP' if item.nodeid in _skipped else 'PASS'}: {name}"
     _say(f"\n@refault case {name}\n{body}\n@refault end {name} {0 if failure is None else 1}\n")
     return result
 
