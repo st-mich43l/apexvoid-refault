@@ -1,0 +1,90 @@
+{
+  "failsAtStart": [
+    "slow",
+    "outage",
+    "sale"
+  ],
+  "reference": [
+    "booking-queue",
+    "queue-worker",
+    "stop-calling-at-checkout",
+    "acknowledge-after",
+    "order-number",
+    "autoscale"
+  ],
+  "why": "The customer waits only for what must be true before the order is placed: it is saved, and the booking is in a durable queue. A worker books the delivery when the courier can take it, and removes it from the queue only then. Because that means a booking can be sent again, each carries the order number.",
+  "second": [
+    "database-worker",
+    "stop-calling-at-checkout",
+    "acknowledge-after",
+    "order-number",
+    "autoscale"
+  ],
+  "wrong": [
+    {
+      "name": "only-a-time-limit",
+      "why": "Giving up sooner still fails the customer.",
+      "changes": [
+        "time-limit",
+        "autoscale"
+      ],
+      "fails": [
+        "slow",
+        "outage"
+      ]
+    },
+    {
+      "name": "retries",
+      "why": "Trying again holds the customer longer and may book twice.",
+      "changes": [
+        "time-limit",
+        "retry",
+        "autoscale"
+      ],
+      "fails": [
+        "slow"
+      ]
+    },
+    {
+      "name": "in-the-background",
+      "why": "Work that only the process holds is gone when it restarts.",
+      "changes": [
+        "background",
+        "order-number",
+        "autoscale"
+      ],
+      "fails": [
+        "outage",
+        "release"
+      ]
+    },
+    {
+      "name": "done-too-soon",
+      "why": "A booking marked done before it is made is lost with the worker.",
+      "changes": [
+        "booking-queue",
+        "queue-worker",
+        "stop-calling-at-checkout",
+        "order-number",
+        "autoscale"
+      ],
+      "fails": [
+        "worker-dies"
+      ]
+    },
+    {
+      "name": "both-ways",
+      "why": "While checkout still waits for the courier, the queue helps nobody.",
+      "changes": [
+        "booking-queue",
+        "queue-worker",
+        "acknowledge-after",
+        "order-number",
+        "autoscale"
+      ],
+      "fails": [
+        "slow"
+      ]
+    }
+  ]
+}

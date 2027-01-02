@@ -82,12 +82,13 @@ python3 scripts/record-case.py backups-that-never-ran
 
 ## 🧩 Drills
 
-A drill is a short exercise about one skill: 15 to 40 minutes, with no incident around it. What you write runs in a container on your own computer, with no network, and never in the `refault` program itself.
+A drill is a short exercise about one skill: 15 to 40 minutes, with no incident around it. In a code or testing drill what you write runs in a container on your own computer, with no network, and never in the `refault` program itself. An architecture drill runs nothing and needs no Docker.
 
 | Kind | You get | You do | What decides |
 | --- | --- | --- | --- |
 | `code` | A small program, what it must do, and example tests | Write or repair the program | More tests, run against it |
 | `testing` | A program that works, and what it does | Write its tests | They pass on correct versions and fail on broken ones |
+| `architecture` | A system design with faults, its requirements and a budget | Correct the design | Fixed scenarios, such as losing a zone, on a model of it |
 
 ```bash
 refault drill list                       # the drills and your results
@@ -99,20 +100,35 @@ refault drill check                      # marks what you wrote
 | --- | --- |
 | `refault drill list [--kind <kind>] [--role <role>]` | Shows the drills |
 | `refault drill start <drill>` | Writes the files to `~/.refault/drills/<drill>` and prints the task |
+| `refault drill show [<drill>]` | An architecture drill: the design as it now is, and the changes you may make |
+| `refault drill change <change> --because "…"` | An architecture drill: makes a change, with your sentence on what it gives up |
+| `refault drill undo <change>` | An architecture drill: takes a change back, and those built on it |
+| `refault drill rules` | The rules architecture drills are marked on |
 | `refault drill check [<drill>]` | Marks what you wrote |
 | `refault drill hint [<drill>]` | Shows the next hint |
-| `refault drill solution [<drill>]` | Compares your files with one way to do it, and in a testing drill shows each broken version. Before a pass it asks first and records it |
+| `refault drill solution [<drill>]` | Compares your files with one way to do it, and in a testing drill shows each broken version. In an architecture drill it sets an example design beside your changes. Before a pass it asks first and records it |
 | `refault drill reset [<drill>]` | Back to the starting files |
 
-Without a name, a command works on the last drill you started. Results are recorded as for labs, and a drill never touches the lab you are working on.
+Without a name, a command works on the last drill you started. `change` and `undo` always work on that one. Results are recorded as for labs, and a drill never touches the lab you are working on.
 
 In a code drill a check says, for each case that fails, what went in, what was expected and what happened.
 
 In a testing drill a check runs your tests on versions of the program that do what the description says, written differently, and then on versions with one fault each. A test that reaches into private details fails the first. For each fault your tests miss, it names the part of the description that the fault breaks, not the change.
 
+An architecture drill is changed from the command line, not in files:
+
+```bash
+refault drill start orders-lost-with-a-data-centre
+refault drill show
+refault drill change database-copy --because "A second database to pay for and look after."
+refault drill check                      # works out each scenario, step by step
+```
+
+Your sentence is kept and shown beside the example at the end. It is not marked. The design is worked out on a [simplified model](internal/drill/model/rules.json) with eight rules, each with a link to documentation; a real system has more to it.
+
 The first `start` of each language builds its image, which needs the network once: about 70 MB for Python and 660 MB for Go. You do not need Python or Go for this. A check has no network, reads a copy of your source files only, and stops after 60 seconds or 1 MB of output. A testing drill's check takes about 8 seconds, because your tests run 11 times.
 
-There are four drills so far, two of each kind, in Python and Go. Architecture drills are [planned](docs/ROADMAP.md#milestone-8-drills).
+There are six drills so far, two of each kind; the code and testing ones are in Python and Go. Architecture drills on the website, and drills in `refault ui`, are [planned](docs/ROADMAP.md#milestone-8-drills).
 
 ## 🎤 Practise an interview
 

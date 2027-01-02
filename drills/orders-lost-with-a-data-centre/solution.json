@@ -1,0 +1,95 @@
+{
+  "failsAtStart": [
+    "zone-a",
+    "release",
+    "sale"
+  ],
+  "reference": [
+    "second-balancer",
+    "spread-service",
+    "autoscale",
+    "database-copy",
+    "third-database-copy",
+    "automatic-failover",
+    "synchronous-replication",
+    "save-before-answering"
+  ],
+  "why": "Nothing that an order depends on exists in one zone only, and no person is needed for another copy to take over. The order is saved, on two copies, before the customer hears that it is accepted. Three database copies let one be lost while a second can still confirm each write. The service adds copies when traffic or a lost zone leaves too few.",
+  "second": [
+    "second-balancer",
+    "spread-service",
+    "more-copies",
+    "database-copy",
+    "third-database-copy",
+    "automatic-failover",
+    "synchronous-replication",
+    "save-before-answering"
+  ],
+  "wrong": [
+    {
+      "name": "no-failover",
+      "why": "A copy that nothing promotes is a backup, not a service.",
+      "changes": [
+        "second-balancer",
+        "spread-service",
+        "autoscale",
+        "database-copy",
+        "third-database-copy",
+        "synchronous-replication",
+        "save-before-answering"
+      ],
+      "fails": [
+        "zone-a"
+      ]
+    },
+    {
+      "name": "asynchronous-copy",
+      "why": "The other copy lacks the orders confirmed in the last moments.",
+      "changes": [
+        "second-balancer",
+        "spread-service",
+        "autoscale",
+        "database-copy",
+        "third-database-copy",
+        "automatic-failover",
+        "save-before-answering"
+      ],
+      "fails": [
+        "zone-a"
+      ]
+    },
+    {
+      "name": "two-copies-only",
+      "why": "With a second copy required for every write, losing it stops all writes.",
+      "changes": [
+        "second-balancer",
+        "spread-service",
+        "autoscale",
+        "database-copy",
+        "automatic-failover",
+        "synchronous-replication",
+        "save-before-answering"
+      ],
+      "fails": [
+        "zone-b"
+      ]
+    },
+    {
+      "name": "no-room",
+      "why": "One copy left cannot carry what two did.",
+      "changes": [
+        "second-balancer",
+        "spread-service",
+        "database-copy",
+        "third-database-copy",
+        "automatic-failover",
+        "synchronous-replication",
+        "save-before-answering"
+      ],
+      "fails": [
+        "zone-a",
+        "sale"
+      ]
+    }
+  ]
+}

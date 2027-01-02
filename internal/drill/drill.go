@@ -1,10 +1,12 @@
-// Package drill holds the drills: short exercises about one skill, each marked
-// by running tests against the learner's code in a container on their own
-// computer. It loads and checks drills, keeps their files and progress, and
-// marks them. It prints nothing.
+// Package drill holds the drills: short exercises about one skill. Code and
+// tests are marked by running tests in a container on the learner's own
+// computer, and a design by working out scenarios on a model of it. The package
+// loads and checks drills, keeps their files and progress, and marks them. It
+// prints nothing.
 //
-// A drill is a folder drills/<id>/ with drill.json, TASK.md and _files/. The
-// underscore keeps the Go tools of this module away from the drill's own code.
+// A drill is a folder drills/<id>/ with drill.json and TASK.md, and then either
+// _files/ or design.json and solution.json. The underscore keeps the Go tools of
+// this module away from the drill's own code.
 package drill
 
 import (
@@ -18,6 +20,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/st-mich43l/apexvoid-refault/internal/drill/model"
 	"github.com/st-mich43l/apexvoid-refault/internal/lab"
 )
 
@@ -25,7 +28,7 @@ import (
 const KindCode = "code"
 
 // Kinds are the kinds of drill there are.
-var Kinds = []string{KindCode, KindTesting}
+var Kinds = []string{KindCode, KindTesting, KindArchitecture}
 
 type Language struct {
 	ID, Name  string
@@ -81,6 +84,10 @@ type Drill struct {
 	Wrong    []Wrong      `json:"wrong,omitempty"`  // Code drills.
 	Broken   []Broken     `json:"broken,omitempty"` // Testing drills.
 
+	// Of an architecture drill, from design.json and solution.json.
+	Design *model.Design `json:"-"`
+	Answer *Answer       `json:"-"`
+
 	files fs.FS
 }
 
@@ -126,14 +133,11 @@ func load(root fs.FS, dir string, roles []string) (*Drill, error) {
 }
 
 func (d *Drill) validate(dir string, roles []string) error {
-	language, known := languages[d.Language]
 	switch {
 	case d.ID != dir || !validID.MatchString(d.ID):
 		return fmt.Errorf("id %q must match the folder name and use a-z, 0-9 and hyphens", d.ID)
 	case !slices.Contains(Kinds, d.Kind):
 		return fmt.Errorf("kind %q must be one of %s", d.Kind, strings.Join(Kinds, ", "))
-	case !known:
-		return fmt.Errorf("language %q must be go or python", d.Language)
 	case d.Title == "" || d.Summary == "":
 		return errors.New("title and summary are required")
 	case !slices.Contains(lab.Levels, d.Level):
@@ -142,8 +146,6 @@ func (d *Drill) validate(dir string, roles []string) error {
 		return fmt.Errorf("a drill takes 15 to 40 minutes, not %d", d.Minutes)
 	case len(d.Hints) == 0:
 		return errors.New("at least one hint is required")
-	case len(d.Edit) == 0:
-		return errors.New("name the files the learner changes")
 	}
 	for i, role := range d.Roles {
 		if !slices.Contains(roles, role) || slices.Contains(d.Roles[:i], role) {
@@ -152,6 +154,16 @@ func (d *Drill) validate(dir string, roles []string) error {
 	}
 	if _, err := fs.Stat(d.files, "TASK.md"); err != nil {
 		return err
+	}
+	if d.Kind == KindArchitecture {
+		return d.validateArchitecture()
+	}
+	language, known := languages[d.Language]
+	switch {
+	case !known:
+		return fmt.Errorf("language %q must be go or python", d.Language)
+	case len(d.Edit) == 0:
+		return errors.New("name the files the learner changes")
 	}
 	start, err := d.folder("start")
 	if err != nil {
