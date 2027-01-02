@@ -33,6 +33,27 @@ const usage = `refault-jobs collects job ads, and keeps them in ~/.refault-jobs.
 // The largest ad taken from a file or the keyboard.
 const largest = 1 << 20
 
+// typedLimit is the length in bytes at which a terminal cuts a typed or pasted
+// line, without a word. Linux keeps 4,095 bytes. macOS keeps about 1,024, which
+// has not been measured here. Both are rounded down, because refusing a line
+// that was whole costs a second try, and saving a cut one loses part of an ad.
+func typedLimit(system string) int {
+	if system == "darwin" {
+		return 1022
+	}
+	return 4094
+}
+
+// cutByTerminal reports a line long enough to have lost its end.
+func (a *app) cutByTerminal(text string) error {
+	for _, line := range strings.Split(text, "\n") {
+		if len(strings.TrimSuffix(line, "\r")) >= a.line {
+			return fmt.Errorf("a pasted line reached %d bytes, where the terminal cuts it off. Nothing was saved. Put the ad in a file and use --file, or pipe it in", a.line)
+		}
+	}
+	return nil
+}
+
 type boards interface {
 	Postings(context.Context, fetch.Board) ([]corpus.Ad, error)
 }
@@ -41,6 +62,7 @@ type app struct {
 	in       io.Reader
 	out      io.Writer
 	terminal bool // Whether a person is typing.
+	line     int  // Where the terminal cuts a typed line.
 	home     string
 	titles   *extract.Titles
 	boards   boards
@@ -219,6 +241,7 @@ func (a *app) add(_ context.Context, store *corpus.Store, args []string) error {
 			}
 		}
 	}
+	var typed []string // What was typed in answer to a question.
 	ask := func(name, question string, value *string) {
 		if given[name] || (*file == "" && !a.terminal) {
 			return
@@ -226,6 +249,7 @@ func (a *app) add(_ context.Context, store *corpus.Store, args []string) error {
 		fmt.Fprint(a.out, question+": ")
 		line, _ := in.ReadString('\n')
 		*value = strings.TrimSpace(line)
+		typed = append(typed, line)
 	}
 	ask("title", "Title", title)
 	ask("employer", "Employer", employer)
@@ -264,6 +288,14 @@ func (a *app) add(_ context.Context, store *corpus.Store, args []string) error {
 	}
 	if len(text) > largest {
 		return errors.New("that is more than 1 MB, which is not one ad")
+	}
+	if a.terminal {
+		if *file == "" {
+			typed = append(typed, string(text))
+		}
+		if err := a.cutByTerminal(strings.Join(typed, "\n")); err != nil {
+			return err
+		}
 	}
 
 	var places []corpus.Location

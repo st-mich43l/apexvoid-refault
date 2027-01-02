@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -41,7 +42,7 @@ func newApp() (*app, error) {
 	}
 	info, err := os.Stdin.Stat()
 	terminal := err == nil && info.Mode()&os.ModeCharDevice != 0
-	return &app{in: os.Stdin, out: os.Stdout, terminal: terminal, home: home, titles: titles, boards: fetch.New(), now: time.Now}, nil
+	return &app{in: os.Stdin, out: os.Stdout, terminal: terminal, line: typedLimit(runtime.GOOS), home: home, titles: titles, boards: fetch.New(), now: time.Now}, nil
 }
 
 func loadTitles() (*extract.Titles, error) {

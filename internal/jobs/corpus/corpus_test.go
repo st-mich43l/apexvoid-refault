@@ -188,7 +188,7 @@ func TestPersonalDataIsNeverSaved(t *testing.T) {
 func TestAnAdNeedsWords(t *testing.T) {
 	store, _ := open(t)
 	empty := ad("1", "Hanoi")
-	empty.Text = "Recruiter: nobody" // Nothing is left of it.
+	empty.Text = "Recruiter: Mai Tran" // Nothing is left of it.
 	if _, err := store.Save(empty, day(1)); err == nil {
 		t.Error("an ad with no text was saved")
 	}

@@ -54,7 +54,7 @@ func testApp(t *testing.T, in string) (*app, *bytes.Buffer) {
 	}
 	out := &bytes.Buffer{}
 	return &app{
-		in: strings.NewReader(in), out: out, home: filepath.Join(t.TempDir(), "jobs"), titles: titles,
+		in: strings.NewReader(in), out: out, line: typedLimit("linux"), home: filepath.Join(t.TempDir(), "jobs"), titles: titles,
 		now: func() time.Time { return time.Date(2027, 1, 2, 12, 0, 0, 0, time.UTC) },
 	}, out
 }
@@ -156,6 +156,48 @@ func TestAddByAsking(t *testing.T) {
 		if !strings.Contains(got, want) {
 			t.Errorf("no %q in %q", want, got)
 		}
+	}
+}
+
+// A terminal hands over only the start of a long line, and says nothing.
+func TestAddRefusesALineTheTerminalCut(t *testing.T) {
+	head := "SRE\nQuillstone Labs\nHanoi\n\n"
+	cut := strings.Repeat("k", 4095)
+	a, out := testApp(t, head+"Requirements\n"+cut+"\nDocker\n")
+	a.terminal = true
+	if _, err := run(t, a, out, "add"); err == nil || !strings.Contains(err.Error(), "--file") || !strings.Contains(err.Error(), "Nothing was saved") {
+		t.Fatalf("a cut line: %v", err)
+	}
+	if got, _ := run(t, a, out, "list"); !strings.Contains(got, "0 ads") {
+		t.Errorf("something was saved: %s", got)
+	}
+
+	// One byte short of the limit is whole. The limit counts bytes, so fewer
+	// Vietnamese letters fill it.
+	for name, c := range map[string]struct {
+		line string
+		ok   bool
+	}{"short": {strings.Repeat("k", 4093), true}, "at": {strings.Repeat("k", 4094), false}, "Vietnamese": {strings.Repeat("ệ", 1365), false}} {
+		a, out := testApp(t, head+c.line+"\n")
+		a.terminal = true
+		if _, err := run(t, a, out, "add"); (err == nil) != c.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	// A file and a pipe are not cut.
+	file := boardsFile(t, cut)
+	a, out = testApp(t, "")
+	a.terminal = true
+	if _, err := run(t, a, out, "add", "--file", file, "--title", "SRE", "--employer", "A", "--location", "B", "--seen", "2027-01-01"); err != nil {
+		t.Errorf("from a file: %v", err)
+	}
+	a, out = testApp(t, cut)
+	if _, err := run(t, a, out, "add", "--title", "SRE", "--employer", "A", "--location", "B"); err != nil {
+		t.Errorf("from a pipe: %v", err)
+	}
+	if typedLimit("darwin") >= 1024 {
+		t.Error("macOS cuts at 1,024 bytes")
 	}
 }
 

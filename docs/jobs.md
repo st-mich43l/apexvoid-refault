@@ -12,12 +12,23 @@ go run ./cmd/refault-jobs prune --older-than 180d
 
 Run it from the repository, which is where `fetch` looks for `jobs/boards.json`.
 
+## Pasting a long ad
+
+**A terminal cuts a long pasted line, and says nothing.** Linux keeps 4,095 bytes of a line, and macOS about 1,024 (not measured). The limit is in bytes, so a Vietnamese line is cut after far fewer letters. `add` saves nothing when a typed line reaches 4,094 bytes (1,022 on macOS). Give the ad as a file, or pipe it in:
+
+```sh
+go run ./cmd/refault-jobs add --site linkedin --file ad.txt
+wl-paste | go run ./cmd/refault-jobs add --site linkedin --title "DevOps Engineer" --employer "Example Co" --location "Hanoi"
+```
+
+`wl-paste` is for Wayland; use `xclip -o` on X11, and `pbpaste` on macOS. With a pipe, the title, employer and location have to be options. Keep the file outside the repository, and delete it afterwards.
+
 ## Rules for the data
 
 This repository is public, so:
 
 - **Ad text never enters it.** Ads are kept in `~/.refault-jobs/`, which only you can read. `REFAULT_JOBS_HOME` moves the folder, but not into a repository.
-- **Personal data is removed before saving**: email addresses, phone numbers, LinkedIn profile links, lines that say they name a recruiter or a contact, and the "hiring team" block that LinkedIn pastes. A name on a line with no such words cannot be detected, and stays in your local copy. Read what you paste.
+- **Personal data is removed before saving**: email addresses, phone numbers and LinkedIn profile links are cut out. A sentence goes when it names a person: after a label such as "HR:" or "Hiring manager:", after a title such as "Ms.", or after words such as "please contact". So does a sentence that asks you to message the writer, and so do the names in the "hiring team" block that LinkedIn pastes. The rest of the line stays. A name with none of these around it cannot be detected, and stays in your local copy. Read what you paste.
 - **Ad text is untrusted.** Nothing in it is followed, opened or run, and control characters are removed before anything is printed.
 
 Only counts will ever be published, and no employer is ever named beside a question.
