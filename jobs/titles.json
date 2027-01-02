@@ -1,0 +1,46 @@
+{
+  "about": "How refault-jobs reads a job title and a location. Words match whole words, whatever the punctuation. Roles are tried in the order listed.",
+  "roles": [
+    {
+      "id": "voice",
+      "any": ["voip", "voice engineer", "voice network", "voice platform", "sip engineer", "telephony", "unified communications", "kỹ sư tổng đài"],
+      "not": ["voice actor", "voice over", "voice of customer", "brand voice"]
+    },
+    {
+      "id": "architect",
+      "any": ["solutions architect", "solution architect", "cloud architect", "infrastructure architect", "platform architect", "kiến trúc sư giải pháp"],
+      "not": []
+    },
+    {
+      "id": "sre",
+      "any": ["site reliability", "sre", "reliability engineer", "reliability engineering"],
+      "not": ["hardware reliability", "mechanical", "electrical", "equipment reliability", "component reliability", "battery"]
+    },
+    {
+      "id": "devops",
+      "any": ["devops", "dev ops", "devsecops", "cloud engineer", "cloud operations engineer", "release engineer", "build and release", "kỹ sư devops"],
+      "not": []
+    },
+    {
+      "id": "platform",
+      "any": ["platform engineer", "platform engineering", "infrastructure engineer", "infrastructure engineering", "engineer platform", "engineer infrastructure", "kỹ sư hạ tầng"],
+      "not": ["data platform", "machine learning platform", "ml platform", "game platform"]
+    }
+  ],
+  "notTheJob": ["recruiter", "recruiting", "talent", "sales", "account executive", "marketing", "manager", "director", "head of", "vp", "vice president", "writer", "advocate", "instructor"],
+  "levels": {
+    "staff": ["staff", "principal", "distinguished"],
+    "senior": ["senior", "sr", "lead", "trưởng nhóm"],
+    "mid": ["mid", "middle", "mid level", "intermediate"],
+    "entry": ["intern", "internship", "fresher", "junior", "jr", "graduate", "entry level", "associate", "thực tập"]
+  },
+  "years": { "mid": 3, "senior": 6 },
+  "experience": ["experience", "kinh nghiệm"],
+  "aboutTheEmployer": ["we have", "we ve", "our company", "chúng tôi", "công ty"],
+  "regions": {
+    "vietnam": ["vietnam", "viet nam", "việt nam", "hanoi", "ha noi", "hà nội", "ho chi minh", "hồ chí minh", "hcm", "hcmc", "tphcm", "saigon", "sai gon", "sài gòn", "da nang", "đà nẵng"],
+    "remote": ["remote", "work from home", "anywhere", "từ xa"],
+    "worldwide": ["anywhere", "worldwide", "global", "globally"],
+    "asia": ["asia", "apac", "japac", "apj", "asean", "gmt 7", "utc 7", "singapore", "thailand", "bangkok", "philippines", "manila", "indonesia", "jakarta", "malaysia", "kuala lumpur", "india", "bangalore", "bengaluru", "hyderabad", "pune", "japan", "tokyo", "korea", "seoul", "hong kong", "taiwan", "taipei", "china", "shanghai", "beijing", "shenzhen", "cambodia", "sri lanka", "pakistan", "bangladesh"]
+  }
+}

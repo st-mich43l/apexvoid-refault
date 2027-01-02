@@ -10,3 +10,9 @@ var Labs embed.FS
 //
 //go:embed interviews
 var Interviews embed.FS
+
+// TitleRules say which role, level and region a job ad's title and location
+// point to.
+//
+//go:embed jobs/titles.json
+var TitleRules []byte

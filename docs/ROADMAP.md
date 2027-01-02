@@ -27,6 +27,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - `refault ui` (Milestone 1): every lab in the browser, served on the learner's own computer, with terminals, an editor, logs, checks and the comparison. Its screens are built from `web/ui` into `internal/ui/dist`, and CI fails when the two differ. Not yet tried with Docker on macOS or Windows.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
+- `cmd/refault-jobs`: the maintainer's collector of job ads, with its rules in `jobs/` and `internal/jobs/`. The learner's command does not contain it. It is the first step towards measuring which skills employers ask for; see `docs/jobs.md`.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and every lab can be investigated there from evidence recorded in the running broken lab.
 
 If this section and the code disagree, trust the code and say so.
