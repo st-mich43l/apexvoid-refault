@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os/signal"
+	"slices"
 	"syscall"
 
 	refault "github.com/st-mich43l/apexvoid-refault"
@@ -71,15 +72,21 @@ func (a *App) verifyDrill(ctx context.Context, args []string) error {
 		}
 		list = []*drill.Drill{d}
 	}
-	if err := docker.Preflight(ctx); err != nil {
-		return err
+	// A design is worked out here, and needs no Docker.
+	boxed := func(d *drill.Drill) bool { return d.Kind != drill.KindArchitecture }
+	if slices.ContainsFunc(list, boxed) {
+		if err := docker.Preflight(ctx); err != nil {
+			return err
+		}
 	}
 	ctx, done := closing(ctx)
 	defer done()
 	for _, d := range list {
 		fmt.Fprintf(a.Out, "== %s\n", d.ID)
-		if err := a.prepare(ctx, d); err != nil {
-			return err
+		if boxed(d) {
+			if err := a.prepare(ctx, d); err != nil {
+				return err
+			}
 		}
 		if err := r.Verify(ctx, d, func(shown string) { fmt.Fprintln(a.Out, shown) }); err != nil {
 			return fmt.Errorf("%s: %w", d.ID, err)

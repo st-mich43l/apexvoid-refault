@@ -1,0 +1,17 @@
+{
+  "id": "orders-lost-with-a-data-centre",
+  "kind": "architecture",
+  "title": "Orders disappeared when one data centre lost power",
+  "summary": "A shop stopped, and lost accepted orders, when a zone went dark. Correct the design within a budget.",
+  "level": "Entry",
+  "minutes": 20,
+  "roles": [
+    "architect",
+    "sre"
+  ],
+  "hints": [
+    "For each box in the design, ask what is left of it when zone A is gone, and who makes the next one take over.",
+    "Read what the order service does first: answer the customer, or save the order. Then ask what a restart takes with it.",
+    "A second copy of the database that must confirm every write leaves nothing to confirm them when one copy is lost."
+  ]
+}

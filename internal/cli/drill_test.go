@@ -175,3 +175,60 @@ func TestATestingDrill(t *testing.T) {
 		t.Errorf("they did not:\n%s", out)
 	}
 }
+
+// A design is changed with commands, and needs no Docker at all.
+func TestAnArchitectureDrill(t *testing.T) {
+	fake := dockertest.Install(t)
+	t.Setenv("REFAULT_HOME", t.TempDir())
+	const id = "checkout-hangs-with-the-courier"
+	has := func(out string, want ...string) {
+		t.Helper()
+		for _, w := range want {
+			if !strings.Contains(out, w) {
+				t.Errorf("%q is not in:\n%s", w, out)
+			}
+		}
+	}
+	refused := func(want string, args ...string) {
+		t.Helper()
+		if _, err := run(t, "", args...); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%v: want %q, got %v", args, want, err)
+		}
+	}
+	has(must(t, "drill", "list", "--kind", "architecture"), id+"  (architecture, Mid, about 30 min, not started)")
+	has(must(t, "drill", "rules"), "1. When a zone is lost", "https://www.rabbitmq.com/docs/confirms")
+	has(must(t, "drill", "start", id), "Pinebox sells furniture", "TASK.md", "refault drill change <change> --because")
+	has(must(t, "drill", "show"), "Checkout service -> Courier's booking system: waits with no time limit", "0 of 11 points spent", "[ ] booking-queue")
+
+	out, err := run(t, "", "drill", "check")
+	if !errors.Is(err, ErrChecksFailed) {
+		t.Fatal(err)
+	}
+	has(out, "Cost: 0 of 11 points.", "FAIL  The courier takes 30 seconds to answer", "A customer waits 5. [rule 4]",
+		"There is no booking worker in this design", "3 of 6 scenarios passed.")
+
+	refused("usage", "drill", "change", "booking-queue")
+	refused("say in one sentence", "drill", "change", "booking-queue", "--because", "  ")
+	refused("has no change called", "drill", "change", "nothing", "--because", "x")
+	refused("First make: booking-queue", "drill", "change", "queue-worker", "--because", "x")
+	refused("is not made", "drill", "undo", "booking-queue")
+	has(must(t, "drill", "change", "booking-queue", "--because", "one more thing to run"), "3 of 11 points spent.")
+	refused("already made", "drill", "change", "booking-queue", "--because", "x")
+	for _, change := range []string{"queue-worker", "stop-calling-at-checkout", "acknowledge-after", "order-number", "autoscale"} {
+		must(t, "drill", "change", change, "--because", "it gives up "+change)
+	}
+	has(must(t, "drill", "show"), "* Booking queue (queue)", "* removed: Checkout service -> Courier's booking system", "You said it gives up: one more thing to run")
+	has(must(t, "drill", "check"), "All scenarios passed, within the budget.", "Result: solved")
+	has(must(t, "drill", "solution"), "One design that passes, at 10 of 11 points", "also yours    Add a durable queue", "You said it gives up: one more thing to run")
+	has(must(t, "drill", "undo", "booking-queue"), "Taken back: booking-queue, queue-worker.")
+	has(must(t, "drill", "reset", "--yes"), "The design is as it was given.")
+	has(must(t, "drill", "show"), "0 of 11 points spent")
+	if calls := fake.Calls(); calls != "" {
+		t.Errorf("a design used Docker:\n%s", calls)
+	}
+
+	// The commands of designs are not for other drills.
+	must(t, "drill", "start", drillID)
+	refused("is a code drill", "drill", "show")
+	refused("is a code drill", "drill", "undo", "x")
+}

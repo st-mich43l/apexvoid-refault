@@ -47,6 +47,8 @@ type Result struct {
 	Passed  bool
 	// Testing is what came of a testing drill, which has no Cases of its own.
 	Testing *TestingResult
+	// Design is what came of an architecture drill.
+	Design *DesignResult
 }
 
 // Limit says in words which limit ended a check.

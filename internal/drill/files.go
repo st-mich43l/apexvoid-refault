@@ -30,9 +30,12 @@ const goMod = "module drill\n\ngo 1.25\n"
 // Unpack writes the drill's files for the learner to dir. A file that is there
 // already is kept.
 func (d *Drill) Unpack(dir string) error {
-	files, err := d.folder("start")
-	if err != nil {
-		return err
+	files := map[string][]byte{}
+	var err error
+	if d.Kind != KindArchitecture { // A design is changed with commands, not in files.
+		if files, err = d.folder("start"); err != nil {
+			return err
+		}
 	}
 	task, err := d.Task()
 	if err != nil {

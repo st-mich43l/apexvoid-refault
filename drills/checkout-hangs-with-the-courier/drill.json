@@ -1,0 +1,17 @@
+{
+  "id": "checkout-hangs-with-the-courier",
+  "kind": "architecture",
+  "title": "Checkout hangs whenever the courier's system is slow",
+  "summary": "A partner's bad day stops the shop. Correct the design without losing or doubling a delivery booking.",
+  "level": "Mid",
+  "minutes": 30,
+  "roles": [
+    "architect",
+    "platform"
+  ],
+  "hints": [
+    "Does the customer need the courier's answer to know that the order is placed?",
+    "Whatever takes over the booking has to keep it until the courier has really taken it, through restarts and outages.",
+    "Anything that is tried again may already have happened. Decide who notices."
+  ]
+}

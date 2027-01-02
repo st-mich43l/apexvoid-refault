@@ -290,7 +290,10 @@ func TestStartCheckHintCompareReset(t *testing.T) {
 	}
 
 	r := &Runner{Drills: drills(t), Home: home}
-	d := r.Drills[0]
+	d, err := r.Find("labels-lost-to-a-hiccup")
+	if err != nil {
+		t.Fatal(err)
+	}
 	if _, err := r.Current(""); !errors.Is(err, ErrNoDrill) {
 		t.Fatal(err)
 	}

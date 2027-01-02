@@ -28,7 +28,7 @@ Milestone numbers never change. Follow the order column. Milestone 7 is the exce
 - Twenty labs, each with questions, checks and a reference fix, and interview material for fifteen.
 - `refault ui` (Milestone 1): every lab in the browser, served on the learner's own computer, with terminals, an editor, logs, checks and the comparison. Its screens are built from `web/ui` into `internal/ui/dist`, and CI fails when the two differ. Not yet tried with Docker on macOS or Windows.
 - Interview practice on the command line (Milestone 7, part one) and role paths.
-- `internal/drill`: drills, their files and how they are marked. `drills/<id>/` holds each one. Two code drills and two testing drills so far (Milestone 8, parts one and two); only the command line has them.
+- `internal/drill`: drills, their files and how they are marked. `drills/<id>/` holds each one. `internal/drill/model` is the simplified model that architecture drills are worked out on, with its rules in `rules.json`. Two drills of each kind so far (Milestone 8, parts one and two, and the command line of part three); only the command line has them.
 - `cmd/refault-jobs`: the maintainer's collector of job ads, with its rules in `jobs/` and `internal/jobs/`. The learner's command does not contain it. It is the first step towards measuring which skills employers ask for; see `docs/jobs.md`.
 - `web/`: a static public site at `https://refaultlab.apexvoid.net`, deployed on every change to `main`. It has interview practice for systems questions and design reviews, which run nothing, and every lab can be investigated there from evidence recorded in the running broken lab.
 
@@ -334,7 +334,7 @@ A drill is an exercise of 15 to 40 minutes about one skill. A lab is a whole inc
 
 1. The engine and code drills, on the command line. **Done.**
 2. Testing drills. **Done.**
-3. Architecture drills: first the model, its evaluator of at most ten rules and the commands, then the website.
+3. Architecture drills: first the model, its evaluator of at most ten rules and the commands (**done**), then the website, with a TypeScript copy of the evaluator tested against one shared file.
 4. Code and testing drills in `refault ui`.
 5. Content: six drills of each kind, two Entry, two Mid and two Senior.
 
@@ -354,11 +354,25 @@ drills/<id>/
   _files/correct/<name>/  The same program written differently
   _files/broken/<name>/   The program with one fault
   _files/solution/, second/, weak/   Sets of tests
+
+  An architecture drill has no _files, and adds:
+  design.json     The system, its requirements and budget, the allowed changes
+                  and the scenarios
+  solution.json   The example, a second design, wrong designs: not shown before
+                  a pass or a request
 ```
 
 The underscore keeps Go's tools away from the drill's code. `refault verify-drill <id>` proves, for a code drill, that the starting files fail, both solutions pass five times in a row, and each wrong one passes the examples and is refused by the case it names. For a testing drill it proves that the starting tests do not pass, that both full sets of tests pass every correct version and find every fault five times in a row, that the tests named in `drill.json` find each one, and that the weak set misses at least one.
 
 A test finds a fault when it runs to its end and fails. A test that raises or panics counts; one that runs out of its 5 seconds, ends the test program or does not build does not.
+
+For an architecture drill it proves that the design as given fails the scenarios stated, that the reference and a second, different design pass within the budget, that making every change costs more than the budget, that undoing any one change of the reference fails a scenario, and that each wrong design fails as stated.
+
+### The model
+
+A design is components (with the zone of each copy), connections, and the work that has to happen for each accepted request. A scenario asks three things: does the request work, is accepted work lost, is any done twice. Eight rules answer them; `internal/drill/model/rules.json` has them in plain English with their sources. Two more are allowed, and are kept for the drills about two writing regions and a leaked key. No rule names a drill. The model leaves out time to fail over or to add copies, and everything about how a real product behaves beyond its rule. Where that would teach something false, the drill or the rule changes.
+
+One source is an article and not product documentation: rule 4 cites the AWS Builders' Library on timeouts and retries. Documentation does not say that a managed database with a single standby keeps taking writes once the standby is lost, so no rule says it: with synchronous replication, writes wait when no second copy is left, and the first drill needs a third copy.
 
 ---
 

@@ -1,0 +1,319 @@
+{
+  "zones": [
+    {
+      "id": "a",
+      "name": "Zone A"
+    },
+    {
+      "id": "b",
+      "name": "Zone B"
+    }
+  ],
+  "entry": "front",
+  "request": "Checking out",
+  "patience": 5,
+  "load": 50,
+  "components": [
+    {
+      "id": "front",
+      "name": "Load balancer",
+      "kind": "balancer",
+      "copies": [
+        "a",
+        "b"
+      ],
+      "failover": "automatic"
+    },
+    {
+      "id": "checkout",
+      "name": "Checkout service",
+      "kind": "service",
+      "copies": [
+        "a",
+        "b"
+      ],
+      "capacity": 60
+    },
+    {
+      "id": "db",
+      "name": "Orders database",
+      "kind": "database",
+      "copies": [
+        "a",
+        "b"
+      ],
+      "failover": "automatic",
+      "replication": "sync"
+    },
+    {
+      "id": "courier",
+      "name": "Courier's booking system",
+      "kind": "external"
+    }
+  ],
+  "connections": [
+    {
+      "from": "front",
+      "to": "checkout",
+      "waits": true,
+      "timeout": 10,
+      "safe": true
+    },
+    {
+      "from": "checkout",
+      "to": "db",
+      "waits": true,
+      "timeout": 2,
+      "safe": true
+    },
+    {
+      "from": "checkout",
+      "to": "courier",
+      "waits": true
+    }
+  ],
+  "work": [
+    {
+      "target": "db",
+      "name": "saving the order"
+    },
+    {
+      "target": "courier",
+      "name": "booking the delivery"
+    }
+  ],
+  "requirements": [
+    "Customers can check out while the courier's system is slow or down.",
+    "Every order that is placed gets its delivery booked, even if that happens later.",
+    "No delivery is booked twice.",
+    "The shop takes five times its usual traffic."
+  ],
+  "budget": 11,
+  "changes": [
+    {
+      "id": "time-limit",
+      "text": "Give up on the courier after 2 seconds",
+      "cost": 1,
+      "update": [
+        {
+          "from": "checkout",
+          "to": "courier",
+          "timeout": 2
+        }
+      ]
+    },
+    {
+      "id": "retry",
+      "text": "Try the courier up to three times during checkout",
+      "cost": 1,
+      "update": [
+        {
+          "from": "checkout",
+          "to": "courier",
+          "retries": 2
+        }
+      ]
+    },
+    {
+      "id": "background",
+      "text": "Answer the customer first and call the courier from the checkout service afterwards",
+      "cost": 1,
+      "update": [
+        {
+          "from": "checkout",
+          "to": "courier",
+          "waits": false
+        }
+      ]
+    },
+    {
+      "id": "booking-queue",
+      "text": "Add a durable queue, and put each booking in it before answering the customer",
+      "cost": 3,
+      "add": [
+        {
+          "id": "queue",
+          "name": "Booking queue",
+          "kind": "queue",
+          "copies": [
+            "a",
+            "b"
+          ],
+          "failover": "automatic",
+          "replication": "sync"
+        }
+      ],
+      "connect": [
+        {
+          "from": "checkout",
+          "to": "queue",
+          "waits": true,
+          "timeout": 2,
+          "safe": true
+        }
+      ]
+    },
+    {
+      "id": "queue-worker",
+      "text": "Add a worker that takes bookings from the queue and calls the courier",
+      "cost": 3,
+      "needs": [
+        "booking-queue"
+      ],
+      "add": [
+        {
+          "id": "booker",
+          "name": "Booking worker",
+          "kind": "service",
+          "copies": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "connect": [
+        {
+          "from": "queue",
+          "to": "booker",
+          "ack": "before"
+        },
+        {
+          "from": "booker",
+          "to": "courier",
+          "waits": true,
+          "timeout": 10
+        }
+      ]
+    },
+    {
+      "id": "database-worker",
+      "text": "Add a worker that reads orders without a booking from the database and calls the courier",
+      "cost": 3,
+      "add": [
+        {
+          "id": "booker",
+          "name": "Booking worker",
+          "kind": "service",
+          "copies": [
+            "a",
+            "b"
+          ]
+        }
+      ],
+      "connect": [
+        {
+          "from": "db",
+          "to": "booker",
+          "ack": "before"
+        },
+        {
+          "from": "booker",
+          "to": "courier",
+          "waits": true,
+          "timeout": 10
+        }
+      ]
+    },
+    {
+      "id": "stop-calling-at-checkout",
+      "text": "Stop calling the courier from the checkout service",
+      "cost": 0,
+      "disconnect": [
+        {
+          "from": "checkout",
+          "to": "courier"
+        }
+      ]
+    },
+    {
+      "id": "acknowledge-after",
+      "text": "Have the worker mark a booking done only after the courier has confirmed it",
+      "cost": 1,
+      "update": [
+        {
+          "to": "booker",
+          "ack": "after"
+        }
+      ]
+    },
+    {
+      "id": "order-number",
+      "text": "Send the order number with every booking, so that the courier ignores a repeat",
+      "cost": 1,
+      "update": [
+        {
+          "to": "courier",
+          "safe": true
+        }
+      ]
+    },
+    {
+      "id": "autoscale",
+      "text": "Let the checkout service add copies by itself",
+      "cost": 2,
+      "set": [
+        {
+          "id": "checkout",
+          "autoscale": true
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "slow",
+      "title": "The courier takes 30 seconds to answer",
+      "events": [
+        {
+          "slow": "courier",
+          "seconds": 30
+        }
+      ]
+    },
+    {
+      "id": "outage",
+      "title": "The courier is down for an hour",
+      "events": [
+        {
+          "down": "courier"
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "title": "The checkout service is restarted for a release",
+      "events": [
+        {
+          "dies": "checkout"
+        }
+      ]
+    },
+    {
+      "id": "worker-dies",
+      "title": "A booking worker stops half way through a booking",
+      "events": [
+        {
+          "dies": "booker"
+        }
+      ]
+    },
+    {
+      "id": "twice",
+      "title": "The same booking is handed to the worker twice",
+      "events": [
+        {
+          "twice": "booker"
+        }
+      ]
+    },
+    {
+      "id": "sale",
+      "title": "A sale brings five times the usual traffic",
+      "events": [
+        {
+          "traffic": 5
+        }
+      ]
+    }
+  ]
+}

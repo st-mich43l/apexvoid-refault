@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Architecture drills, on the command line: a system design with faults, its
+  requirements and a budget. `refault drill show`, `change`, `undo` and `rules`.
+  A change comes with the learner's sentence on what it gives up, which is kept
+  and not marked. A check works out each scenario on a simplified model of eight
+  rules, each with a link to documentation, and explains it step by step. The
+  first two: orders lost when a zone is lost, and a checkout that waits for a
+  courier. No Docker is needed.
 - Testing drills: the program is given and the learner writes the tests. They
   must pass on correct versions written differently and fail on versions with
   one fault each. A test that gives different results on the same code is

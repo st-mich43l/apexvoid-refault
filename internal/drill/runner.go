@@ -174,18 +174,7 @@ func (r *Runner) Check(ctx context.Context, d *Drill) (Result, *state.Progress, 
 	if progress == nil {
 		return Result{}, nil, ErrNotStarted
 	}
-	program, err := d.learnerFiles(r.Workspace(d.ID))
-	if errors.Is(err, fs.ErrNotExist) {
-		return Result{}, nil, ErrNotStarted // The folder is gone. Start writes it again.
-	}
-	if err != nil {
-		return Result{}, nil, err
-	}
-	mark := r.mark
-	if d.Kind == KindTesting {
-		mark = r.markTests
-	}
-	result, err := mark(ctx, d, program)
+	result, err := r.result(ctx, d)
 	if err != nil || !result.Passed {
 		return result, progress, err
 	}
@@ -197,6 +186,25 @@ func (r *Runner) Check(ctx context.Context, d *Drill) (Result, *state.Progress, 
 		}
 	})
 	return result, progress, err
+}
+
+// result marks what the learner has made.
+func (r *Runner) result(ctx context.Context, d *Drill) (Result, error) {
+	if d.Kind == KindArchitecture {
+		choices, err := r.Choices(d.ID)
+		return d.judge(chosen(choices)), err
+	}
+	program, err := d.learnerFiles(r.Workspace(d.ID))
+	if errors.Is(err, fs.ErrNotExist) {
+		return Result{}, ErrNotStarted // The folder is gone. Start writes it again.
+	}
+	if err != nil {
+		return Result{}, err
+	}
+	if d.Kind == KindTesting {
+		return r.markTests(ctx, d, program)
+	}
+	return r.mark(ctx, d, program)
 }
 
 // mark runs the tests of a code drill against a program.
@@ -282,6 +290,7 @@ func (r *Runner) Reset(d *Drill) error {
 	}
 	err := state.UpdateDrills(r.Home, func(s *state.Drills) error {
 		delete(s.Drills, d.ID)
+		delete(s.Designs, d.ID)
 		return nil
 	})
 	if err != nil {

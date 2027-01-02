@@ -1,0 +1,48 @@
+[
+  {
+    "rule": 1,
+    "text": "When a zone is lost, every copy in it stops. A component with no copy anywhere else is down.",
+    "links": ["https://docs.cloud.google.com/compute/docs/regions-zones"]
+  },
+  {
+    "rule": 2,
+    "text": "A database, queue or load balancer that loses the copy in charge works again only if another copy takes over, and that happens by itself only when failover is automatic.",
+    "links": [
+      "https://www.postgresql.org/docs/current/warm-standby-failover.html",
+      "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Concepts.MultiAZ.Failover.html"
+    ]
+  },
+  {
+    "rule": 3,
+    "text": "With synchronous replication a write is confirmed only once a second copy has it, so writes wait when no second copy is left. With asynchronous replication writes do not wait, and the newest can be missing after another copy takes over.",
+    "links": ["https://www.postgresql.org/docs/current/warm-standby.html"]
+  },
+  {
+    "rule": 4,
+    "text": "A request that waits for an answer fails when the other side is down. While the other side is slow it is held, up to its time limit and once for each attempt. Held longer than a customer waits, it fails. With no time limit it is held for as long as the answer takes.",
+    "links": ["https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter"]
+  },
+  {
+    "rule": 5,
+    "text": "What a process holds only in memory is gone when it restarts or stops.",
+    "links": ["https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/ec2-instance-lifecycle.html"]
+  },
+  {
+    "rule": 6,
+    "text": "A queue delivers a message again when it was not acknowledged. Acknowledged before the work is done, the message is lost if the worker stops.",
+    "links": ["https://www.rabbitmq.com/docs/confirms"]
+  },
+  {
+    "rule": 7,
+    "text": "Work that arrives twice is done twice, unless doing it again is safe.",
+    "links": ["https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html"]
+  },
+  {
+    "rule": 8,
+    "text": "Each copy of a service takes so many requests a second. Beyond that, requests are refused, unless the service adds copies by itself or a queue holds the work until it can be done. The model ignores how long adding copies takes.",
+    "links": [
+      "https://learn.microsoft.com/en-us/azure/architecture/patterns/queue-based-load-leveling",
+      "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/"
+    ]
+  }
+]

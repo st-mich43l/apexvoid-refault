@@ -1,0 +1,275 @@
+{
+  "zones": [
+    {
+      "id": "a",
+      "name": "Zone A"
+    },
+    {
+      "id": "b",
+      "name": "Zone B"
+    },
+    {
+      "id": "c",
+      "name": "Zone C"
+    }
+  ],
+  "entry": "front",
+  "request": "Placing an order",
+  "patience": 5,
+  "load": 100,
+  "components": [
+    {
+      "id": "front",
+      "name": "Load balancer",
+      "kind": "balancer",
+      "copies": [
+        "a"
+      ],
+      "failover": "automatic"
+    },
+    {
+      "id": "shop",
+      "name": "Order service",
+      "kind": "service",
+      "copies": [
+        "a",
+        "a"
+      ],
+      "capacity": 60
+    },
+    {
+      "id": "db",
+      "name": "Orders database",
+      "kind": "database",
+      "copies": [
+        "a"
+      ],
+      "failover": "manual",
+      "replication": "async"
+    }
+  ],
+  "connections": [
+    {
+      "from": "front",
+      "to": "shop",
+      "waits": true,
+      "timeout": 5,
+      "safe": true
+    },
+    {
+      "from": "shop",
+      "to": "db",
+      "timeout": 2,
+      "safe": true
+    }
+  ],
+  "work": [
+    {
+      "target": "db",
+      "name": "saving the order"
+    }
+  ],
+  "requirements": [
+    "An order the customer was told is accepted is never lost.",
+    "Customers can order while any one zone is lost, without anyone doing anything by hand.",
+    "The shop takes twice its usual traffic."
+  ],
+  "budget": 19,
+  "changes": [
+    {
+      "id": "second-balancer",
+      "text": "Run a second load balancer in zone B",
+      "cost": 2,
+      "set": [
+        {
+          "id": "front",
+          "addCopies": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spread-service",
+      "text": "Move one copy of the order service to zone B",
+      "cost": 1,
+      "set": [
+        {
+          "id": "shop",
+          "copies": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "more-copies",
+      "text": "Add a copy of the order service in zone A and one in zone B",
+      "cost": 4,
+      "set": [
+        {
+          "id": "shop",
+          "addCopies": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autoscale",
+      "text": "Let the order service add copies by itself",
+      "cost": 3,
+      "set": [
+        {
+          "id": "shop",
+          "autoscale": true
+        }
+      ]
+    },
+    {
+      "id": "database-copy",
+      "text": "Keep a second copy of the database in zone B",
+      "cost": 3,
+      "set": [
+        {
+          "id": "db",
+          "addCopies": [
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "third-database-copy",
+      "text": "Keep a third copy of the database in zone C",
+      "cost": 3,
+      "needs": [
+        "database-copy"
+      ],
+      "set": [
+        {
+          "id": "db",
+          "addCopies": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "automatic-failover",
+      "text": "Let another database copy take over by itself",
+      "cost": 2,
+      "needs": [
+        "database-copy"
+      ],
+      "set": [
+        {
+          "id": "db",
+          "failover": "automatic"
+        }
+      ]
+    },
+    {
+      "id": "synchronous-replication",
+      "text": "Confirm a write only once a second database copy has it",
+      "cost": 2,
+      "needs": [
+        "database-copy"
+      ],
+      "set": [
+        {
+          "id": "db",
+          "replication": "sync"
+        }
+      ]
+    },
+    {
+      "id": "save-before-answering",
+      "text": "Answer the customer only after the database has saved the order",
+      "cost": 1,
+      "update": [
+        {
+          "from": "shop",
+          "to": "db",
+          "waits": true
+        }
+      ]
+    },
+    {
+      "id": "retry-the-save",
+      "text": "Try saving an order three times before giving up",
+      "cost": 1,
+      "update": [
+        {
+          "from": "shop",
+          "to": "db",
+          "retries": 2
+        }
+      ]
+    },
+    {
+      "id": "cache",
+      "text": "Put a cache between the order service and the database",
+      "cost": 3,
+      "add": [
+        {
+          "id": "cache",
+          "name": "Cache",
+          "kind": "cache",
+          "copies": [
+            "a"
+          ]
+        }
+      ],
+      "connect": [
+        {
+          "from": "shop",
+          "to": "cache",
+          "waits": true,
+          "timeout": 1,
+          "safe": true
+        }
+      ]
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "zone-a",
+      "title": "Zone A loses power",
+      "events": [
+        {
+          "lose": "a"
+        }
+      ]
+    },
+    {
+      "id": "zone-b",
+      "title": "Zone B loses power",
+      "events": [
+        {
+          "lose": "b"
+        }
+      ]
+    },
+    {
+      "id": "release",
+      "title": "The order service is restarted for a release",
+      "events": [
+        {
+          "dies": "shop"
+        }
+      ]
+    },
+    {
+      "id": "sale",
+      "title": "A spring sale brings twice the usual traffic",
+      "events": [
+        {
+          "traffic": 2
+        }
+      ]
+    }
+  ]
+}

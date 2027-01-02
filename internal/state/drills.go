@@ -15,6 +15,14 @@ import (
 type Drills struct {
 	Last   string               `json:"last,omitempty"` // The last one started.
 	Drills map[string]*Progress `json:"drills"`
+	// Designs are the changes made in architecture drills, by drill.
+	Designs map[string][]Choice `json:"designs,omitempty"`
+}
+
+// Choice is one change to a design, with the learner's sentence on it.
+type Choice struct {
+	ID      string `json:"id"`
+	Because string `json:"because"`
 }
 
 // LoadDrills reads the progress on drills as it is now.
@@ -71,6 +79,9 @@ func readDrills(home string) (*Drills, error) {
 	}
 	if d.Drills == nil {
 		d.Drills = map[string]*Progress{}
+	}
+	if d.Designs == nil {
+		d.Designs = map[string][]Choice{}
 	}
 	return d, nil
 }
