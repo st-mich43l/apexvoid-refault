@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import { cases } from "./case-content";
+import { drills } from "./drill-content";
 
 const LABS = new URL("../labs/", import.meta.url);
 const ID = "virtual:labs";
@@ -67,6 +68,13 @@ const INTERVIEW: Page = {
   image: "interview",
 };
 
+const DRILL_LIST: Page = {
+  title: "Drills",
+  summary: "Short exercises about one skill: correct a system design, and see each scenario worked out.",
+  path: "/drills",
+  image: "drills",
+};
+
 /** Serves the public part of every lab.json as `virtual:labs`, and writes a page for each address. */
 export function publicLabs(): Plugin {
   let out = "dist";
@@ -96,6 +104,11 @@ export function publicLabs(): Plugin {
       }
       writeFileSync(join(out, "interview.html"), ownPage(index, INTERVIEW));
       writeFileSync(join(out, "install.html"), ownPage(index, INSTALL));
+      writeFileSync(join(out, "drills.html"), ownPage(index, DRILL_LIST));
+      mkdirSync(join(out, "drills"), { recursive: true });
+      for (const { id, title, summary } of drills()) {
+        writeFileSync(join(out, "drills", `${id}.html`), ownPage(index, { title, summary, path: `/drills/${id}`, image: `drill-${id}` }));
+      }
     },
   };
 }

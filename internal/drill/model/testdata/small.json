@@ -1,0 +1,32 @@
+{
+ "zones": [{"id":"a","name":"Zone A"},{"id":"b","name":"Zone B"}],
+ "entry": "web", "request": "Sending", "patience": 4, "load": 10,
+ "components": [
+  {"id":"web","name":"Web","kind":"service","copies":["a","b"],"capacity":10},
+  {"id":"db","name":"Store","kind":"database","copies":["a","b"],"failover":"automatic","replication":"async"},
+  {"id":"mail","name":"Mailer","kind":"external"}
+ ],
+ "connections": [
+  {"from":"web","to":"db","waits":true,"timeout":1,"safe":true},
+  {"from":"web","to":"mail","waits":true,"timeout":3}
+ ],
+ "work": [{"target":"db","name":"saving it"},{"target":"mail","name":"sending the letter"}],
+ "requirements": ["r"], "budget": 5,
+ "changes": [
+  {"id":"later","text":"later","cost":1,"update":[{"to":"mail","waits":false}]},
+  {"id":"again","text":"again","cost":1,"update":[{"from":"web","to":"mail","retries":1}]},
+  {"id":"manual","text":"manual","cost":0,"set":[{"id":"db","failover":"manual"}]},
+  {"id":"sync","text":"sync","cost":1,"set":[{"id":"db","replication":"sync"}]},
+  {"id":"outbox","text":"outbox","cost":2,"add":[{"id":"post","name":"Poster","kind":"service","copies":["b"]}],
+   "connect":[{"from":"db","to":"post","ack":"before"},{"from":"post","to":"mail","waits":true,"timeout":1}],
+   "disconnect":[{"from":"web","to":"mail"}]},
+  {"id":"after","text":"after","cost":1,"needs":["outbox"],"update":[{"to":"post","ack":"after"}]},
+  {"id":"key","text":"key","cost":1,"update":[{"to":"mail","safe":true}]}
+ ],
+ "scenarios": [
+  {"id":"one","title":"one","events":[{"lose":"a"}]},
+  {"id":"two","title":"two","events":[{"down":"mail"}]},
+  {"id":"three","title":"three","events":[{"dies":"post"}]},
+  {"id":"four","title":"four","events":[{"twice":"post"}]}
+ ]
+}

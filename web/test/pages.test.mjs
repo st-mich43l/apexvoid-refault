@@ -41,7 +41,7 @@ for (const path of paths) {
       const { tab } = await open(path, width);
       // Tab stops once in each group of radio buttons.
       const expected = await tab.evaluate(() => {
-        const stops = [...document.querySelectorAll("a[href], button:not(:disabled), summary, select, textarea, input")].filter((element) => element.checkVisibility());
+        const stops = [...document.querySelectorAll("a[href], button:not(:disabled), summary, select, textarea, input:not(:disabled)")].filter((element) => element.checkVisibility());
         return new Set(stops.map((element) => (element.type === "radio" ? `radio:${element.name}` : element))).size;
       });
       const reached = new Set();

@@ -1,0 +1,5 @@
+/* The website's header only: `refault ui` takes style.css and not this. */
+/* No room for all four links on one line. The name beside them goes home, where the labs are. */
+@media (max-width: 380px) {
+  .bar .nav-labs { display: none; }
+}

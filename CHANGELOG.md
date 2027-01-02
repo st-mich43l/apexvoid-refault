@@ -8,6 +8,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Architecture drills on the website, at `/drills`, with nothing to install. The
+  design is drawn from its data and offered as tables too, what differs from
+  the original is marked, and changes are made with check boxes. The rules of
+  the model are on the page with their sources. An example design loads only
+  after a pass or on request. Progress stays in the browser.
 - Architecture drills, on the command line: a system design with faults, its
   requirements and a budget. `refault drill show`, `change`, `undo` and `rules`.
   A change comes with the learner's sentence on what it gives up, which is kept

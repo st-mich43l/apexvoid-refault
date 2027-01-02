@@ -33,6 +33,13 @@ test("the install page has its own title and preview", () => {
   named("install.html", "Set up your computer", cards().find((card) => card.id === "install"));
 });
 
+test("each drill page names its drill before any script runs", () => {
+  named("drills.html", "Drills", cards().find((card) => card.id === "drills"));
+  const drills = cards().filter((card) => card.drill);
+  assert.ok(drills.length > 0);
+  for (const drill of drills) named(`${drill.path.slice(1)}.html`, drill.title, drill);
+});
+
 test("the interview page has its own title and preview", () => {
   named("interview.html", "Interview practice", cards().find((card) => card.id === "interview"));
 });

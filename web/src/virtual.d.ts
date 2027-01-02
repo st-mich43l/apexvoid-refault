@@ -9,6 +9,19 @@ declare module "virtual:runs" {
   export default runs;
 }
 
+declare module "virtual:drills" {
+  /** The drills the website can run, with nothing of what is asked for on their pages. */
+  const drills: { id: string; title: string; summary: string; level: "Entry" | "Mid" | "Senior"; minutes: number; hints: number }[];
+  export default drills;
+}
+
+declare module "virtual:drill" {
+  type Loader<T> = () => Promise<{ default: T }>;
+  export const design: Record<string, Loader<{ task: string; design: import("./drill/model").Design }>>;
+  export const hints: Record<string, Loader<string[]>>;
+  export const answer: Record<string, Loader<import("./drill/Drill").Answer>>;
+}
+
 declare module "virtual:interview" {
   type Loader<T> = () => Promise<{ default: T }>;
   type Material = import("./interview/rules").Material;
