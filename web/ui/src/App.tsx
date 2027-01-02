@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { get, post, Refused, why, type Job, type Problem, type State } from "./api";
 import { Confirm, ProblemNote } from "./bits";
+import { DrillPage, Drills } from "./Drills";
 import { Labs } from "./Labs";
 import { Room } from "./Room";
 
@@ -85,7 +86,9 @@ export function App() {
     }
   }, [job, opening]);
 
-  const room = state?.active && page !== "#labs";
+  const drills = page.startsWith("#drills");
+  const drill = page.startsWith("#drills/") ? page.slice("#drills/".length) : "";
+  const room = state?.active && page !== "#labs" && !drills;
 
   return (
     <>
@@ -98,6 +101,10 @@ export function App() {
       )}
       {!state ? (
         <main id="main" tabIndex={-1} className="wrap">{!error && <p role="status">Loading.</p>}</main>
+      ) : drill ? (
+        <DrillPage key={drill} id={drill} job={job} tick={tick} onJob={setJob} />
+      ) : drills ? (
+        <Drills tick={tick} />
       ) : room ? (
         <Room key={state.active} id={state.active} job={job} tick={tick} onJob={setJob} onStart={start} />
       ) : (

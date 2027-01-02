@@ -30,20 +30,24 @@ type summary struct {
 
 func summarise(l *lab.Lab, p *state.Progress) summary {
 	s := summary{ID: l.ID, Title: l.Title, Summary: l.Summary, Track: l.Track, Level: l.Level,
-		Minutes: l.Minutes, Memory: l.Memory, Elevated: l.Elevated, Progress: "not started"}
+		Minutes: l.Minutes, Memory: l.Memory, Elevated: l.Elevated}
+	s.Progress, s.Passed = described(p)
+	return s
+}
+
+// described says how far the learner is with a lab or a drill.
+func described(p *state.Progress) (text string, passed bool) {
 	switch {
 	case p == nil:
+		return "not started", false
 	case p.PassedAt == nil:
-		s.Progress = "in progress"
-	default:
-		outcome := p.Outcome
-		if outcome == "" { // Passed before outcomes were recorded.
-			outcome = "passed"
-		}
-		s.Passed = true
-		s.Progress = fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed)
+		return "in progress", false
 	}
-	return s
+	outcome := p.Outcome
+	if outcome == "" { // Passed before outcomes were recorded.
+		outcome = "passed"
+	}
+	return fmt.Sprintf("%s on %s, hints used: %d", outcome, p.PassedAt.Format("2006-01-02"), p.HintsUsed), true
 }
 
 type option struct {

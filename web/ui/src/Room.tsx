@@ -8,7 +8,7 @@ import { trackName } from "../../src/ui/levels";
 import { get, post, Refused, why, type Comparison, type Job, type Lab } from "./api";
 import { ACTING, Confirm, JobOutput } from "./bits";
 import { Compare } from "./Compare";
-import { Files, forget } from "./Files";
+import { Files, forget, labFiles } from "./Files";
 import { Logs } from "./Logs";
 import { NAMES, Steps } from "./Steps";
 import { closeShells, Terminals } from "./Terminals";
@@ -112,7 +112,7 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
   const running = lab.running.length > 0;
   const last = lab.lastCheck;
   const verdict = busy
-    ? `${ACTING[job!.kind]}…`
+    ? job!.drill ? "A drill is being checked." : `${ACTING[job!.kind]}…`
     : last
       ? last.failed === 0
         ? `Last check: all ${last.results.length} passed`
@@ -165,9 +165,9 @@ export function Room({ id, job, tick, onJob, onStart }: { id: string; job: Job |
                   <div dangerouslySetInnerHTML={{ __html: marked.parse(lab.brief, { async: false }) }} />
                 </div>
               ))}
-              {pane(open === "terminal", <Terminals lab={id} services={lab.services} preferred={lab.shell} shown={open === "terminal" && comparison === undefined} running={running && !busy} />)}
+              {pane(open === "terminal", <Terminals lab={id} services={lab.services} preferred={lab.shell} shown={open === "terminal" && comparison === undefined} running={running && !(busy && mine)} />)}
               {pane(open === "logs", <Logs services={lab.services} shown={open === "logs"} tick={tick} />)}
-              {pane(open.startsWith("file:"), <Files key={generation} lab={id} workspace={lab.workspace} name={file} shown={open.startsWith("file:") && !busy} tick={tick} onNames={setFiles} onDirty={setDirty} />)}
+              {pane(open.startsWith("file:"), <Files key={generation} source={labFiles(id)} workspace={lab.workspace} name={file} shown={open.startsWith("file:") && !busy} tick={tick} onNames={setFiles} onDirty={setDirty} />)}
               {pane(open === "checks", (
                 <>
                   <div className="desk-head repeats-list">

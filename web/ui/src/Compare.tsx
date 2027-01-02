@@ -28,16 +28,51 @@ export function sideBySide(lines: Line[]): Row[] {
   return rows;
 }
 
-function Cell({ line }: { line?: Line }) {
+type Names = { left: string; right: string };
+
+function Cell({ line, names }: { line?: Line; names: Names }) {
   if (!line) return <td />;
   return (
     <td className={line.kind}>
-      {line.kind !== "same" && <span className="visually-hidden">{line.kind === "removed" ? "Only in yours: " : "Only in the reference: "}</span>}
+      {line.kind !== "same" && <span className="visually-hidden">Only in {(line.kind === "removed" ? names.left : names.right).toLowerCase()}: </span>}
       <span aria-hidden="true">{line.kind === "removed" ? "- " : line.kind === "added" ? "+ " : "  "}</span>
       {line.text}
     </td>
   );
 }
+
+/** The rows within `context` lines of a change, and how many are left out between them. */
+export function near(rows: Row[], context: number): (Row | number)[] {
+  const changed = rows.flatMap((row, i) => (row.yours?.kind === "same" && row.reference?.kind === "same" ? [] : [i]));
+  const kept: (Row | number)[] = [];
+  rows.forEach((row, i) => {
+    if (changed.some((at) => Math.abs(at - i) <= context)) kept.push(row);
+    else if (typeof kept.at(-1) === "number") kept[kept.length - 1] = (kept.at(-1) as number) + 1;
+    else kept.push(1);
+  });
+  return kept;
+}
+
+/** Two versions of a file, line beside line; all of it, or what is near a change. */
+export function Sides({ label, before, after, names, context }: { label: string; before: string; after: string; names: Names; context?: number }) {
+  const rows = sideBySide(diff(before, after));
+  return (
+    <div className="sides" tabIndex={0} role="region" aria-label={label}>
+      <table>
+        <thead>
+          <tr><th scope="col">{names.left}</th><th scope="col">{names.right}</th></tr>
+        </thead>
+        <tbody>
+          {(context === undefined ? rows : near(rows, context)).map((row, i) => (typeof row === "number"
+            ? <tr key={i}><td colSpan={2} className="skipped">{row} {row === 1 ? "line" : "lines"} the same</td></tr>
+            : <tr key={i}><Cell line={row.yours} names={names} /><Cell line={row.reference} names={names} /></tr>))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export const YOURS = { left: "Yours", right: "The reference" };
 
 export function Compare({ comparison, onBack }: { comparison: Comparison; onBack: () => void }) {
   const title = useRef<HTMLHeadingElement>(null); // Takes the focus, so that a screen reader says it.
@@ -57,16 +92,7 @@ export function Compare({ comparison, onBack }: { comparison: Comparison; onBack
           <h2><code>{file.name}</code></h2>
           <p><Text>{file.why}</Text></p>
           {file.missing && <p><strong>You do not have this file.</strong></p>}
-          <div className="sides" tabIndex={0} role="region" aria-label={`Your ${file.name} beside the reference`}>
-            <table>
-              <thead>
-                <tr><th scope="col">Yours</th><th scope="col">The reference</th></tr>
-              </thead>
-              <tbody>
-                {sideBySide(diff(file.yours, file.reference)).map((row, i) => <tr key={i}><Cell line={row.yours} /><Cell line={row.reference} /></tr>)}
-              </tbody>
-            </table>
-          </div>
+          <Sides label={`Your ${file.name} beside the reference`} before={file.yours} after={file.reference} names={YOURS} />
         </section>
       ))}
       <section>

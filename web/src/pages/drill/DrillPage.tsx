@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { answer, design as designs, hints } from "virtual:drill";
 import type drills from "virtual:drills";
-import { Drill } from "../../drill/Drill";
+import { Drill, type Does } from "../../drill/Drill";
 import * as rules from "../../drill/rules.ts";
 import type { DrillProgress } from "../../drill/rules.ts";
 import type { Design } from "../../drill/model.ts";
@@ -35,6 +35,20 @@ export default function DrillPage({ drill }: { drill: (typeof drills)[number] })
     return result!;
   };
 
+  // This site marks in the browser, and keeps progress there.
+  const does = (design: Design): Does => ({
+    toggle: (id, on) => act((p) => (on ? void rules.choose(design, p, id) : rules.undo(design, p, id))),
+    explain: (id, because) => act((p) => rules.explain(p, id, because)),
+    check: (made) => {
+      const judged = rules.judge(design, made);
+      if (judged.passed) act(rules.recordPass);
+      return { ...judged, made };
+    },
+    hint: () => act((p) => void rules.hint(p, drill.hints)),
+    sawExample: () => act(rules.showSolution),
+    reset: () => store.update((data) => void delete data.drills?.[drill.id]),
+  });
+
   return (
     <article>
       <header className="wrap lab-head">
@@ -49,10 +63,9 @@ export default function DrillPage({ drill }: { drill: (typeof drills)[number] })
           design={loaded.design}
           hints={drill.hints}
           progress={progress}
-          act={act}
+          does={does(loaded.design)}
           loadHints={hints[drill.id]}
           loadAnswer={answer[drill.id]}
-          onReset={() => store.update((data) => void delete data.drills?.[drill.id])}
         />
       ) : (
         <p className="wrap" role={failed ? "alert" : "status"}>{failed ? "The design could not be loaded. Reload the page and try again." : "Loading the design."}</p>

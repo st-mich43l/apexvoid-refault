@@ -15,6 +15,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/st-mich43l/apexvoid-refault/internal/docker"
@@ -192,7 +193,13 @@ func (r *Runner) Check(ctx context.Context, d *Drill) (Result, *state.Progress, 
 func (r *Runner) result(ctx context.Context, d *Drill) (Result, error) {
 	if d.Kind == KindArchitecture {
 		choices, err := r.Choices(d.ID)
-		return d.judge(chosen(choices)), err
+		if err == nil && slices.ContainsFunc(choices, func(c state.Choice) bool { return c.Because == "" }) {
+			err = ErrNoReason
+		}
+		if err != nil {
+			return Result{}, err
+		}
+		return d.judge(chosen(choices)), nil
 	}
 	program, err := d.learnerFiles(r.Workspace(d.ID))
 	if errors.Is(err, fs.ErrNotExist) {

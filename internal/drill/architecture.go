@@ -119,6 +119,10 @@ func (d *Drill) validateArchitecture() error {
 	return nil
 }
 
+// DesignJSON is the design as design.json holds it: everything there may be
+// shown to the learner.
+func (d *Drill) DesignJSON() ([]byte, error) { return fs.ReadFile(d.files, "design.json") }
+
 // judge works out every scenario for the design with the chosen changes.
 func (d *Drill) judge(chosen []string) Result {
 	design := &DesignResult{Spent: d.Design.Cost(chosen), Budget: d.Design.Budget}
@@ -151,14 +155,46 @@ func chosen(choices []state.Choice) []string {
 // Change makes one change to the design. because is the learner's sentence on
 // what it gives up: it is kept and shown, and not marked.
 func (r *Runner) Change(d *Drill, id, because string) (model.Change, error) {
+	if because = sentence(because); because == "" {
+		if _, ok := d.Design.Find(id); ok {
+			return model.Change{}, ErrNoReason
+		}
+	}
+	return r.choose(d, id, because)
+}
+
+// Choose makes one change whose sentence is still to come, as on a screen where
+// a box is ticked first. A design is not checked until Explain has given it.
+func (r *Runner) Choose(d *Drill, id string) error {
+	_, err := r.choose(d, id, "")
+	return err
+}
+
+// Explain keeps the learner's sentence on a change already made. It may be empty
+// while they write it again.
+func (r *Runner) Explain(d *Drill, id, because string) error {
+	return state.UpdateDrills(r.Home, func(s *state.Drills) error {
+		if s.Drills[d.ID] == nil {
+			return ErrNotStarted
+		}
+		i := slices.IndexFunc(s.Designs[d.ID], func(c state.Choice) bool { return c.ID == id })
+		if i < 0 {
+			return ErrNotChosen
+		}
+		s.Designs[d.ID][i].Because = sentence(because)
+		return nil
+	})
+}
+
+// sentence is one line of the learner's own text, safe to print later.
+func sentence(text string) string {
+	return strings.Join(strings.Fields(Clean(text)), " ")
+}
+
+func (r *Runner) choose(d *Drill, id, because string) (model.Change, error) {
 	change, ok := d.Design.Find(id)
 	if !ok {
 		return change, ErrUnknownChange
-	}
-	// One line of the learner's own text, safe to print later.
-	because = strings.Join(strings.Fields(Clean(because)), " ")
-	if because == "" {
-		return change, ErrNoReason
 	}
 	return change, state.UpdateDrills(r.Home, func(s *state.Drills) error {
 		if s.Drills[d.ID] == nil {

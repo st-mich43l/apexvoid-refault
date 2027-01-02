@@ -39,6 +39,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/answer", s.answer)
 	mux.HandleFunc("POST /api/reveal", s.reveal)
 	mux.HandleFunc("POST /api/solution", s.solution)
+	s.drillRoutes(mux)
 }
 
 func reply(w http.ResponseWriter, status int, body any) {
@@ -153,7 +154,7 @@ func (s *Server) getLab(w http.ResponseWriter, r *http.Request) {
 
 // run starts a long action and replies with it.
 func (s *Server) run(w http.ResponseWriter, kind string, l *lab.Lab, work func(context.Context, *runner.Runner, io.Writer) error) {
-	j, err := s.jobs.start(s.ctx, kind, l.ID, l.Memory, func(ctx context.Context, j *job) error {
+	j, err := s.jobs.start(s.ctx, kind, l.ID, "", l.Memory, func(ctx context.Context, j *job) error {
 		return work(ctx, s.runner(j), j)
 	})
 	if err != nil {

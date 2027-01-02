@@ -7,6 +7,7 @@ import "../../src/pages/practice.css";
 import "../../src/pages/case/case.css";
 import "../../src/case/workspace.css";
 import "../../src/ui/groups.css";
+import "../../src/drill/drill.css";
 import "./ui.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
